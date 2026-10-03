@@ -1,0 +1,8 @@
+{
+  "name": "LifeMaxxing OS",
+  "description": "Personal OS for managing life areas, tasks, habits, goals, schedule blocks, analytics, and life balance coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
