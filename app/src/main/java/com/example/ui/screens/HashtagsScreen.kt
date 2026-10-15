@@ -411,7 +411,7 @@ fun HashtagsScreen(
         // Sticky Header pinned at the very top of the screen
         AppTopBar(
             title = if (selectedTagForDetail == null) "Tags" else HashtagUtils.formatDisplay(selectedTagForDetail!!),
-            subtitle = "Tags and items",
+            subtitle = null,
             onBack = if (selectedTagForDetail == null) onBack else ({ selectedTagForDetail = null }),
             multiSelectState = if (selectedTagForDetail == null) multiSelectState else null,
             allDisplayedIds = displayedTagIds,

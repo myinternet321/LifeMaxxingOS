@@ -154,8 +154,24 @@ class MainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (com.example.receiver.ReminderReceiver.isAlarmPlaying()) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP,
+                KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_VOLUME_MUTE,
+                KeyEvent.KEYCODE_POWER,
+                KeyEvent.KEYCODE_HEADSETHOOK -> {
+                    com.example.receiver.ReminderReceiver.stopAlarmAudio()
+                    return true
+                }
+            }
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && com.example.receiver.ReminderReceiver.isAlarmPlaying()) {
+        if (com.example.receiver.ReminderReceiver.isAlarmPlaying()) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_VOLUME_UP,
                 KeyEvent.KEYCODE_VOLUME_DOWN,
@@ -168,6 +184,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && com.example.receiver.ReminderReceiver.isAlarmPlaying()) {
+            com.example.receiver.ReminderReceiver.stopAlarmAudio()
+        }
     }
 }
 

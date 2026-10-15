@@ -67,8 +67,8 @@ fun MoreScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         AppTopBar(
-            title = "More & Configurations",
-            subtitle = "Detailed features & app settings",
+            title = "More",
+            subtitle = "Features & settings",
             onBack = onBack
         )
 
@@ -96,14 +96,14 @@ fun MoreScreen(
                     ) {
                         MoreFeatureCard(
                             title = "Tasks",
-                            desc = "Action items & execution",
+                            desc = "Action items",
                             icon = Icons.Default.CheckCircle,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("tasks") }
 
                         MoreFeatureCard(
                             title = "Habits",
-                            desc = "Routines & streaks",
+                            desc = "Daily habits",
                             icon = Icons.Default.FitnessCenter,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("habits") }
@@ -115,14 +115,14 @@ fun MoreScreen(
                     ) {
                         MoreFeatureCard(
                             title = "Calendar",
-                            desc = "Time intelligence & agenda",
+                            desc = "Time tracking",
                             icon = Icons.Default.CalendarToday,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("calendar") }
 
                         MoreFeatureCard(
                             title = "Goals",
-                            desc = "Milestones & vision",
+                            desc = "Milestones",
                             icon = Icons.Default.TrackChanges,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("goals") }
@@ -134,14 +134,14 @@ fun MoreScreen(
                     ) {
                         MoreFeatureCard(
                             title = "Schedule",
-                            desc = "Time-block your day",
+                            desc = "Time blocks",
                             icon = Icons.Default.Event,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("schedule") }
 
                         MoreFeatureCard(
                             title = "Analytics",
-                            desc = "Execution metrics",
+                            desc = "Stats and progress",
                             icon = Icons.Default.Analytics,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("analytics") }
@@ -153,14 +153,14 @@ fun MoreScreen(
                     ) {
                         MoreFeatureCard(
                             title = "Life Coach",
-                            desc = "Gaps & optimizations",
+                            desc = "Balance & guidance",
                             icon = Icons.Default.AutoAwesome,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("coach") }
 
                         MoreFeatureCard(
                             title = "Journal",
-                            desc = "Notes & reflections",
+                            desc = "Notes",
                             icon = Icons.Default.EditNote,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("journal") }
@@ -250,26 +250,26 @@ fun MoreScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ConfigRow(
-                        title = "System Settings & Themes",
-                        desc = "Light/dark mode, volume & haptics",
+                        title = "Settings",
+                        desc = "Theme, volume, vibration",
                         icon = Icons.Default.Settings
                     ) { onNavigate("settings") }
 
                     ConfigRow(
-                        title = "Data & Export Management",
-                        desc = "Local backup, JSON import & export",
+                        title = "Data",
+                        desc = "Datasets, import, export",
                         icon = Icons.Default.Storage
                     ) { onNavigate("data") }
 
                     ConfigRow(
-                        title = "Areas & Admin Workspace",
-                        desc = "Manage core pillars & weights",
+                        title = "Areas",
+                        desc = "Life pillars and categories",
                         icon = Icons.Default.Palette
                     ) { onNavigate("areas") }
 
                     ConfigRow(
-                        title = "Manual & System Reference",
-                        desc = "Comprehensive reference, workflows & feature guide",
+                        title = "Manual",
+                        desc = "App guide and help",
                         icon = Icons.Default.MenuBook
                     ) { onNavigate("guide") }
                 }

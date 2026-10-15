@@ -175,7 +175,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Appearance & Interface",
+                                text = "Appearance",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -185,7 +185,7 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "APP THEME MODE",
+                            text = "APP THEME",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = extended.muted,
@@ -198,9 +198,9 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                "system" to "System Default",
-                                "light" to "Light Clean",
-                                "dark" to "Dark OLED"
+                                "system" to "System",
+                                "light" to "Light",
+                                "dark" to "Dark"
                             ).forEach { (mode, label) ->
                                 val isSelected = themeMode == mode
                                 Box(
@@ -284,7 +284,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Reminder Audio & Sounds",
+                                text = "Audio & Sounds",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -294,7 +294,7 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "ALARM & REMINDER VOLUME",
+                            text = "VOLUME",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = extended.muted,
@@ -307,8 +307,8 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(
-                                "system" to "System Volume (Default)",
-                                "custom" to "Custom App Volume"
+                                "system" to "System Volume",
+                                "custom" to "Custom Volume"
                             ).forEach { (mode, label) ->
                                 val isSelected = volumeMode == mode
                                 Box(
@@ -350,7 +350,7 @@ fun SettingsScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Custom Volume Level", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Volume Level", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Text("$customVolume%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
@@ -363,7 +363,7 @@ fun SettingsScreen(
                         } else {
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Audio follows device alarm & notification system volume level.",
+                                text = "Audio follows device system volume.",
                                 fontSize = 11.sp,
                                 color = extended.muted
                             )
@@ -371,7 +371,7 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
                         Text(
-                            text = "STANDARD SOUND PROFILES",
+                            text = "SOUND PROFILES",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = extended.muted,
@@ -381,8 +381,8 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         val soundProfiles = listOf(
-                            Triple("default", "Standard Notification Chime", "Default system notification tone"),
-                            Triple("alarm", "High Urgency Alarm", "High priority alert melody for critical reminders"),
+                            Triple("default", "Standard chime", "Default system notification tone"),
+                            Triple("alarm", "Alarm melody", "High priority alert for critical reminders"),
                             Triple("ringtone", "Musical Ringtone", "Standard ringtone melody")
                         )
 
@@ -452,7 +452,7 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "SAVED CUSTOM SOUNDS (OFFLINE LIBRARY)",
+                        text = "SAVED CUSTOM SOUNDS",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = extended.muted,
@@ -462,7 +462,7 @@ fun SettingsScreen(
 
                     if (customSounds.isEmpty()) {
                         Text(
-                            text = "No custom audio files uploaded yet. Upload MP3, WAV, or OGG ringtones below to assign different sounds to specific reminders.",
+                            text = "No custom audio files uploaded yet.",
                             fontSize = 12.sp,
                             color = extended.muted,
                             modifier = Modifier.padding(vertical = 4.dp)
@@ -501,7 +501,7 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (isActive) "Active default alert sound" else "Saved locally",
+                                        text = if (isActive) "Active default" else "Saved locally",
                                         fontSize = 11.sp,
                                         color = if (isActive) extended.good else extended.muted
                                     )
@@ -563,7 +563,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("+ Upload Custom Audio File", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Upload custom audio file", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -575,8 +575,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Audio Playback Duration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                            Text("How long alarms should ring", fontSize = 11.sp, color = extended.muted)
+                            Text("Alarm Duration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Text("How long alarms ring", fontSize = 11.sp, color = extended.muted)
                         }
                     }
                     
@@ -633,7 +633,7 @@ fun SettingsScreen(
                             Icon(Icons.Default.Vibration, contentDescription = null, tint = extended.muted, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
-                                Text("Haptic Vibration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                                Text("Vibration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                                 Text("Vibrate when alert triggers", fontSize = 11.sp, color = extended.muted)
                             }
                         }
@@ -654,7 +654,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Send Instant Test Notification Now", fontWeight = FontWeight.SemiBold)
+                        Text("Send test notification", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

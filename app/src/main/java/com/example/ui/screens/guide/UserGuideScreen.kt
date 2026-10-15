@@ -154,7 +154,7 @@ fun UserGuideScreen(
     ) {
         AppTopBar(
             title = if (activeTopic != null) activeTopic.title else "Manual",
-            subtitle = if (activeTopic != null) activeTopic.category.title else "Reference & Operating Guide",
+            subtitle = if (activeTopic != null) activeTopic.category.title else null,
             onBack = handleGuideBack
         )
 
@@ -191,7 +191,7 @@ fun UserGuideScreen(
                 AppSearchField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = "Search manual, options, terms...",
+                    placeholder = "Search manual...",
                     modifier = Modifier.fillMaxWidth(),
                     testTag = "guide_search_input"
                 )

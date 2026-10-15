@@ -117,7 +117,7 @@ fun TaskDialog(
     val activeAreas = areas.filter { it.active }
     val initialCat = initialTask?.cat ?: defaultAreaId ?: activeAreas.firstOrNull()?.id ?: "music"
     val initialTitle = initialTask?.title ?: ""
-    val initialDate = initialTask?.date ?: defaultDate ?: DateUtils.today()
+    val initialDate = initialTask?.date ?: defaultDate ?: ""
     val initialTime = initialTask?.time ?: ""
     val initialPriority = initialTask?.priority ?: "Medium"
     val initialNotes = initialTask?.notes ?: ""
@@ -173,6 +173,7 @@ LifeMaxxingDialogScaffold(
             title = ""
             notes = ""
             priority = "Medium"
+            date = ""
             time = ""
             hashtags = emptyList()
         }
@@ -300,7 +301,7 @@ LifeMaxxingDialogScaffold(
             value = notes,
             onValueChange = { notes = it },
             label = { Text("Notes") },
-            placeholder = { Text("Definition of done, context, links...") },
+            placeholder = { Text("Add notes or details...") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 3
         )
@@ -1085,6 +1086,11 @@ fun ReminderDialog(
         else tasks.filter { it.title.contains(taskSearchQuery, ignoreCase = true) || it.notes.contains(taskSearchQuery, ignoreCase = true) }
     }
 
+    // Back handler for alarm option sub-screens to return to Reminder Edit page without closing editor
+    BackHandler(enabled = currentSubScreen != null) {
+        currentSubScreen = null
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1481,7 +1487,7 @@ fun ReminderDialog(
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
-                        label = { Text("Notes / Context") },
+                        label = { Text("Notes") },
                         placeholder = { Text("Add notes or details...") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,

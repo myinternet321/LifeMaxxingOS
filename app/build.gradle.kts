@@ -17,8 +17,8 @@ android {
     applicationId = "com.aistudio.lifemaxxing.gmcfwb"
     minSdk = 24
     targetSdk = 36
-    versionCode = 86
-    versionName = "9.6"
+    versionCode = 88
+    versionName = "9.8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

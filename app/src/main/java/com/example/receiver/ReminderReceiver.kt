@@ -21,7 +21,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
+import android.database.ContentObserver
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import android.graphics.Color
 import com.example.R
 import com.example.MainActivity
@@ -739,7 +741,9 @@ class ReminderReceiver : BroadcastReceiver() {
                     1.0f
                 }
 
-                // Register system button receiver while audio is active
+                // Register system button receiver and volume observer while audio is active
+                isAudioPlaying = true
+                playbackStartTime = System.currentTimeMillis()
                 registerButtonMuteReceiver(appContext)
 
                 val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
@@ -889,40 +893,88 @@ class ReminderReceiver : BroadcastReceiver() {
         private val mainHandler = Handler(Looper.getMainLooper())
         private var autoStopRunnable: Runnable? = null
         private var buttonMuteReceiver: BroadcastReceiver? = null
+        private var volumeObserver: ContentObserver? = null
         private var registeredContext: Context? = null
         private var activeAudioFocusChangeListener: AudioManager.OnAudioFocusChangeListener? = null
         private var activeFocusRequest: Any? = null
+        @Volatile
+        private var isAudioPlaying = false
+        @Volatile
+        private var playbackStartTime = 0L
 
         fun isAlarmPlaying(): Boolean {
             synchronized(audioLock) {
-                return activePlayer?.isPlaying == true || activeRingtone?.isPlaying == true
+                return isAudioPlaying ||
+                        (try { activePlayer?.isPlaying == true } catch (_: Exception) { false }) ||
+                        (try { activeRingtone?.isPlaying == true } catch (_: Exception) { false })
             }
         }
 
         private fun registerButtonMuteReceiver(context: Context) {
-            if (buttonMuteReceiver != null) return
             try {
                 registeredContext = context.applicationContext
-                val receiver = object : BroadcastReceiver() {
-                    override fun onReceive(c: Context?, intent: Intent?) {
-                        when (intent?.action) {
-                            "android.media.VOLUME_CHANGED_ACTION",
-                            Intent.ACTION_SCREEN_OFF,
-                            Intent.ACTION_CLOSE_SYSTEM_DIALOGS,
-                            AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
+                if (buttonMuteReceiver == null) {
+                    val receiver = object : BroadcastReceiver() {
+                        override fun onReceive(c: Context?, intent: Intent?) {
+                            when (intent?.action) {
+                                "android.media.VOLUME_CHANGED_ACTION",
+                                "android.media.EXTRA_VOLUME_STREAM_TYPE",
+                                Intent.ACTION_SCREEN_OFF,
+                                Intent.ACTION_CLOSE_SYSTEM_DIALOGS,
+                                Intent.ACTION_USER_PRESENT,
+                                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
+                                    stopAlarmAudio()
+                                }
+                                Intent.ACTION_SCREEN_ON -> {
+                                    // Power button pressed to wake dark device while ringing (debounced 600ms)
+                                    if (System.currentTimeMillis() - playbackStartTime > 600L) {
+                                        stopAlarmAudio()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val filter = IntentFilter().apply {
+                        addAction("android.media.VOLUME_CHANGED_ACTION")
+                        addAction("android.media.EXTRA_VOLUME_STREAM_TYPE")
+                        addAction(Intent.ACTION_SCREEN_OFF)
+                        addAction(Intent.ACTION_SCREEN_ON)
+                        addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+                        addAction(Intent.ACTION_USER_PRESENT)
+                        addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                    }
+                    try {
+                        ContextCompat.registerReceiver(
+                            context.applicationContext,
+                            receiver,
+                            filter,
+                            ContextCompat.RECEIVER_EXPORTED
+                        )
+                    } catch (_: Exception) {
+                        try {
+                            context.applicationContext.registerReceiver(receiver, filter)
+                        } catch (_: Exception) {}
+                    }
+                    buttonMuteReceiver = receiver
+                }
+
+                // Register real-time ContentObserver on system volume settings to detect hardware volume buttons
+                if (volumeObserver == null) {
+                    val observer = object : ContentObserver(mainHandler) {
+                        override fun onChange(selfChange: Boolean, uri: Uri?) {
+                            super.onChange(selfChange, uri)
+                            if (isAlarmPlaying()) {
                                 stopAlarmAudio()
                             }
                         }
                     }
+                    context.applicationContext.contentResolver.registerContentObserver(
+                        android.provider.Settings.System.CONTENT_URI,
+                        true,
+                        observer
+                    )
+                    volumeObserver = observer
                 }
-                val filter = IntentFilter().apply {
-                    addAction("android.media.VOLUME_CHANGED_ACTION")
-                    addAction(Intent.ACTION_SCREEN_OFF)
-                    addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
-                    addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                }
-                context.applicationContext.registerReceiver(receiver, filter)
-                buttonMuteReceiver = receiver
             } catch (_: Exception) {}
         }
 
@@ -975,6 +1027,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         fun stopAlarmAudio() {
             synchronized(audioLock) {
+                isAudioPlaying = false
                 autoStopRunnable?.let { mainHandler.removeCallbacks(it) }
                 autoStopRunnable = null
 
@@ -992,6 +1045,21 @@ class ReminderReceiver : BroadcastReceiver() {
                     }
                 } catch (_: Exception) {}
                 activePlayer = null
+
+                // Cancel ongoing vibration
+                try {
+                    registeredContext?.let { ctx ->
+                        com.example.util.VibrationHelper.cancelVibration(ctx)
+                    }
+                } catch (_: Exception) {}
+
+                // Unregister volume observer
+                try {
+                    volumeObserver?.let {
+                        registeredContext?.contentResolver?.unregisterContentObserver(it)
+                    }
+                } catch (_: Exception) {}
+                volumeObserver = null
 
                 // Unregister mute receiver
                 try {

@@ -218,20 +218,45 @@ class FullScreenReminderActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        when (keyCode) {
+            android.view.KeyEvent.KEYCODE_VOLUME_UP,
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN,
+            android.view.KeyEvent.KEYCODE_VOLUME_MUTE,
+            android.view.KeyEvent.KEYCODE_POWER,
+            android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                ReminderReceiver.stopAlarmAudio()
+                return true
+            }
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
-            when (event.keyCode) {
-                android.view.KeyEvent.KEYCODE_VOLUME_UP,
-                android.view.KeyEvent.KEYCODE_VOLUME_DOWN,
-                android.view.KeyEvent.KEYCODE_VOLUME_MUTE,
-                android.view.KeyEvent.KEYCODE_POWER,
-                android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
-                    ReminderReceiver.stopAlarmAudio()
-                    return true
-                }
+        when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_VOLUME_UP,
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN,
+            android.view.KeyEvent.KEYCODE_VOLUME_MUTE,
+            android.view.KeyEvent.KEYCODE_POWER,
+            android.view.KeyEvent.KEYCODE_HEADSETHOOK -> {
+                ReminderReceiver.stopAlarmAudio()
+                return true
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) {
+            // Power button pressed, device locked, or system alert shown
+            ReminderReceiver.stopAlarmAudio()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        ReminderReceiver.stopAlarmAudio()
     }
 
     override fun onDestroy() {

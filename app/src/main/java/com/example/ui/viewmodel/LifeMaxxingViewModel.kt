@@ -395,9 +395,10 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
                     tagObj.put("journalCount", matchedJournal.size)
                     itemsArr.put(tagObj)
                 }
-                json.put("summary", itemsArr)
-                shareFile("tags_export_${System.currentTimeMillis()}.json", json.toString(2))
-                showToast("Exported ${tags.size} tags")
+                val success = shareFile("tags_export_${System.currentTimeMillis()}.json", json.toString(2))
+                if (success) {
+                    showToast("Exported ${tags.size} tags")
+                }
             } catch (e: Exception) {
                 showToast("Export failed: ${e.message}")
             }
@@ -2043,8 +2044,8 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
     suspend fun getExportRemindersJson(datasetId: String): String = repository.exportDatasetRemindersJson(datasetId)
     suspend fun getExportRemindersCsv(datasetId: String): String = repository.exportDatasetRemindersCsv(datasetId)
 
-    fun shareFile(filename: String, content: String) {
-        try {
+    fun shareFile(filename: String, content: String): Boolean {
+        return try {
             val cachePath = java.io.File(getApplication<Application>().cacheDir, "shared_plans")
             if (!cachePath.exists()) cachePath.mkdirs()
             val file = java.io.File(cachePath, filename)
@@ -2065,8 +2066,10 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             getApplication<Application>().startActivity(chooser)
+            true
         } catch (e: Exception) {
             showToast("Share failed: ${e.message}")
+            false
         }
     }
 

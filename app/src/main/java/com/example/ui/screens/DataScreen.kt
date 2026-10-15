@@ -244,7 +244,7 @@ fun DataScreen(
     ) {
         // Sticky Header
         AppTopBar(
-            title = "Life Datasets & Plans",
+            title = "Datasets",
             onBack = onBack
         )
 
@@ -287,7 +287,7 @@ fun DataScreen(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "ACTIVE WORKING DATASET",
+                                    text = "ACTIVE DATASET",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -361,7 +361,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share Plan", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Share", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
 
                         OutlinedButton(
@@ -376,7 +376,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Clone Plan", fontSize = 11.sp)
+                            Text("Clone", fontSize = 11.sp)
                         }
 
                         OutlinedButton(
@@ -415,11 +415,11 @@ fun DataScreen(
                     ) {
                         Column {
                             Text(
-                                text = "All Saved Plans & Datasets",
+                                text = "Datasets",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
                             Text(
-                                text = "${datasets.size} isolated plans available",
+                                text = "${datasets.size} datasets available",
                                 style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                             )
                         }
@@ -532,7 +532,7 @@ fun DataScreen(
                     ) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Load 6-Month Realistic Plan (New Dataset)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Load 6-month plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -551,14 +551,14 @@ fun DataScreen(
                         Icon(Icons.Default.Upload, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Import Plan / Dataset",
+                            text = "Import",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Pick an external .json or .csv file from your device, or paste the content below.",
+                        text = "Pick a file or paste data below.",
                         style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                     )
 
@@ -572,7 +572,7 @@ fun DataScreen(
                     ) {
                         Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Choose .json or .csv File from Storage", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Choose file from storage", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
 
                     selectedFileName?.let { fname ->
@@ -595,7 +595,7 @@ fun DataScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "Or Paste Data Manually",
+                        text = "Paste data",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
 
@@ -609,7 +609,7 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("Full JSON", fontSize = 11.sp) }
+                            text = { Text("JSON", fontSize = 11.sp) }
                         )
                         Tab(
                             selected = importTab == 1,
@@ -618,7 +618,7 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("Full CSV", fontSize = 11.sp) }
+                            text = { Text("CSV", fontSize = 11.sp) }
                         )
                         Tab(
                             selected = importTab == 2,
@@ -627,117 +627,13 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("Alarms Only", fontSize = 11.sp) }
+                            text = { Text("Alarms", fontSize = 11.sp) }
                         )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    if (validatedPayload != null && !showRawInputForEdit) {
-                        val payload = validatedPayload!!
-                        val datesList = mutableListOf<String>()
-                        payload.tasks.forEach { if (it.date.isNotBlank()) datesList.add(it.date) }
-                        payload.events.forEach { if (it.date.isNotBlank()) datesList.add(it.date) }
-                        payload.reminders.forEach { if (it.date.isNotBlank()) datesList.add(it.date) }
-                        val sortedDates = datesList.filter { it.length >= 10 }.sorted()
-                        val dateRangeStr = if (sortedDates.isEmpty()) {
-                            "Single occurrence / No date range"
-                        } else if (sortedDates.first() == sortedDates.last()) {
-                            "Occurs on ${sortedDates.first()}"
-                        } else {
-                            "${sortedDates.first()} to ${sortedDates.last()}"
-                        }
-
-                        Card(
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                            modifier = Modifier.fillMaxWidth().testTag("import_metadata_card")
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Info,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = "Import Payload Metadata",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.height(12.dp))
-                                
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Source File", fontSize = 12.sp, color = extended.muted)
-                                        Text(selectedFileName ?: "Pasted Text", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Format Type", fontSize = 12.sp, color = extended.muted)
-                                        Text(if (importTab == 0) "JSON Dataset" else if (importTab == 1) "CSV Dataset" else "Alarms Package", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Parsed Items", fontSize = 12.sp, color = extended.muted)
-                                        val totalItems = payload.tasks.size + payload.habits.size + payload.goals.size + payload.events.size + payload.reminders.size
-                                        Text("$totalItems total components found", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Scheduled Date Range", fontSize = 12.sp, color = extended.muted)
-                                        Text(dateRangeStr, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Total File Size", fontSize = 12.sp, color = extended.muted)
-                                        Text("${importInputText.length} characters parsed", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { showRawInputForEdit = true },
-                                        shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.weight(1f).height(36.dp),
-                                        contentPadding = PaddingValues(0.dp)
-                                    ) {
-                                        Icon(AppIcons.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Edit Raw Content", fontSize = 11.sp)
-                                    }
-
-                                    OutlinedButton(
-                                        onClick = {
-                                            importInputText = ""
-                                            selectedFileName = null
-                                            validationReport = null
-                                            validatedPayload = null
-                                            showRawInputForEdit = false
-                                        },
-                                        shape = RoundedCornerShape(8.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = extended.bad),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, extended.bad.copy(alpha = 0.4f)),
-                                        modifier = Modifier.weight(1f).height(36.dp),
-                                        contentPadding = PaddingValues(0.dp)
-                                    ) {
-                                        Icon(AppIcons.Clear, contentDescription = null, modifier = Modifier.size(14.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Clear & Paste New", fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
+                    if (validatedPayload == null || showRawInputForEdit) {
                         OutlinedTextField(
                             value = importInputText,
                             onValueChange = {
@@ -748,9 +644,9 @@ fun DataScreen(
                             placeholder = {
                                 Text(
                                     when (importTab) {
-                                        0 -> "Paste JSON dataset (tasks, habits, goals, schedule, alarms)..."
+                                        0 -> "Paste JSON dataset..."
                                         1 -> "Paste CSV bundle table..."
-                                        else -> "Paste dedicated Reminders JSON or CSV (title, time, repeat, sound)..."
+                                        else -> "Paste Reminders JSON or CSV..."
                                     }
                                 )
                             },
@@ -796,7 +692,7 @@ fun DataScreen(
                                 validatedPayload = result.second
                                 if (result.first.isValid) {
                                     showRawInputForEdit = false
-                                    onShowToast("Plan is valid! Select destination below.")
+                                    onShowToast("Plan is valid")
                                 } else {
                                     onShowToast("Validation failed: ${result.first.summary}")
                                 }
@@ -804,7 +700,7 @@ fun DataScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).testTag("validate_import_button")
                         ) {
-                            Text("Validate Plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Validate", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -840,7 +736,7 @@ fun DataScreen(
                                         )
                                         Column {
                                             Text(
-                                                text = if (report.isValid) "Plan Validated & Ready" else "Validation Issues Found",
+                                                text = if (report.isValid) "Plan Validated" else "Validation Issues",
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 13.sp,
                                                 color = if (report.isValid) extended.good else extended.bad
@@ -866,7 +762,7 @@ fun DataScreen(
                                             modifier = Modifier.height(30.dp)
                                         ) {
                                             Text(
-                                                text = if (showImportedContentPreview) "Hide Content" else "View Content",
+                                                text = if (showImportedContentPreview) "Hide" else "View Content",
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold
                                             )
@@ -907,7 +803,7 @@ fun DataScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Parsed Content Summary:",
+                                            text = "Content Summary:",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
@@ -966,7 +862,7 @@ fun DataScreen(
                         if (report.isValid && validatedPayload != null) {
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
-                                text = "Choose Destination Dataset:",
+                                text = "Destination:",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                             )
 
@@ -977,7 +873,7 @@ fun DataScreen(
                                     selected = selectedImportMode == ImportMode.NEW_DATASET,
                                     onClick = { selectedImportMode = ImportMode.NEW_DATASET }
                                 )
-                                Text("Create New Isolated Dataset (Recommended)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Create new dataset", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
 
                             if (selectedImportMode == ImportMode.NEW_DATASET) {
@@ -1026,7 +922,7 @@ fun DataScreen(
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Confirm & Activate Plan Now", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Import", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -1047,14 +943,14 @@ fun DataScreen(
                         Icon(Icons.Default.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "AI Plan Generators & Prompts",
+                            text = "AI Prompts",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Copy master prompts to Gemini, Claude, or ChatGPT to design complete strategies and alarms, then import the file.",
+                        text = "Copy prompts to AI models to generate plans, then import the file.",
                         style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                     )
 
@@ -1074,7 +970,7 @@ fun DataScreen(
                         Tab(
                             selected = promptTab == 2,
                             onClick = { promptTab = 2 },
-                            text = { Text("Schema Guide", fontSize = 11.sp) }
+                            text = { Text("Schema", fontSize = 11.sp) }
                         )
                     }
 
@@ -1112,20 +1008,14 @@ fun DataScreen(
                         Button(
                             onClick = {
                                 clipboardManager.setText(AnnotatedString(promptText))
-                                onShowToast(
-                                    when (promptTab) {
-                                        0 -> "Life OS Prompt copied!"
-                                        1 -> "Reminders Prompt copied!"
-                                        else -> "Schema Documentation copied!"
-                                    }
-                                )
+                                onShowToast("Prompt copied")
                             },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).testTag("copy_ai_prompt_button")
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy Prompt to Clipboard", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Copy prompt", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -1135,12 +1025,12 @@ fun DataScreen(
                                     else -> DataIOManager.getSampleJsonTemplate()
                                 }
                                 clipboardManager.setText(AnnotatedString(template))
-                                onShowToast("JSON schema copied")
+                                onShowToast("Schema copied")
                             },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(0.7f)
                         ) {
-                            Text("Copy Schema", fontSize = 11.sp)
+                            Text("Copy schema", fontSize = 11.sp)
                         }
                     }
 
@@ -1149,14 +1039,14 @@ fun DataScreen(
                     OutlinedButton(
                         onClick = {
                             contractReport = DataIOManager.verifySchemaContractSynchronization()
-                            onShowToast(if (contractReport?.first == true) "✓ 5-Layer Contract Synchronized" else "Contract check completed")
+                            onShowToast(if (contractReport?.first == true) "✓ Schema Synchronized" else "Contract check completed")
                         },
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().testTag("verify_schema_contract_button")
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Verify Schema & AI Prompt Contract (v5.2)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Verify schema", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     contractReport?.let { (isSynced, lines) ->
@@ -1170,7 +1060,7 @@ fun DataScreen(
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
-                                    text = if (isSynced) "✓ 5-Layer Contract Fully Synchronized (v5.2)" else "⚠ Schema Contract Discrepancy Found",
+                                    text = if (isSynced) "✓ Schema Synchronized" else "⚠ Schema Discrepancy",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
                                     color = if (isSynced) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
@@ -1196,7 +1086,7 @@ fun DataScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Export Active Workspace (${activeDataset?.name})",
+                        text = "Export (${activeDataset?.name})",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1205,7 +1095,7 @@ fun DataScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Export the entire workspace or alarms alone to JSON or CSV. Share with apps or save to storage.",
+                        text = "Export data to JSON or CSV, share, or save to storage.",
                         style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                     )
 
@@ -1225,7 +1115,7 @@ fun DataScreen(
                         Tab(
                             selected = exportFormatTab == 2,
                             onClick = { exportFormatTab = 2 },
-                            text = { Text("Report (MD)", fontSize = 11.sp) }
+                            text = { Text("Report", fontSize = 11.sp) }
                         )
                         Tab(
                             selected = exportFormatTab == 3,
@@ -1268,7 +1158,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share File", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
 
                         // Action 2: Save to Device (File Picker)
@@ -1294,7 +1184,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Save to File", fontSize = 11.sp)
+                            Text("Save", fontSize = 11.sp)
                         }
 
                         // Action 3: Copy to Clipboard
@@ -1303,15 +1193,15 @@ fun DataScreen(
                                 coroutineScope.launch {
                                     isExporting = true
                                     val (name, content) = when (exportFormatTab) {
-                                        0 -> "Full JSON" to onExportJson()
-                                        1 -> "Full CSV" to onExportCsv()
-                                        2 -> "Executive Report" to onExportExecutiveReport()
+                                        0 -> "JSON" to onExportJson()
+                                        1 -> "CSV" to onExportCsv()
+                                        2 -> "Report" to onExportExecutiveReport()
                                         3 -> "Reminders JSON" to onExportDatasetRemindersJson(currentDatasetId)
                                         else -> "Reminders CSV" to onExportDatasetRemindersCsv(currentDatasetId)
                                     }
                                     clipboardManager.setText(AnnotatedString(content))
                                     exportedPreview = name to content
-                                    onShowToast("$name copied to clipboard")
+                                    onShowToast("$name copied")
                                     isExporting = false
                                 }
                             },
@@ -1320,7 +1210,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy Text", fontSize = 11.sp)
+                            Text("Copy", fontSize = 11.sp)
                         }
                     }
 
@@ -1390,10 +1280,6 @@ fun DataScreen(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 )
-                                Text(
-                                    text = "${content.length} characters · Formatted payload",
-                                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp)
-                                )
                             }
 
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1455,13 +1341,13 @@ fun DataScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Diagnostics & Architecture Self-Test",
+                        text = "Diagnostics",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Verify Room database foreign keys, dataset isolation, reminder synchronization, and life score logic.",
+                        text = "Verify database integrity and data logic.",
                         style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                     )
 
@@ -1472,7 +1358,7 @@ fun DataScreen(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.testTag("run_selftest_button")
                     ) {
-                        Text("Run Architecture Self-Test", fontWeight = FontWeight.Bold)
+                        Text("Run test", fontWeight = FontWeight.Bold)
                     }
 
                     if (selfTestOutput.isNotBlank()) {

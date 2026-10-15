@@ -96,7 +96,7 @@ fun MoreBottomSheet(
                         )
                     )
                     Text(
-                        text = "Plan, analyze and manage your life OS",
+                        text = "Plan, track, and manage",
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = extended.muted
                         )
@@ -129,14 +129,14 @@ fun MoreBottomSheet(
             ) {
                 MoreTile(
                     title = "Tasks",
-                    desc = "Action items & execution",
+                    desc = "Action items",
                     icon = Icons.Default.CheckCircle,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("tasks") }
 
                 MoreTile(
                     title = "Habits",
-                    desc = "Routines & streaks",
+                    desc = "Daily habits",
                     icon = Icons.Default.FitnessCenter,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("habits") }
@@ -150,14 +150,14 @@ fun MoreBottomSheet(
             ) {
                 MoreTile(
                     title = "Schedule",
-                    desc = "Time-block your priorities",
+                    desc = "Time blocks",
                     icon = Icons.Default.Event,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("schedule") }
 
                 MoreTile(
                     title = "Analytics",
-                    desc = "Measure execution",
+                    desc = "Stats and progress",
                     icon = Icons.Default.Analytics,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("analytics") }
@@ -171,14 +171,14 @@ fun MoreBottomSheet(
             ) {
                 MoreTile(
                     title = "Life Coach",
-                    desc = "Find gaps & optimize",
+                    desc = "Balance & guidance",
                     icon = Icons.Default.AutoAwesome,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("coach") }
 
                 MoreTile(
-                    title = "Reminders & Alerts",
-                    desc = "Custom sounds & actions",
+                    title = "Reminders",
+                    desc = "Alerts & alarms",
                     icon = Icons.Default.Notifications,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("reminders") }
@@ -281,7 +281,7 @@ fun MoreBottomSheet(
                 ) { onNavigate("journal") }
 
                 ManageButton(
-                    title = "Areas & Admin",
+                    title = "Areas",
                     icon = Icons.Default.Settings,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("areas") }
@@ -294,13 +294,13 @@ fun MoreBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ManageButton(
-                    title = "Data & Export",
+                    title = "Data",
                     icon = Icons.Default.Storage,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("data") }
 
                 ManageButton(
-                    title = "Settings & Audio",
+                    title = "Settings",
                     icon = Icons.Default.Settings,
                     modifier = Modifier.weight(1f)
                 ) { onNavigate("settings") }

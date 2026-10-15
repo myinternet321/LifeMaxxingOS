@@ -186,14 +186,15 @@ object HashtagUtils {
             val rCount = reminders.count { containsTag(it.hashtags, norm) }
             val jCount = journal.count { containsTag(it.hashtags, norm) }
             val total = tCount + gCount + hCount + eCount + rCount + jCount
-            val maxCreatedAt = maxOf(
-                tasks.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L,
-                goals.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L,
-                habits.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L,
-                events.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L,
-                reminders.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L,
-                journal.filter { containsTag(it.hashtags, norm) }.maxOfOrNull { it.createdAt } ?: 0L
+            val createdTimestamps = listOfNotNull(
+                tasks.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt },
+                goals.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt },
+                habits.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt },
+                events.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt },
+                reminders.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt },
+                journal.filter { containsTag(it.hashtags, norm) && it.createdAt > 0L }.minOfOrNull { it.createdAt }
             )
+            val tagCreatedAt = createdTimestamps.minOrNull() ?: 0L
             HashtagUsage(
                 tag = norm,
                 totalCount = total,
@@ -203,7 +204,7 @@ object HashtagUtils {
                 eventCount = eCount,
                 reminderCount = rCount,
                 journalCount = jCount,
-                createdAt = maxCreatedAt
+                createdAt = tagCreatedAt
             )
         }.sortedWith(compareByDescending<HashtagUsage> { it.createdAt }.thenByDescending { it.totalCount }.thenBy { it.tag })
     }

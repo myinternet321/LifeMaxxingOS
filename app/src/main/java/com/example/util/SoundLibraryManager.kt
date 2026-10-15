@@ -48,6 +48,20 @@ object VibrationHelper {
             }
         } catch (_: Exception) {}
     }
+
+    fun cancelVibration(context: Context) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
+                vibratorManager?.defaultVibrator?.cancel()
+            } else {
+                @Suppress("DEPRECATION")
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                @Suppress("DEPRECATION")
+                vibrator?.cancel()
+            }
+        } catch (_: Exception) {}
+    }
 }
 
 object SoundLibraryManager {

@@ -4,11 +4,14 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -89,8 +92,15 @@ fun DatePickerField(
                 unfocusedTrailingIconColor = extended.muted
             ),
             trailingIcon = {
-                IconButton(onClick = openDialog) {
-                    Icon(Icons.Default.CalendarToday, contentDescription = "Select Date")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (value.isNotBlank()) {
+                        IconButton(onClick = { onValueChange("") }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear $label", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    IconButton(onClick = openDialog) {
+                        Icon(Icons.Default.CalendarToday, contentDescription = "Select Date")
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().clickable { openDialog() },
@@ -167,8 +177,15 @@ fun TimePickerField(
                 unfocusedTrailingIconColor = extended.muted
             ),
             trailingIcon = {
-                IconButton(onClick = openDialog) {
-                    Icon(Icons.Default.AccessTime, contentDescription = "Select Time")
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (value.isNotBlank()) {
+                        IconButton(onClick = { onValueChange("") }) {
+                            Icon(Icons.Default.Clear, contentDescription = "Clear $label", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    IconButton(onClick = openDialog) {
+                        Icon(Icons.Default.AccessTime, contentDescription = "Select Time")
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().clickable { openDialog() },

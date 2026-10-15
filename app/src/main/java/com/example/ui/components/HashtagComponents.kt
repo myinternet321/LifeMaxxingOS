@@ -75,60 +75,60 @@ fun HashtagChip(
     if (display.isBlank()) return
 
     val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
+        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     }
     val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
     }
     val borderColor = if (isSelected) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+        MaterialTheme.colorScheme.primary
     } else {
         extended.line
     }
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(containerColor)
-            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(6.dp))
+            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
             .then(
                 if (onClick != null) {
                     Modifier.minimumInteractiveComponentSize().clickable { onClick() }
                 } else Modifier
             )
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         Text(
             text = display,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 color = contentColor,
-                fontSize = 10.sp
+                fontSize = 12.sp
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
         if (count != null && count > 0) {
-            Spacer(modifier = Modifier.width(3.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(contentColor.copy(alpha = 0.12f))
-                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                    .background(contentColor.copy(alpha = 0.15f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = "$count",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = contentColor,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
@@ -136,10 +136,10 @@ fun HashtagChip(
         }
 
         if (onRemove != null) {
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .size(14.dp)
+                    .size(20.dp)
                     .clip(CircleShape)
                     .background(contentColor.copy(alpha = 0.15f))
                     .clickable { onRemove() },
@@ -149,7 +149,7 @@ fun HashtagChip(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Remove $display",
                     tint = contentColor,
-                    modifier = Modifier.size(9.dp)
+                    modifier = Modifier.size(12.dp)
                 )
             }
         }

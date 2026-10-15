@@ -43,60 +43,68 @@ fun formatTime(timeStr: String): String {
     return com.example.data.local.DateUtils.formatTime(timeStr, is24)
 }
 
-private val LightColorScheme = lightColorScheme(
-    primary = LightAccent,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFEEF2FF),
-    onPrimaryContainer = Color(0xFF3730A3),
-    secondary = LightAccent2,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFF1F5F9),
-    onSecondaryContainer = Color(0xFF1E293B),
-    tertiary = Color(0xFF0284C7),
+val LightColorScheme = lightColorScheme(
+    primary = LightPrimary,
+    onPrimary = LightOnPrimary,
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightOnPrimaryContainer,
+    secondary = LightSecondary,
+    onSecondary = LightOnSecondary,
+    secondaryContainer = LightSecondaryContainer,
+    onSecondaryContainer = LightOnSecondaryContainer,
+    tertiary = LightTertiary,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE0F2FE),
-    onTertiaryContainer = Color(0xFF0369A1),
-    background = LightBackground,
+    tertiaryContainer = LightTertiaryContainer,
+    onTertiaryContainer = LightOnTertiaryContainer,
+    background = LightSurface,
     onBackground = LightTextPrimary,
     surface = LightSurface,
     onSurface = LightTextPrimary,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightTextSecondary,
-    surfaceContainer = Color(0xFFF8FAFC),
-    surfaceContainerHigh = Color(0xFFF1F5F9),
-    surfaceContainerHighest = Color(0xFFE2E8F0),
-    outline = Color(0xFFCBD5E1),
-    outlineVariant = Color(0xFFE2E8F0),
-    error = LightBad,
-    onError = Color.White
+    surfaceContainerLowest = LightSurfaceContainerLowest,
+    surfaceContainerLow = LightSurfaceContainerLow,
+    surfaceContainer = LightSurfaceContainer,
+    surfaceContainerHigh = LightSurfaceContainerHigh,
+    surfaceContainerHighest = LightSurfaceContainerHighest,
+    outline = LightOutline,
+    outlineVariant = LightOutlineVariant,
+    error = LightError,
+    onError = Color.White,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = DarkAccent,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF2E3272),
-    onPrimaryContainer = Color(0xFFEEF2FF),
-    secondary = DarkAccent2,
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFF1E293B),
-    onSecondaryContainer = Color(0xFFF1F5F9),
-    tertiary = Color(0xFF38BDF8),
+val DarkColorScheme = darkColorScheme(
+    primary = DarkPrimary,
+    onPrimary = DarkOnPrimary,
+    primaryContainer = DarkPrimaryContainer,
+    onPrimaryContainer = DarkOnPrimaryContainer,
+    secondary = DarkSecondary,
+    onSecondary = DarkOnSecondary,
+    secondaryContainer = DarkSecondaryContainer,
+    onSecondaryContainer = DarkOnSecondaryContainer,
+    tertiary = DarkTertiary,
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFF0C4A6E),
-    onTertiaryContainer = Color(0xFFE0F2FE),
-    background = DarkBackground,
+    tertiaryContainer = DarkTertiaryContainer,
+    onTertiaryContainer = DarkOnTertiaryContainer,
+    background = DarkSurface,
     onBackground = DarkTextPrimary,
     surface = DarkSurface,
     onSurface = DarkTextPrimary,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkTextSecondary,
-    surfaceContainer = Color(0xFF161F33),
-    surfaceContainerHigh = Color(0xFF1F2B45),
-    surfaceContainerHighest = Color(0xFF26334D),
-    outline = Color(0xFF2E3B52),
-    outlineVariant = Color(0xFF1C2538),
-    error = DarkBad,
-    onError = Color.White
+    surfaceContainerLowest = DarkSurfaceContainerLowest,
+    surfaceContainerLow = DarkSurfaceContainerLow,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainerHigh,
+    surfaceContainerHighest = DarkSurfaceContainerHighest,
+    outline = DarkOutline,
+    outlineVariant = DarkOutlineVariant,
+    error = DarkError,
+    onError = Color.White,
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer
 )
 
 @Composable
@@ -105,6 +113,7 @@ fun LifeMaxxingTheme(
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val appColors = if (darkTheme) AppDarkColors else AppLightColors
     val extendedColors = if (darkTheme) {
         ExtendedColors(
             good = DarkGood,
@@ -137,7 +146,11 @@ fun LifeMaxxingTheme(
         }
     }
 
-    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalExtendedColors provides extendedColors,
+        LocalAppColors provides appColors,
+        LocalAppTypography provides AppTypographyTokens
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

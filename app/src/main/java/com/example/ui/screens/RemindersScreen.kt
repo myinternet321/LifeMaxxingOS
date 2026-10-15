@@ -189,7 +189,7 @@ fun RemindersScreen(
         val displayedReminderIds = remember(sortedReminders) { sortedReminders.map { it.id } }
         // Sticky Header with Title & Action Button
         AppTopBar(
-            title = "Reminders & Alerts",
+            title = "Reminders",
             onBack = onBack,
             multiSelectState = multiSelectState,
             allDisplayedIds = displayedReminderIds,

@@ -639,7 +639,7 @@ fun DashboardScreen(
                     val topGoals = activeGoals.sortedByDescending { it.progress }.take(2)
                     if (topGoals.isEmpty()) {
                         Text(
-                            text = "No active goals set yet. Tap 'View all' to add goals.",
+                            text = "No active goals yet.",
                             style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                         )
                     } else {

@@ -476,11 +476,6 @@ fun CalendarScreen(
                                 },
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                             )
-                            Text(
-                                text = "${filteredItems.count { it.date == selectedDate }} items scheduled",
-                                fontSize = 11.sp,
-                                color = extended.muted
-                            )
                         }
                         Icon(
                             imageVector = Icons.Default.ArrowDropDown,

@@ -731,7 +731,7 @@ fun ReminderDetailDialog(
 
                 // Add Comment / Note
                 Text(
-                    text = "Add Note or Context",
+                    text = "Add note",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
                         color = extended.muted
@@ -746,7 +746,7 @@ fun ReminderDetailDialog(
                     OutlinedTextField(
                         value = commentText,
                         onValueChange = { commentText = it },
-                        placeholder = { Text("Log observation or adjustment...", fontSize = 12.sp) },
+                        placeholder = { Text("Log observation", fontSize = 12.sp) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp)

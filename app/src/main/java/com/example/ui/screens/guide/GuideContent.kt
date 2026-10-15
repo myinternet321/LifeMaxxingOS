@@ -111,16 +111,16 @@ object GuideContent {
             // -------------------------------------------------------------
             GuideTopic(
                 id = "tasks_guide",
-                title = "Tasks & Action Items",
-                subtitle = "Manage one-off execution items, priorities, due dates, and subtasks",
+                title = "Tasks",
+                subtitle = "Manage items, priorities, due dates, and subtasks",
                 category = GuideCategory.CORE_EXECUTION,
                 difficulty = GuideDifficulty.BEGINNER,
                 readTimeMinutes = 4,
                 keywords = listOf("tasks", "todo", "action items", "priority", "due date", "subtasks", "checklist", "overdue", "swipe gestures"),
-                summary = "Tasks represent discrete, one-off actionable deliverables with deadlines, priority levels, subtask checklists, and optional linked reminders.",
-                whatItIs = "A Task is a specific action item that has a defined end state (complete or incomplete). Tasks belong to a Life Area and can have high, medium, or low priority, a scheduled due date, nested checklist items, and an attached alarm reminder.",
+                summary = "Tasks represent discrete action items with deadlines, priority levels, subtask checklists, and optional reminders.",
+                whatItIs = "A Task is a specific action item that has a defined end state (complete or incomplete). Tasks belong to a Life Area and can have high, medium, or low priority, a scheduled due date, nested checklist items, and an attached reminder.",
                 whyItExists = "To track and execute concrete work items cleanly, preventing things from falling through the cracks while feeding your execution analytics.",
-                whenToUse = "Create a Task whenever you have a finite deliverable that needs to be completed once (e.g. 'Submit tax filing', 'Finish quarterly slide deck').",
+                whenToUse = "Create a Task whenever you have a finite deliverable that needs to be completed once.",
                 sections = listOf(
                     GuideSection(
                         id = "task_creation",
@@ -380,7 +380,7 @@ object GuideContent {
                     GuideSection(
                         id = "reminder_actions",
                         title = "Notification Actions & Snooze Options",
-                        content = "When a reminder triggers at its scheduled future time, you receive rich action buttons directly in the Android notification shade and in full-screen mode:\n\n• Complete: Instantly marks the reminder occurrence completed. If linked to a Task, you can also tap 'Complete + Task' to finish both at once.\n• Snooze: Delays the alarm by the reminder's configured snooze interval (5–30m) when Snooze is enabled.\n• Dismiss / Skip Occurrence: Silences the alarm or skips to the next scheduled recurrence.",
+                        content = "When a reminder triggers at its scheduled future time, you receive rich action buttons directly in the Android notification shade and in full-screen mode:\n\n• Instant Silence: Pressing any hardware volume button or the Power/Lock button immediately stops the ringtone and vibration without changing the reminder's status or dismissing notification actions.\n• Complete: Instantly marks the reminder occurrence completed. If linked to a Task, you can also tap 'Complete + Task' to finish both at once.\n• Snooze: Delays the alarm by the reminder's configured snooze interval (5–30m) when Snooze is enabled.\n• Dismiss / Skip Occurrence: Silences the alarm or skips to the next scheduled recurrence.",
                         calloutType = "tip",
                         calloutText = "Past or overdue reminders never auto-fire when merely opening or refreshing the app—alarms only trigger at their scheduled future time."
                     ),
@@ -575,28 +575,28 @@ object GuideContent {
             // -------------------------------------------------------------
             GuideTopic(
                 id = "import_export_guide",
-                title = "Import, Export & Data Portability",
-                subtitle = "Full JSON backups, CSV exports, Executive HTML reports, and validation",
+                title = "Import & Export",
+                subtitle = "JSON backups, CSV exports, and executive reports",
                 category = GuideCategory.DATA_AND_SYSTEM,
                 difficulty = GuideDifficulty.INTERMEDIATE,
                 readTimeMinutes = 4,
                 keywords = listOf("import", "export", "backup", "json", "csv", "executive report", "share", "restore", "portability"),
-                summary = "You have 100% ownership of your data with seamless offline JSON backups, CSV spreadsheet exports, and formatted executive reports.",
-                whatItIs = "A robust data interchange engine located in More > Data & Export Management. It allows full backup creation, CSV spreadsheet analysis in Excel/Google Sheets, and comprehensive import validation.",
-                whyItExists = "Your life data belongs to you. Offline-first local storage ensures total privacy, while easy export guarantees zero platform lock-in.",
-                whenToUse = "Perform a weekly JSON export to keep a safe backup on Google Drive, or export CSV files for external analysis.",
+                summary = "You have full control of your data with JSON backups, CSV spreadsheet exports, and reports.",
+                whatItIs = "A data exchange tool located in More > Datasets. It lets you create backups, export CSV files for spreadsheets, and import files.",
+                whyItExists = "Your life data belongs to you. Local storage ensures total privacy, while easy export guarantees zero lock-in.",
+                whenToUse = "Create a JSON export to keep a safe backup, or export CSV files for external analysis.",
                 sections = listOf(
                     GuideSection(
                         id = "export_formats",
-                        title = "Export Formats Explained",
-                        content = "• Full Dataset JSON: Complete, lossless structural snapshot containing all areas, tasks, habits, habit logs, goals, events, reminders, and journal entries.\n• CSV Spreadsheet: Tabular data format ideal for opening in Microsoft Excel or Google Sheets for custom formula crunching.\n• Executive Life Report: Formatted Markdown/HTML report summarizing your Life Scores, Pillar status, and active strategic goals for personal archiving.\n• System Share Sheet: Tap 'Share File' to instantly send backups to Google Drive, Email, or Messaging apps."
+                        title = "Export Formats",
+                        content = "• JSON: Complete backup containing all areas, tasks, habits, habit logs, goals, events, reminders, and notes.\n• CSV: Spreadsheet format for Microsoft Excel or Google Sheets.\n• Executive Report: Formatted summary of your life scores, pillars, and goals.\n• Share: Share backups directly to Google Drive, Email, or other apps."
                     ),
                     GuideSection(
                         id = "import_modes",
-                        title = "Import Modes & Pre-Validation",
-                        content = "When importing a JSON or CSV file, LifeMaxxing runs an automatic Structural Pre-Validation check and lets you choose between three import modes:\n\n1. Replace Current Dataset: Clears the active dataset and replaces it with the imported data.\n2. Create as New Dataset: Imports the data into a brand new isolated dataset with a custom name.\n3. Merge into Current Dataset: Safely merges imported items into your existing dataset without erasing current records.",
+                        title = "Import Modes",
+                        content = "When importing a JSON or CSV file, you can choose between three modes:\n\n1. Replace Current Dataset: Clears the active dataset and replaces it with the imported data.\n2. Create as New Dataset: Imports the data into a brand new dataset.\n3. Merge into Current Dataset: Merges imported items into your existing dataset without erasing current records.",
                         calloutType = "info",
-                        calloutText = "Invalid JSON or corrupt CSV structures will display a clear diagnostic report before making any changes to your database."
+                        calloutText = "Invalid JSON or CSV files will show an error message before making any changes to your database."
                     )
                 ),
                 relatedTopicIds = listOf("datasets_guide", "settings_guide")
@@ -607,40 +607,40 @@ object GuideContent {
             // -------------------------------------------------------------
             GuideTopic(
                 id = "settings_guide",
-                title = "Settings, Themes, Audio & Haptics",
-                subtitle = "Dark/Light modes, 12h/24h time format, custom audio, vibration, and volume",
+                title = "Settings & Audio",
+                subtitle = "Themes, time format, custom audio, vibration, and volume",
                 category = GuideCategory.DATA_AND_SYSTEM,
                 difficulty = GuideDifficulty.BEGINNER,
                 readTimeMinutes = 4,
                 keywords = listOf("settings", "theme", "dark mode", "light mode", "time format", "am pm", "24 hour", "audio", "sound", "vibration", "volume"),
-                summary = "Configure the visual aesthetics, time display standards, and alarm sound engine in More > System Settings & Themes.",
-                whatItIs = "The centralized configuration hub for personalizing your application experience.",
-                whyItExists = "To let you tailor visual contrast, time standards, and audible alarm urgency to your personal preferences.",
-                whenToUse = "Configure your preferences when first setting up the app or adjusting alarm volume.",
+                summary = "Configure the app theme, time format, and reminder sounds in More > Settings.",
+                whatItIs = "The settings center for personalizing your application experience.",
+                whyItExists = "To let you tailor appearance, time format, and reminder sounds to your preferences.",
+                whenToUse = "Configure your preferences when first setting up the app or adjusting reminder sounds.",
                 sections = listOf(
                     GuideSection(
                         id = "appearance_settings",
-                        title = "Appearance & Interface Options",
+                        title = "Appearance",
                         options = listOf(
-                            GuideOption("Theme Mode", "Switch between Dark Mode, Light Mode, or Follow System.", "Dark, Light, System", "Dark"),
-                            GuideOption("Time Format", "Toggle between 12-Hour AM/PM and 24-Hour Military format.", "12h (AM/PM) / 24h", "12h"),
+                            GuideOption("App Theme", "Switch between Dark, Light, or Follow System.", "Dark, Light, System", "Dark"),
+                            GuideOption("Time Format", "Toggle between 12-Hour AM/PM and 24-Hour format.", "12h (AM/PM) / 24h", "12h"),
                             GuideOption("Swipe Gestures", "Enable or disable swipe actions on task and reminder list items.", "On / Off", "On")
                         )
                     ),
                     GuideSection(
                         id = "audio_settings",
-                        title = "Audio, Alarms, Volume & Sound Library",
+                        title = "Audio & Sounds",
                         options = listOf(
-                            GuideOption("Alarm & Reminder Volume", "Choose between Default Volume (uses system alarm stream level) or Custom Volume with a dedicated 0–100% slider.", "Default Volume / Custom Volume (0–100%)", "Default Volume"),
-                            GuideOption("Sound Profiles & Custom Library", "Choose Default Notification, Alarm Clock, Ringtone, or upload/manage custom audio files (.mp3, .wav, .ogg, .m4a) with Play/Stop preview.", "Built-in / Custom Library", "Default Notification"),
-                            GuideOption("Audio Playback Duration", "Set max alarm ringing duration before auto-stopping.", "10s, 30s, 1m, 5m, Loop", "30s"),
-                            GuideOption("Haptic Vibration", "Global master toggle for haptic vibration during alarms.", "Enabled / Disabled", "Enabled"),
-                            GuideOption("Send Instant Test Notification Now", "Fires an immediate test notification and alarm sound to verify volume and haptics.", "Action Button", "-")
+                            GuideOption("Volume", "Choose between Default Volume or Custom Volume (0–100%).", "Default Volume / Custom Volume (0–100%)", "Default Volume"),
+                            GuideOption("Sound Profiles", "Choose Default, Alarm, Ringtone, or upload custom audio files (.mp3, .wav, .ogg, .m4a) with preview.", "Built-in / Custom Library", "Default Notification"),
+                            GuideOption("Sound Duration", "Set max reminder sound duration before stopping.", "10s, 30s, 1m, 5m, Loop", "30s"),
+                            GuideOption("Vibration", "Toggle vibration during reminders.", "Enabled / Disabled", "Enabled"),
+                            GuideOption("Test Notification Now", "Sends a test notification and sound to verify volume and vibration.", "Button", "-")
                         )
                     )
                 ),
                 proTips = listOf(
-                    "Always tap 'Test Notification Now' after selecting a custom sound to ensure system volume is calibrated."
+                    "Tap 'Test Notification Now' after selecting a custom sound to check volume."
                 ),
                 relatedTopicIds = listOf("reminders_guide", "data_and_system")
             ),
