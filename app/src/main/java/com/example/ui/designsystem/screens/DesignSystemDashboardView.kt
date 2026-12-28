@@ -7,6 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.example.ui.designsystem.components.screenColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +47,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.designsystem.components.AppTopBar
 import com.example.ui.designsystem.components.AppTopBarActionButton
 import com.example.ui.theme.AppThemeTokens
@@ -88,13 +91,14 @@ fun DesignSystemDashboardView(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .screenColumn()
                 .padding(top = innerPadding.calculateTopPadding())
                 .testTag("dashboard_lazy_column"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = AppThemeTokens.Spacing.Gutter,
                 end = AppThemeTokens.Spacing.Gutter,
                 top = AppThemeTokens.Spacing.SpaceMD,
-                bottom = 96.dp
+                bottom = AppThemeTokens.Grid.DockClearance + innerPadding.calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceLG)
         ) {
@@ -113,43 +117,18 @@ fun DesignSystemDashboardView(
                     text = "Performance",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(bottom = AppThemeTokens.Spacing.SpaceSM).semantics { heading() }
                 )
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
-                ) {
-                    // Row 1
-                    if (metrics.size >= 2) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
-                        ) {
-                            MetricCard(
-                                metric = metrics[0],
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetricCard(
-                                metric = metrics[1],
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    // Row 2
-                    if (metrics.size >= 4) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
-                        ) {
-                            MetricCard(
-                                metric = metrics[2],
-                                modifier = Modifier.weight(1f)
-                            )
-                            MetricCard(
-                                metric = metrics[3],
-                                modifier = Modifier.weight(1f)
-                            )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val gap = AppThemeTokens.Grid.Gap
+                    val columns = ((maxWidth + gap) / (AppThemeTokens.Grid.MinCardWidth + gap)).toInt().coerceIn(1, 4)
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        metrics.chunked(columns).forEach { row ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                                row.forEach { metric -> MetricCard(metric, Modifier.weight(1f)) }
+                                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
                         }
                     }
                 }
@@ -174,7 +153,7 @@ private fun ProgressRingCard(
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            containerColor = MaterialTheme.colorScheme.primaryContainer
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = AppThemeTokens.Elevation.Level1
@@ -183,7 +162,7 @@ private fun ProgressRingCard(
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
             .testTag("progress_ring_card")
@@ -191,37 +170,22 @@ private fun ProgressRingCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(AppThemeTokens.Spacing.SpaceLG),
+                .padding(AppThemeTokens.Spacing.SpaceXL),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Daily Completion",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "Daily progress",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "$completed of $total tasks completed",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondary)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "${(animatedProgress * 100).toInt()}% on track",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                }
             }
 
             // Circular Progress Ring (Canvas)
@@ -229,7 +193,7 @@ private fun ProgressRingCard(
                 modifier = Modifier.size(96.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                val trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = AppThemeTokens.State.Pressed)
                 val ringColor = MaterialTheme.colorScheme.primary
 
                 Canvas(modifier = Modifier.size(96.dp)) {
@@ -250,11 +214,11 @@ private fun ProgressRingCard(
                 }
 
                 Text(
-                    text = "${(animatedProgress * 100).toInt()}%",
+                    text = "${(progress.coerceIn(0f, 1f) * 100).toInt()}%",
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
         }
@@ -276,8 +240,8 @@ private fun MetricCard(
         elevation = CardDefaults.cardElevation(defaultElevation = AppThemeTokens.Elevation.Level1),
         modifier = modifier
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
             .testTag("metric_card_${metric.title.lowercase()}")
@@ -296,7 +260,7 @@ private fun MetricCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(metric.accentColor.copy(alpha = 0.12f)),
+                        .background(metric.accentColor.copy(alpha = AppThemeTokens.State.Pressed)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -336,10 +300,10 @@ private fun DashboardViewLightPreview() {
             completedTasksCount = 6,
             totalTasksCount = 8,
             metrics = listOf(
-                DashboardMetricData("Tasks Done", "6", Icons.Outlined.CheckCircle, Color(0xFF006C49)),
-                DashboardMetricData("Active Streak", "12 days", Icons.Outlined.LocalFireDepartment, Color(0xFFD97706)),
-                DashboardMetricData("Focus Time", "3.5h", Icons.Outlined.Schedule, Color(0xFF3525CD)),
-                DashboardMetricData("Domains", "4", Icons.Outlined.Domain, Color(0xFF684000))
+                DashboardMetricData("Tasks done", "6", Icons.Outlined.CheckCircle, AppThemeTokens.colors.good),
+                DashboardMetricData("Streak", "12 days", Icons.Outlined.LocalFireDepartment, MaterialTheme.colorScheme.tertiary),
+                DashboardMetricData("Focus time", "3.5h", Icons.Outlined.Schedule, MaterialTheme.colorScheme.primary),
+                DashboardMetricData("Domains", "4", Icons.Outlined.Domain, MaterialTheme.colorScheme.secondary)
             )
         )
     }
@@ -354,10 +318,10 @@ private fun DashboardViewDarkPreview() {
             completedTasksCount = 6,
             totalTasksCount = 8,
             metrics = listOf(
-                DashboardMetricData("Tasks Done", "6", Icons.Outlined.CheckCircle, Color(0xFF6CF8BB)),
-                DashboardMetricData("Active Streak", "12 days", Icons.Outlined.LocalFireDepartment, Color(0xFFF59E0B)),
-                DashboardMetricData("Focus Time", "3.5h", Icons.Outlined.Schedule, Color(0xFFC3C0FF)),
-                DashboardMetricData("Domains", "4", Icons.Outlined.Domain, Color(0xFFFFDDB8))
+                DashboardMetricData("Tasks done", "6", Icons.Outlined.CheckCircle, AppThemeTokens.colors.good),
+                DashboardMetricData("Streak", "12 days", Icons.Outlined.LocalFireDepartment, MaterialTheme.colorScheme.tertiary),
+                DashboardMetricData("Focus time", "3.5h", Icons.Outlined.Schedule, MaterialTheme.colorScheme.primary),
+                DashboardMetricData("Domains", "4", Icons.Outlined.Domain, MaterialTheme.colorScheme.secondary)
             )
         )
     }

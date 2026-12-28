@@ -1,9 +1,5 @@
 package com.example.ui.designsystem.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.example.ui.designsystem.components.AppSearchAndFilterBar
 import com.example.ui.designsystem.components.AppTopBar
 import com.example.ui.designsystem.components.AppTopBarActionButton
@@ -45,6 +39,7 @@ import com.example.ui.designsystem.components.TaskCardItemState
 import com.example.ui.designsystem.components.TaskPriority
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
+import com.example.ui.designsystem.components.screenColumn
 
 /**
  * Tasks View (Primary reference with Feed, Filter Strip, and Floating Controls).
@@ -90,6 +85,7 @@ fun DesignSystemTasksView(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .screenColumn()
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
             Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
@@ -120,26 +116,6 @@ fun DesignSystemTasksView(
 
             Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
 
-            // Filter Panel Card (Animated reveal)
-            AnimatedVisibility(
-                visible = isFilterPanelOpen,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = AppThemeTokens.Spacing.Gutter, vertical = 6.dp)
-                ) {
-                    DetailedFilterPanelCard(
-                        filterRows = filterRows,
-                        onToggleExpand = onToggleRowExpand,
-                        onOptionSelected = onOptionSelected,
-                        onResetFilters = onResetFilters
-                    )
-                }
-            }
-
             // Task Feed List
             val filteredTasks = tasks.filter {
                 when (selectedTab) {
@@ -151,43 +127,36 @@ fun DesignSystemTasksView(
                 if (searchQuery.isBlank()) true else it.title.contains(searchQuery, ignoreCase = true)
             }
 
-            if (filteredTasks.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No tasks found",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .testTag("tasks_feed_lazy_column"),
-                    contentPadding = PaddingValues(
-                        start = AppThemeTokens.Spacing.Gutter,
-                        end = AppThemeTokens.Spacing.Gutter,
-                        top = AppThemeTokens.Spacing.SpaceSM,
-                        bottom = 96.dp // Bottom clearance for FloatingBottomNavigationBar
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
-                ) {
-                    items(filteredTasks, key = { it.id }) { task ->
-                        TaskCardItem(
-                            task = task,
-                            onCheckedChange = { isChecked ->
-                                onTaskCheckedChange(task.id, isChecked)
-                            },
-                            onReminderClick = { onTaskReminderClick(task.id) },
-                            onEditClick = { onTaskEditClick(task.id) },
-                            onDeleteClick = { onTaskDeleteClick(task.id) }
-                        )
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag("tasks_feed_lazy_column"),
+                contentPadding = PaddingValues(
+                    start = AppThemeTokens.Spacing.Gutter,
+                    end = AppThemeTokens.Spacing.Gutter,
+                    top = AppThemeTokens.Spacing.SpaceSM,
+                    bottom = AppThemeTokens.Grid.DockClearance + innerPadding.calculateBottomPadding()
+                ),
+                verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Grid.Gap)
+            ) {
+                if (isFilterPanelOpen) {
+                    item {
+                        DetailedFilterPanelCard(filterRows, onToggleRowExpand, onOptionSelected, onResetFilters = onResetFilters)
                     }
+                }
+                if (filteredTasks.isEmpty()) {
+                    item {
+                        Box(Modifier.fillMaxWidth().padding(AppThemeTokens.Spacing.SpaceXXL), contentAlignment = Alignment.Center) {
+                            Text("No tasks found", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                items(filteredTasks, key = { it.id }) { task ->
+                    TaskCardItem(
+                        task = task,
+                        onCheckedChange = { onTaskCheckedChange(task.id, it) },
+                        onReminderClick = { onTaskReminderClick(task.id) },
+                        onEditClick = { onTaskEditClick(task.id) },
+                        onDeleteClick = { onTaskDeleteClick(task.id) }
+                    )
                 }
             }
         }

@@ -3,16 +3,17 @@ package com.example.ui.designsystem.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,24 +39,19 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
 
-/**
- * AppSearchAndFilterBar
- * - Continuous row featuring a SearchTextField (SurfaceContainerLowest, rounded 12.dp, search icon leading, mic icon trailing).
- * - Square action buttons (48.dp x 48.dp, PrimaryFixed filled background for active filter, outline variant for secondary sort).
- */
 @Composable
 fun AppSearchAndFilterBar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search tasks...",
+    placeholder: String = "Search tasks",
     isFilterActive: Boolean = false,
     onFilterClick: () -> Unit = {},
     onSortClick: () -> Unit = {},
     onMicClick: (() -> Unit)? = null,
     onSearchAction: () -> Unit = {}
 ) {
-    val shape = AppThemeTokens.Shape.Medium // 12.dp corner radius
+    val shape = AppThemeTokens.Shape.Control
 
     Row(
         modifier = modifier
@@ -69,15 +64,15 @@ fun AppSearchAndFilterBar(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .heightIn(min = AppThemeTokens.Control.TouchTarget)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f),
+                    color = MaterialTheme.colorScheme.outline,
                     shape = shape
                 )
-                .padding(horizontal = AppThemeTokens.Spacing.SpaceMD),
+                .padding(horizontal = AppThemeTokens.Spacing.SpaceMD, vertical = 4.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             Row(
@@ -87,9 +82,9 @@ fun AppSearchAndFilterBar(
                 // Leading Search Icon
                 Icon(
                     imageVector = Icons.Outlined.Search,
-                    contentDescription = "Search",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(AppThemeTokens.Control.Icon)
                 )
 
                 Spacer(modifier = Modifier.width(AppThemeTokens.Spacing.SpaceSM))
@@ -100,6 +95,7 @@ fun AppSearchAndFilterBar(
                     onValueChange = onQueryChange,
                     modifier = Modifier
                         .weight(1f)
+                        .semantics { contentDescription = placeholder }
                         .testTag("search_text_input"),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface
@@ -113,7 +109,7 @@ fun AppSearchAndFilterBar(
                             Text(
                                 text = placeholder,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.outline
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         innerTextField()
@@ -125,7 +121,7 @@ fun AppSearchAndFilterBar(
                     Spacer(modifier = Modifier.width(AppThemeTokens.Spacing.SpaceXS))
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(AppThemeTokens.Control.TouchTarget)
                             .clip(AppThemeTokens.Shape.Small)
                             .clickable(
                                 role = Role.Button,
@@ -146,7 +142,6 @@ fun AppSearchAndFilterBar(
 
         Spacer(modifier = Modifier.width(AppThemeTokens.Spacing.SpaceSM))
 
-        // Filter Action Button (48.dp x 48.dp)
         val filterBg = if (isFilterActive) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -160,19 +155,20 @@ fun AppSearchAndFilterBar(
 
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(AppThemeTokens.Control.TouchTarget)
                 .minimumInteractiveComponentSize()
                 .clip(shape)
                 .background(filterBg)
                 .border(
                     width = 1.dp,
-                    color = if (isFilterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f),
+                    color = if (isFilterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     shape = shape
                 )
                 .clickable(
                     role = Role.Button,
                     onClick = onFilterClick
                 )
+                .semantics { stateDescription = if (isFilterActive) "Active" else "Inactive" }
                 .testTag("filter_action_button"),
             contentAlignment = Alignment.Center
         ) {
@@ -186,16 +182,15 @@ fun AppSearchAndFilterBar(
 
         Spacer(modifier = Modifier.width(AppThemeTokens.Spacing.SpaceSM))
 
-        // Sort Action Button (48.dp x 48.dp, outline variant for secondary sort)
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(AppThemeTokens.Control.TouchTarget)
                 .minimumInteractiveComponentSize()
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f),
+                    color = MaterialTheme.colorScheme.outline,
                     shape = shape
                 )
                 .clickable(

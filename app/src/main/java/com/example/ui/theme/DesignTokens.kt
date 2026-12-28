@@ -2,6 +2,8 @@ package com.example.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -16,9 +18,110 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Production-Grade Jetpack Compose Design Token Architecture
- * Conforms to Material Design 3 Expressive System & WCAG AA contrast standards.
+ * Semantic palette and visual roles from design-preview/ui.css (Light & Flat Dark).
+ * Android control sizes are independent dp values; browser pixels do not set touch targets.
  */
+@Immutable
+data class AppSemanticColors(
+    val isDark: Boolean,
+    val bg: Color,
+    val surface: Color,
+    val surface2: Color,
+    val field: Color,
+    val border: Color,
+    val borderStrong: Color,
+    val ink: Color,
+    val ink2: Color,
+    val muted: Color,
+    val primary: Color,
+    val primaryHover: Color,
+    val primarySoft: Color,
+    val primaryInk: Color,
+    val onPrimary: Color,
+    val danger: Color,
+    val catA: Color,
+    val catB: Color,
+    val catInk: Color,
+    val catSub: Color,
+    val highBg: Color,
+    val highInk: Color,
+    val mediumBg: Color,
+    val mediumInk: Color,
+    val lowBg: Color,
+    val lowInk: Color,
+    val lateBg: Color,
+    val lateInk: Color,
+    val goodBg: Color,
+    val goodInk: Color
+)
+
+val LightSemanticColors = AppSemanticColors(
+    isDark = false,
+    bg = LightBg,
+    surface = LightSurface,
+    surface2 = LightSurface2,
+    field = LightField,
+    border = LightBorder,
+    borderStrong = LightBorderStrong,
+    ink = LightInk,
+    ink2 = LightInk2,
+    muted = LightMuted,
+    primary = LightPrimary,
+    primaryHover = LightPrimaryHover,
+    primarySoft = LightPrimarySoft,
+    primaryInk = LightPrimaryInk,
+    onPrimary = LightOnPrimary,
+    danger = LightDanger,
+    catA = LightCatA,
+    catB = LightCatB,
+    catInk = LightCatInk,
+    catSub = LightCatSub,
+    highBg = LightHighBg,
+    highInk = LightHighInk,
+    mediumBg = LightMediumBg,
+    mediumInk = LightMediumInk,
+    lowBg = LightLowBg,
+    lowInk = LightLowInk,
+    lateBg = LightLateBg,
+    lateInk = LightLateInk,
+    goodBg = LightGoodBg,
+    goodInk = LightGoodInk
+)
+
+val DarkSemanticColors = AppSemanticColors(
+    isDark = true,
+    bg = DarkBg,
+    surface = DarkSurface,
+    surface2 = DarkSurface2,
+    field = DarkField,
+    border = DarkBorder,
+    borderStrong = DarkBorderStrong,
+    ink = DarkInk,
+    ink2 = DarkInk2,
+    muted = DarkMuted,
+    primary = DarkPrimary,
+    primaryHover = DarkPrimaryHover,
+    primarySoft = DarkPrimarySoft,
+    primaryInk = DarkPrimaryInk,
+    onPrimary = DarkOnPrimary,
+    danger = DarkDanger,
+    catA = DarkCatA,
+    catB = DarkCatB,
+    catInk = DarkCatInk,
+    catSub = DarkCatSub,
+    highBg = DarkHighBg,
+    highInk = DarkHighInk,
+    mediumBg = DarkMediumBg,
+    mediumInk = DarkMediumInk,
+    lowBg = DarkLowBg,
+    lowInk = DarkLowInk,
+    lateBg = DarkLateBg,
+    lateInk = DarkLateInk,
+    goodBg = DarkGoodBg,
+    goodInk = DarkGoodInk
+)
+
+val LocalSemanticColors = staticCompositionLocalOf { LightSemanticColors }
 
 @Immutable
 data class AppColors(
@@ -64,143 +167,164 @@ data class AppColors(
     val muted: Color
 )
 
-// Light Color Palette Tokens
-val AppLightColors = AppColors(
-    primary = Color(0xFF3525CD),
-    primaryContainer = Color(0xFF4F46E5),
-    onPrimary = Color(0xFFFFFFFF),
-    onPrimaryContainer = Color(0xFFDAD7FF),
-    primaryFixed = Color(0xFFDAD7FF),
-    onPrimaryFixed = Color(0xFF0F0069),
-
-    surface = Color(0xFFFAF8FF),
-    surfaceVariant = Color(0xFFDAE2FD),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF2F3FF),
-    surfaceContainer = Color(0xFFEAEDFF),
-    surfaceContainerHigh = Color(0xFFE2E7FF),
-    surfaceContainerHighest = Color(0xFFDAE2FD),
-    onSurface = Color(0xFF0F172A),
-    onSurfaceVariant = Color(0xFF475569),
-
-    secondary = Color(0xFF006C49),
-    secondaryContainer = Color(0xFF6CF8BB),
-    onSecondary = Color(0xFFFFFFFF),
-    onSecondaryContainer = Color(0xFF002114),
-
-    tertiary = Color(0xFF684000),
-    tertiaryContainer = Color(0xFF885500),
-    tertiaryFixed = Color(0xFFFFDDB8),
-    onTertiaryContainer = Color(0xFFFFD4A4),
-
-    outline = Color(0xFF777587),
-    outlineVariant = Color(0xFFC7C4D8),
-
-    error = Color(0xFFBA1A1A),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF93000A),
-
-    good = Color(0xFF006C49),
-    warn = Color(0xFFD97706),
-    bad = Color(0xFFBA1A1A),
-    line = Color(0xFFC7C4D8),
-    muted = Color(0xFF777587)
+private fun ColorScheme.appColors(success: Color) = AppColors(
+    primary = primary,
+    primaryContainer = primaryContainer,
+    onPrimary = onPrimary,
+    onPrimaryContainer = onPrimaryContainer,
+    primaryFixed = LightPrimaryContainer,
+    onPrimaryFixed = LightOnPrimaryContainer,
+    surface = surface,
+    surfaceVariant = surfaceVariant,
+    surfaceContainerLowest = surfaceContainerLowest,
+    surfaceContainerLow = surfaceContainerLow,
+    surfaceContainer = surfaceContainer,
+    surfaceContainerHigh = surfaceContainerHigh,
+    surfaceContainerHighest = surfaceContainerHighest,
+    onSurface = onSurface,
+    onSurfaceVariant = onSurfaceVariant,
+    secondary = secondary,
+    secondaryContainer = secondaryContainer,
+    onSecondary = onSecondary,
+    onSecondaryContainer = onSecondaryContainer,
+    tertiary = tertiary,
+    tertiaryContainer = tertiaryContainer,
+    tertiaryFixed = LightTertiaryFixed,
+    onTertiaryContainer = onTertiaryContainer,
+    outline = outline,
+    outlineVariant = outlineVariant,
+    error = error,
+    errorContainer = errorContainer,
+    onErrorContainer = onErrorContainer,
+    good = success,
+    warn = tertiary,
+    bad = error,
+    line = outlineVariant,
+    muted = onSurfaceVariant
 )
 
-// Dark Color Palette Tokens
-val AppDarkColors = AppColors(
-    primary = Color(0xFFC3C0FF),
-    primaryContainer = Color(0xFF3323CC),
-    onPrimary = Color(0xFF0F0069),
-    onPrimaryContainer = Color(0xFFE2DFFF),
-    primaryFixed = Color(0xFFDAD7FF),
-    onPrimaryFixed = Color(0xFF0F0069),
-
-    surface = Color(0xFF131B2E),
-    surfaceVariant = Color(0xFF283044),
-    surfaceContainerLowest = Color(0xFF0B0F19),
-    surfaceContainerLow = Color(0xFF182035),
-    surfaceContainer = Color(0xFF1E263C),
-    surfaceContainerHigh = Color(0xFF232B43),
-    surfaceContainerHighest = Color(0xFF2A3450),
-    onSurface = Color(0xFFF8FAFC),
-    onSurfaceVariant = Color(0xFFCBD5E1),
-
-    secondary = Color(0xFF006C49),
-    secondaryContainer = Color(0xFF6CF8BB),
-    onSecondary = Color(0xFF003824),
-    onSecondaryContainer = Color(0xFF89FFD6),
-
-    tertiary = Color(0xFF684000),
-    tertiaryContainer = Color(0xFF885500),
-    tertiaryFixed = Color(0xFFFFDDB8),
-    onTertiaryContainer = Color(0xFFFFD4A4),
-
-    outline = Color(0xFF777587),
-    outlineVariant = Color(0xFFC7C4D8),
-
-    error = Color(0xFFBA1A1A),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF93000A),
-
-    good = Color(0xFF10B981),
-    warn = Color(0xFFF59E0B),
-    bad = Color(0xFFEF4444),
-    line = Color(0xFF283044),
-    muted = Color(0xFF94A3B8)
-)
-
+val AppLightColors = LightColorScheme.appColors(LightGood)
+val AppDarkColors = DarkColorScheme.appColors(DarkGood)
 val LocalAppColors = staticCompositionLocalOf { AppLightColors }
 
+@Immutable
+data class StatusRole(val foreground: Color, val container: Color, val onContainer: Color)
+
+@Immutable
+data class StatusColors(val success: StatusRole, val warning: StatusRole, val error: StatusRole, val info: StatusRole)
+
+private fun AppColors.statusColors(successContainer: Color, onSuccessContainer: Color) = StatusColors(
+    success = StatusRole(good, successContainer, onSuccessContainer),
+    warning = StatusRole(warn, tertiaryContainer, onTertiaryContainer),
+    error = StatusRole(error, errorContainer, onErrorContainer),
+    info = StatusRole(primary, primaryContainer, onPrimaryContainer)
+)
+
+internal val lightStatusColors = AppLightColors.statusColors(LightGoodContainer, LightOnGoodContainer)
+internal val darkStatusColors = AppDarkColors.statusColors(DarkGoodContainer, DarkOnGoodContainer)
+internal val LocalStatusColors = staticCompositionLocalOf { lightStatusColors }
+
 object AppThemeTokens {
+    val semantic: AppSemanticColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalSemanticColors.current
+
     val colors: AppColors
         @Composable
         @ReadOnlyComposable
         get() = LocalAppColors.current
 
-    // Corner Radius Tokens
+    val status: StatusColors
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalStatusColors.current
+
+    // Shared corner radii: Control is rounded-square; Full is for explicitly circular variants.
     object Shape {
-        val ExtraSmall = RoundedCornerShape(4.dp)
-        val Small = RoundedCornerShape(8.dp)       // Buttons, Chips, Input fields
-        val Medium = RoundedCornerShape(12.dp)     // Standard control containers
-        val Large = RoundedCornerShape(16.dp)      // Secondary elements
-        val ExtraLarge = RoundedCornerShape(20.dp) // Cards, Containers, Banners
-        val Full = CircleShape                     // Pills, Floating Action Buttons
+        val Chip = RoundedCornerShape(6.dp)
+        val Pill = RoundedCornerShape(8.dp)
+        val TileIcon = RoundedCornerShape(9.dp)
+        val Control = RoundedCornerShape(12.dp)
+        val Card = RoundedCornerShape(14.dp)
+        val Dialog = RoundedCornerShape(16.dp)
+        val Full = CircleShape
+
+        // Material aliases
+        val ExtraSmall = Chip
+        val Small = Pill
+        val Medium = Control
+        val Large = Card
+        val ExtraLarge = Dialog
     }
 
-    // Spacing & Gutters Tokens
+    val materialShapes = Shapes(
+        extraSmall = Shape.Chip,
+        small = Shape.Pill,
+        medium = Shape.Control,
+        large = Shape.Card,
+        extraLarge = Shape.Dialog
+    )
+
+    // Spacing & Gutters Tokens (4dp, 8dp, 12dp, 16dp)
     object Spacing {
         val SpaceXS: Dp = 4.dp
         val SpaceSM: Dp = 8.dp
         val SpaceMD: Dp = 12.dp
         val SpaceLG: Dp = 16.dp
         val SpaceXL: Dp = 24.dp
+        val SpaceXXL: Dp = 32.dp
         val Gutter: Dp = 16.dp
         val Margin: Dp = 16.dp
     }
 
-    // Elevation & Shadows Tokens
+    object Grid {
+        // Standard card/content inset; shared cards should consume this rather than literal padding.
+        val PanelPadding = Spacing.SpaceLG
+        val Gap = Spacing.SpaceMD
+        val MinCardWidth = 144.dp
+        val MaxContentWidth = 840.dp
+        val DockClearance = 96.dp
+    }
+
+    object Control {
+        val TouchTarget = 48.dp
+        val InputHeight = 44.dp
+        val IconButton = 40.dp
+        val Avatar = 36.dp
+        val Icon = 20.dp
+        val SmallIcon = 16.dp
+        val Checkbox = 22.dp
+        val BadgeHeight = 23.dp
+        val Stroke = 1.dp
+        val AppBar = 56.dp
+        val Fab = 48.dp
+    }
+
+    object State {
+        const val Hover = 0.08f
+        const val Pressed = 0.12f
+        const val DisabledContent = 0.45f
+        const val DisabledContainer = 0.12f
+    }
+
+    // Elevation & Shadows Tokens (soft minimal in Light, flat in Dark)
     object Elevation {
         val Level0: Dp = 0.dp
         val Level1: Dp = 1.dp
-        val Level2: Dp = 3.dp
-        val Level3: Dp = 6.dp
-        val Level4: Dp = 8.dp
-        val Level5: Dp = 12.dp
+        val Level2: Dp = 2.dp
+        val Level3: Dp = 4.dp
+        val Level4: Dp = 6.dp
+        val Level5: Dp = 8.dp
 
-        // Ambient elevation alpha overlay
         const val AmbientAlphaLow = 0.03f
         const val AmbientAlphaHigh = 0.08f
     }
 }
 
-/**
- * Soft drop shadow modifier for floating elements:
- * offset Y = 8.dp, blur = 20.dp, alpha 0.45f on primary accent.
- */
 fun Modifier.softAccentShadow(
-    color: Color = Color(0xFF3525CD),
-    alpha: Float = 0.45f,
+    color: Color = Color.Black,
+    alpha: Float = 0.16f,
     offsetY: Dp = 8.dp,
     blurRadius: Dp = 20.dp,
     cornerRadius: Dp = 100.dp
@@ -229,3 +353,4 @@ fun Modifier.softAccentShadow(
         )
     }
 }
+

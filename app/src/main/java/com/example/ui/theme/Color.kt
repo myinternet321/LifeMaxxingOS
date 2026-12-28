@@ -2,90 +2,152 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Mode Design Tokens (Production-Grade MD3 Expressive)
-val LightPrimary = Color(0xFF3525CD)
-val LightPrimaryContainer = Color(0xFF4F46E5)
+// ==========================================================================
+// Unified LifeMaxxing OS Color Tokens (Light & Flat Dark)
+// ==========================================================================
+
+// Light Mode Tokens
+val LightBg = Color(0xFFF6F7FB)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSurface2 = Color(0xFFF1F3F9)
+val LightField = Color(0xFFFFFFFF)
+val LightBorder = Color(0xFFE4E8F2)
+val LightBorderStrong = Color(0xFFD3DAE8)
+val LightInk = Color(0xFF141824)
+val LightInk2 = Color(0xFF3B4459)
+val LightMuted = Color(0xFF78829A)
+
+val LightPrimary = Color(0xFF2563EB)
+val LightPrimaryHover = Color(0xFF1D4ED8)
+val LightPrimarySoft = Color(0xFFEAF1FF)
+val LightPrimaryInk = Color(0xFF2563EB)
 val LightOnPrimary = Color(0xFFFFFFFF)
-val LightOnPrimaryContainer = Color(0xFFDAD7FF)
+val LightDanger = Color(0xFFEF4444)
 
-val LightSurface = Color(0xFFFAF8FF)
-val LightSurfaceVariant = Color(0xFFDAE2FD)
-val LightSurfaceContainerLowest = Color(0xFFFFFFFF)
-val LightSurfaceContainerLow = Color(0xFFF2F3FF)
-val LightSurfaceContainer = Color(0xFFEAEDFF)
-val LightSurfaceContainerHigh = Color(0xFFE2E7FF)
-val LightSurfaceContainerHighest = Color(0xFFDAE2FD)
+val LightCatA = Color(0xFF4F6EF7)
+val LightCatB = Color(0xFF2B86F6)
+val LightCatInk = Color(0xFFFFFFFF)
+val LightCatSub = Color(0xFFE6EEFF)
 
-val LightSecondary = Color(0xFF006C49)
-val LightSecondaryContainer = Color(0xFF6CF8BB)
-val LightOnSecondary = Color(0xFFFFFFFF)
-val LightOnSecondaryContainer = Color(0xFF002114)
+// Light Semantic Status & Priority Badges
+val LightHighBg = Color(0xFFFEF3C7)
+val LightHighInk = Color(0xFFB45309)
+val LightMediumBg = Color(0xFFDBEAFE)
+val LightMediumInk = Color(0xFF1D4ED8)
+val LightLowBg = Color(0xFFDCFCE7)
+val LightLowInk = Color(0xFF15803D)
+val LightLateBg = Color(0xFFFEE2E2)
+val LightLateInk = Color(0xFFB91C1C)
+val LightGoodBg = Color(0xFFDCFCE7)
+val LightGoodInk = Color(0xFF16A34A)
 
-val LightTertiary = Color(0xFF684000)
-val LightTertiaryContainer = Color(0xFF885500)
-val LightTertiaryFixed = Color(0xFFFFDDB8)
-val LightOnTertiaryContainer = Color(0xFFFFD4A4)
+// Dark Mode Tokens (Strictly Flat — Zero Gradients)
+val DarkBg = Color(0xFF11141C)
+val DarkSurface = Color(0xFF181C26)
+val DarkSurface2 = Color(0xFF202635)
+val DarkField = Color(0xFF151923)
+val DarkBorder = Color(0xFF262D3F)
+val DarkBorderStrong = Color(0xFF343E56)
+val DarkInk = Color(0xFFF3F5FA)
+val DarkInk2 = Color(0xFFCDD4E5)
+val DarkMuted = Color(0xFF8E99B2)
 
-val LightOutline = Color(0xFF777587)
-val LightOutlineVariant = Color(0xFFC7C4D8)
+val DarkPrimary = Color(0xFF3B82F6)
+val DarkPrimaryHover = Color(0xFF2563EB)
+val DarkPrimarySoft = Color(0xFF1D2C4A)
+val DarkPrimaryInk = Color(0xFF7AB3FF)
+val DarkOnPrimary = Color(0xFFFFFFFF)
+val DarkDanger = Color(0xFFF87171)
 
-val LightError = Color(0xFFBA1A1A)
-val LightErrorContainer = Color(0xFFFFDAD6)
-val LightOnErrorContainer = Color(0xFF93000A)
+val DarkCatA = Color(0xFF243B6B)
+val DarkCatB = Color(0xFF1E3A5F)
+val DarkCatInk = Color(0xFFF3F5FA)
+val DarkCatSub = Color(0xFFB7C8EA)
 
-// Compatibility aliases
-val LightBackground = LightSurface
-val LightInputBase = LightSurfaceContainerLowest
-val LightTextPrimary = Color(0xFF0F172A)
-val LightTextSecondary = Color(0xFF475569)
-val LightMuted = Color(0xFF777587)
-val LightLine = LightOutlineVariant
+// Dark Semantic Status & Priority Badges
+val DarkHighBg = Color(0x29F59E0B) // rgba(245, 158, 11, 0.16)
+val DarkHighInk = Color(0xFFFBBF24)
+val DarkMediumBg = Color(0x2E3B82F6) // rgba(59, 130, 246, 0.18)
+val DarkMediumInk = Color(0xFF60A5FA)
+val DarkLowBg = Color(0x2922C55E) // rgba(34, 197, 94, 0.16)
+val DarkLowInk = Color(0xFF4ADE80)
+val DarkLateBg = Color(0x2EEF4444) // rgba(239, 68, 68, 0.18)
+val DarkLateInk = Color(0xFFF87171)
+val DarkGoodBg = Color(0x2922C55E) // rgba(34, 197, 94, 0.16)
+val DarkGoodInk = Color(0xFF4ADE80)
+
+// Material 3 Compatibility Aliases
+val LightPrimaryContainer = LightPrimarySoft
+val LightOnPrimaryContainer = LightPrimaryInk
+val LightSecondary = LightInk2
+val LightOnSecondary = Color.White
+val LightSecondaryContainer = LightSurface2
+val LightOnSecondaryContainer = LightInk
+val LightTertiary = LightHighInk
+val LightTertiaryContainer = LightHighBg
+val LightOnTertiaryContainer = LightHighInk
+val LightTertiaryFixed = LightTertiaryContainer
+
+val LightSurfaceContainerLowest = LightBg
+val LightSurfaceContainerLow = LightSurface
+val LightSurfaceContainer = LightSurface
+val LightSurfaceContainerHigh = LightSurface2
+val LightSurfaceContainerHighest = LightBorder
+val LightSurfaceVariant = LightSurface2
+val LightTextPrimary = LightInk
+val LightTextSecondary = LightMuted
+val LightOutline = LightBorderStrong
+val LightOutlineVariant = LightBorder
+
+val LightError = LightDanger
+val LightErrorContainer = LightLateBg
+val LightOnErrorContainer = LightLateInk
+val LightGood = LightGoodInk
+val LightGoodContainer = LightGoodBg
+val LightOnGoodContainer = LightLowInk
+val LightWarn = LightHighInk
+val LightBad = LightLateInk
+val LightBackground = LightBg
+val LightInputBase = LightField
+val LightLine = LightBorder
 val LightAccent = LightPrimary
-val LightAccent2 = LightPrimaryContainer
-val LightGood = LightSecondary
-val LightWarn = Color(0xFFD97706)
-val LightBad = LightError
+val LightAccent2 = LightHighInk
 
-// Dark Mode Design Tokens (Deep Space Slate Obsidian with Expressive MD3)
-val DarkPrimary = Color(0xFFC3C0FF)
-val DarkPrimaryContainer = Color(0xFF3323CC)
-val DarkOnPrimary = Color(0xFF0F0069)
-val DarkOnPrimaryContainer = Color(0xFFE2DFFF)
+val DarkPrimaryContainer = DarkPrimarySoft
+val DarkOnPrimaryContainer = DarkPrimaryInk
+val DarkSecondary = DarkInk2
+val DarkOnSecondary = DarkBg
+val DarkSecondaryContainer = DarkSurface2
+val DarkOnSecondaryContainer = DarkInk
+val DarkTertiary = DarkHighInk
+val DarkOnTertiary = DarkBg
+val DarkTertiaryContainer = DarkHighBg
+val DarkOnTertiaryContainer = DarkHighInk
+val DarkTertiaryFixed = LightTertiaryFixed
 
-val DarkSurface = Color(0xFF131B2E)
-val DarkSurfaceVariant = Color(0xFF283044)
-val DarkSurfaceContainerLowest = Color(0xFF0B0F19)
-val DarkSurfaceContainerLow = Color(0xFF182035)
-val DarkSurfaceContainer = Color(0xFF1E263C)
-val DarkSurfaceContainerHigh = Color(0xFF232B43)
-val DarkSurfaceContainerHighest = Color(0xFF2A3450)
+val DarkSurfaceContainerLowest = DarkBg
+val DarkSurfaceContainerLow = DarkField
+val DarkSurfaceContainer = DarkSurface
+val DarkSurfaceContainerHigh = DarkSurface2
+val DarkSurfaceContainerHighest = DarkBorderStrong
+val DarkSurfaceVariant = DarkSurface2
+val DarkTextPrimary = DarkInk
+val DarkTextSecondary = DarkMuted
+val DarkOutline = DarkBorderStrong
+val DarkOutlineVariant = DarkBorder
 
-val DarkSecondary = Color(0xFF006C49)
-val DarkSecondaryContainer = Color(0xFF6CF8BB)
-val DarkOnSecondary = Color(0xFF003824)
-val DarkOnSecondaryContainer = Color(0xFF89FFD6)
-
-val DarkTertiary = Color(0xFF684000)
-val DarkTertiaryContainer = Color(0xFF885500)
-val DarkTertiaryFixed = Color(0xFFFFDDB8)
-val DarkOnTertiaryContainer = Color(0xFFFFD4A4)
-
-val DarkOutline = Color(0xFF777587)
-val DarkOutlineVariant = Color(0xFFC7C4D8)
-
-val DarkError = Color(0xFFBA1A1A)
-val DarkErrorContainer = Color(0xFFFFDAD6)
-val DarkOnErrorContainer = Color(0xFF93000A)
-
-// Compatibility aliases
-val DarkBackground = DarkSurface
-val DarkInputBase = DarkSurfaceContainerLowest
-val DarkTextPrimary = Color(0xFFF8FAFC)
-val DarkTextSecondary = Color(0xFFCBD5E1)
-val DarkMuted = Color(0xFF94A3B8)
-val DarkLine = DarkSurfaceVariant
+val DarkError = DarkDanger
+val DarkOnError = DarkBg
+val DarkErrorContainer = DarkLateBg
+val DarkOnErrorContainer = DarkLateInk
+val DarkGood = DarkGoodInk
+val DarkGoodContainer = DarkGoodBg
+val DarkOnGoodContainer = DarkLowInk
+val DarkWarn = DarkHighInk
+val DarkBad = DarkLateInk
+val DarkBackground = DarkBg
+val DarkInputBase = DarkField
+val DarkLine = DarkBorder
 val DarkAccent = DarkPrimary
-val DarkAccent2 = Color(0xFF818CF8)
-val DarkGood = Color(0xFF10B981)
-val DarkWarn = Color(0xFFF59E0B)
-val DarkBad = Color(0xFFEF4444)
+val DarkAccent2 = DarkHighInk
+

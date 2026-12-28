@@ -42,6 +42,11 @@ object GuideContent {
                 """.trimIndent(),
                 sections = listOf(
                     GuideSection(
+                        id = "navigation",
+                        title = "Getting around",
+                        content = "Home, Tasks, Calendar, More and Create are at the bottom on a phone. In wider windows they move to the side. They work the same in either layout. More has tools, life areas, settings and the manual."
+                    ),
+                    GuideSection(
                         id = "core_pillars",
                         title = "The 3 Core Life Pillars",
                         content = "Every score in LifeMaxxing is anchored to three foundational pillars:\n\n1. Task Execution: How reliably you finish planned tasks on or before their due dates.\n2. Habit Consistency: How regularly you maintain your daily and weekly habits.\n3. Life Balance: How evenly you invest your time and energy across all your life areas.",
@@ -77,31 +82,32 @@ object GuideContent {
             // -------------------------------------------------------------
             GuideTopic(
                 id = "dashboard_guide",
-                title = "Home & Executive Dashboard",
-                subtitle = "Your central command center for today's priorities and metrics",
+                title = "Home",
+                subtitle = "Today's plan and progress",
                 category = GuideCategory.CORE_EXECUTION,
                 difficulty = GuideDifficulty.BEGINNER,
                 readTimeMinutes = 3,
                 keywords = listOf("home", "dashboard", "executive pulse", "life score", "balance score", "today", "timeline", "quick actions"),
-                summary = "The Home screen gives you an instantaneous executive pulse on your life health, priority tasks, habit streaks, today's timeline, and next best action.",
-                whatItIs = "The Home screen is the primary landing view of LifeMaxxing. It aggregates your daily execution data into intuitive visual cards: the Executive Life Score gauge, 3 Pillars summary, Today's Focus queue, Habit Quick-Check ribbon, Today's Timeline, and Life Coach recommendations.",
+                summary = "Home shows today's plan, reminders and progress.",
+                whatItIs = "The date and task ring show how many of today's tasks are done. Shortcuts below them open tasks, reminders, your schedule and Life Coach.",
                 whyItExists = "To eliminate decision fatigue. When you open the app, you should instantly know what to work on right now without having to dig through multiple menus or calculate deadlines yourself.",
                 whenToUse = "Use the Dashboard throughout the day as your primary launchpad for marking tasks complete, ticking habits, and monitoring your daily progress.",
                 sections = listOf(
                     GuideSection(
                         id = "dashboard_components",
-                        title = "Key Dashboard Elements",
-                        content = "• Executive Life Score: A composite 0-100 score measuring your overall life velocity, habit streaks, and area balance.\n• Priority Focus: The top high-priority tasks scheduled for today that require your immediate attention.\n• Habit Ribbon: Single-tap circular chips to check off your habits for today.\n• Next Best Action: An intelligent algorithmic suggestion highlighting the most impactful action you can take right now.\n• Today's Timeline: A synchronized chronological stream of tasks, schedule blocks, and scheduled reminders.",
+                        title = "On Home",
+                        content = "Overview shows your task, habit, reminder and activity counts. Next up shows tasks that need attention. Reminders shows upcoming alerts. Goals and areas, Insights and This week show your longer-term progress.",
                         options = listOf(
-                            GuideOption("Executive Score Gauge", "Displays overall life health (0-100%) with status badge.", "0 - 100", "Calculated"),
-                            GuideOption("Habit Check Chips", "Tap once to mark completed for today. Long press to view details.", "Done / Pending", "Pending"),
-                            GuideOption("Quick Create FAB", "Floating button to instantly add tasks, habits, goals, events, or reminders.", "+ Button", "Enabled")
+                            GuideOption("Add task", "Start a new task."),
+                            GuideOption("Add reminder", "Set up an alert."),
+                            GuideOption("Plan day", "Open your schedule."),
+                            GuideOption("Coach", "See suggestions based on your progress.")
                         )
                     )
                 ),
                 proTips = listOf(
-                    "Tapping on the Executive Score card navigates directly to deep Analytics.",
-                    "Tap on any task card directly on the dashboard to open its quick edit sheet."
+                    "The Analytics link under This week opens the full report.",
+                    "Overview links to the items counted in each tile."
                 ),
                 relatedTopicIds = listOf("system_overview", "tasks_guide", "habits_guide", "coach_guide", "analytics_guide")
             ),
@@ -125,7 +131,7 @@ object GuideContent {
                     GuideSection(
                         id = "task_creation",
                         title = "Creating & Configuring a Task",
-                        content = "You can create a task from the Tasks screen, the Dashboard Quick Create FAB, or from inside an Area Workspace.",
+                        content = "New tasks can start from Tasks, Add task on Home, Create, or an area workspace.",
                         steps = listOf(
                             GuideStep(1, "Open Task Dialog", "Tap the '+' button or 'New Task' button."),
                             GuideStep(2, "Enter Title & Description", "Be specific and verb-oriented (e.g., 'Draft proposal draft v1')."),
@@ -489,7 +495,7 @@ object GuideContent {
             // -------------------------------------------------------------
             GuideTopic(
                 id = "analytics_guide",
-                title = "Analytics & Life Insights",
+                title = "Analytics",
                 subtitle = "Clear charts, planned vs completed tasks, peak hours, and life balance",
                 category = GuideCategory.REVIEW_AND_INTELLIGENCE,
                 difficulty = GuideDifficulty.INTERMEDIATE,
@@ -500,6 +506,11 @@ object GuideContent {
                 whyItExists = "To replace guesswork with clear numbers so you always know what you are doing, what is improving, and what needs adjustment.",
                 whenToUse = "Use weekly and monthly to review your progress and plan upcoming weeks.",
                 sections = listOf(
+                    GuideSection(
+                        id = "daily_activity",
+                        title = "Daily activity",
+                        content = "Each bar shows activity for one day. Its sections show tasks, habits, events and reminders. A day opens its details without changing any records."
+                    ),
                     GuideSection(
                         id = "time_windows",
                         title = "Time Period Filter",

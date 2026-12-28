@@ -37,20 +37,19 @@ import androidx.compose.material.icons.filled.Search
 import com.example.ui.components.AppCardEditButton
 import com.example.ui.components.AppCardDeleteButton
 import com.example.ui.components.AppCardSelectionBadge
+import com.example.ui.components.AppCircularIconButton
+import com.example.ui.components.ChipStyle
+import com.example.ui.components.CircularButtonStyle
 import com.example.ui.components.MultiSelectState
+import com.example.ui.components.SemanticChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -177,10 +176,25 @@ fun HabitsScreen(
         )
     }
 
-    val activeFiltersSummary = mutableListOf<String>()
-    if (localStatusFilter != "all") activeFiltersSummary.add(localStatusFilter.replace("_", " ").replaceFirstChar { it.uppercase() })
-    if (localAreaFilter != "all") activeFiltersSummary.add(areas.find { it.id == localAreaFilter }?.name ?: localAreaFilter)
-    if (cadenceFilter != "all") activeFiltersSummary.add(cadenceOptions.find { it.first == cadenceFilter }?.second ?: cadenceFilter)
+    val activeFilterChips = buildList {
+        if (localStatusFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip(localStatusFilter.replace("_", " ").replaceFirstChar { it.uppercase() }) {
+                localStatusFilter = "all"
+                onStatusFilterChange("all")
+            })
+        }
+        if (localAreaFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == localAreaFilter }?.name ?: localAreaFilter) {
+                localAreaFilter = "all"
+                onAreaFilterChange("all")
+            })
+        }
+        if (cadenceFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip(cadenceOptions.find { it.first == cadenceFilter }?.second ?: cadenceFilter) {
+                cadenceFilter = "all"
+            })
+        }
+    }
 
     Column(
         modifier = modifier
@@ -198,12 +212,13 @@ fun HabitsScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    AppCircularIconButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = "Add Habit",
                         onClick = onNewHabit,
+                        style = CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("add_habit_button")
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Habit", tint = MaterialTheme.colorScheme.primary)
-                    }
+                    )
                 }
             }
         )
@@ -228,27 +243,26 @@ fun HabitsScreen(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active filters summary
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
-                    localStatusFilter = "all"
-                    localAreaFilter = "all"
-                    cadenceFilter = "all"
-                    localSearchQuery = ""
-                    onStatusFilterChange("all")
-                    onAreaFilterChange("all")
-                    onDateFilterChange("all")
-                    onSearchChange("")
-                }
-            )
-        }
+        // Removable applied-filter chips
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                localStatusFilter = "all"
+                localAreaFilter = "all"
+                cadenceFilter = "all"
+                localSearchQuery = ""
+                onStatusFilterChange("all")
+                onAreaFilterChange("all")
+                onDateFilterChange("all")
+                onSearchChange("")
+            }
+        )
 
-        // Reusable Filter Drawer
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = isFilterActive,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 localStatusFilter = "all"
                 localAreaFilter = "all"
@@ -446,19 +460,10 @@ fun HabitsScreen(
                                     }
                                 }
 
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(99.dp))
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = "$logsCount/${habit.target} ($percent%)",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
+                                SemanticChip(
+                                    text = "$logsCount/${habit.target} ($percent%)",
+                                    style = ChipStyle.Accent
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))

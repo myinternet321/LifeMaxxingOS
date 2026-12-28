@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LifeMaxxing OS · Mobile preview</title>
+  <link rel="stylesheet" href="ui.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="device" aria-label="LifeMaxxing OS">
+    <div class="status" aria-hidden="true"><span>9:41</span><span class="island"></span><span id="signal"></span></div>
+    <header id="bar"></header>
+    <section id="page" tabindex="-1"></section>
+    <footer id="dock"></footer>
+    <dialog id="sheet" aria-label="Create">
+      <div class="sheet-head">
+        <h2>Create</h2>
+        <button type="button" id="dismiss" class="icon-btn neutral" aria-label="Close"></button>
+      </div>
+      <div id="choices" class="grid"></div>
+    </dialog>
+    <output id="notice" role="status"></output>
+  </main>
+  <aside class="review" aria-label="Preview controls">
+    <strong>LifeMaxxing OS</strong><span>Design preview</span>
+    <select id="jump" aria-label="Preview screen"></select>
+    <select id="theme-select" aria-label="Preview theme">
+      <option>System</option>
+      <option>Light</option>
+      <option>Dark</option>
+    </select>
+    <button id="appearance" aria-label="Switch color theme"></button>
+  </aside>
+</body>
+</html>

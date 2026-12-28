@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -159,7 +161,7 @@ fun AppPrimaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     height: Dp = 48.dp,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     testTag: String? = null
 ) {
@@ -176,7 +178,7 @@ fun AppPrimaryButton(
         contentPadding = contentPadding,
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(height)
+            .heightIn(min = height)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         if (icon != null) {
@@ -189,11 +191,8 @@ fun AppPrimaryButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = if (height < 36.dp) 12.sp else 14.sp
-            ),
-            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -211,7 +210,7 @@ fun AppSecondaryButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     height: Dp = 48.dp,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     testTag: String? = null
 ) {
@@ -228,7 +227,7 @@ fun AppSecondaryButton(
         contentPadding = contentPadding,
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(height)
+            .heightIn(min = height)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         if (icon != null) {
@@ -241,11 +240,8 @@ fun AppSecondaryButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = if (height < 36.dp) 12.sp else 14.sp
-            ),
-            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -263,7 +259,7 @@ fun AppOutlinedButton(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     height: Dp = 48.dp,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     contentColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     testTag: String? = null
@@ -284,7 +280,7 @@ fun AppOutlinedButton(
         contentPadding = contentPadding,
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(height)
+            .heightIn(min = height)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         if (icon != null) {
@@ -297,11 +293,8 @@ fun AppOutlinedButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = if (height < 36.dp) 12.sp else 14.sp
-            ),
-            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -317,7 +310,7 @@ fun AppDestructiveButton(
     modifier: Modifier = Modifier,
     icon: ImageVector = AppIcons.Delete,
     height: Dp = 48.dp,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = MaterialTheme.shapes.medium,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     testTag: String? = null
 ) {
@@ -331,7 +324,7 @@ fun AppDestructiveButton(
         contentPadding = contentPadding,
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .height(height)
+            .heightIn(min = height)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Icon(
@@ -342,11 +335,8 @@ fun AppDestructiveButton(
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = if (height < 36.dp) 12.sp else 14.sp
-            ),
-            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -354,7 +344,6 @@ fun AppDestructiveButton(
 
 /**
  * Canonical Compact Card Edit Action - Standardized across Tasks, Goals, Areas, Habits, Schedule, Reminders.
- * Height: 32dp, Shape: 8dp, Icon: canonical Edit (14dp), Text: "Edit" (11sp SemiBold). Minimum 48dp touch bounds.
  */
 @Composable
 fun AppCardEditButton(
@@ -365,30 +354,26 @@ fun AppCardEditButton(
 ) {
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
         ),
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
         modifier = modifier
-            .height(30.dp)
+            .heightIn(min = 48.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         Icon(
             imageVector = AppIcons.Edit,
             contentDescription = null,
-            modifier = Modifier.size(12.dp),
+            modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSecondaryContainer
         )
         Spacer(modifier = Modifier.width(3.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            ),
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -397,7 +382,7 @@ fun AppCardEditButton(
 
 /**
  * Canonical Compact Card Delete Action - Standardized across all cards and list rows.
- * Size: 32dp container with 48dp minimum touch bounds, Shape: 8dp, Soft error background, Icon: Delete (14dp).
+ * Size: 32dp visual surface inside a laid-out 48dp target, with a 20dp action icon.
  * Accessible with strict contentDescription = "Delete".
  */
 @Composable
@@ -411,7 +396,7 @@ fun AppCardDeleteButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -426,7 +411,7 @@ fun AppCardDeleteButton(
                 imageVector = AppIcons.Delete,
                 contentDescription = contentDescription,
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -434,7 +419,6 @@ fun AppCardDeleteButton(
 
 /**
  * Canonical Card Contextual Button - For item-level secondary actions (e.g. Reminder, Details, Skip).
- * Standardized height: 32dp, shape: 8dp, 48dp touch bounds.
  */
 @Composable
 fun AppCardContextButton(
@@ -449,32 +433,28 @@ fun AppCardContextButton(
 ) {
     Button(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor
         ),
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
         modifier = modifier
-            .height(30.dp)
+            .heightIn(min = 48.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
     ) {
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(20.dp),
                 tint = iconTint
             )
             Spacer(modifier = Modifier.width(3.dp))
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                color = contentColor
-            ),
+            style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -507,7 +487,7 @@ fun AppHeaderIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         )
     }
 }
@@ -597,17 +577,18 @@ fun AppRadioOptionCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainer
             )
             .border(
                 1.dp,
                 if (selected) MaterialTheme.colorScheme.primary else extended.line,
-                RoundedCornerShape(10.dp)
+                MaterialTheme.shapes.medium
             )
-            .clickable(enabled = enabled, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -623,7 +604,7 @@ fun AppRadioOptionCard(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                 )
                 if (subtitle != null) {
                     Text(

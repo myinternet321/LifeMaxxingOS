@@ -238,9 +238,7 @@ fun DataScreen(
     val activeSummary = datasetSummaries.find { it.dataset.id == currentDatasetId }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.screenCanvas()
     ) {
         // Sticky Header
         AppTopBar(
@@ -258,7 +256,7 @@ fun DataScreen(
             // Section 1: Active Workspace Card
             item {
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = MaterialTheme.shapes.extraLarge,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
@@ -286,13 +284,7 @@ fun DataScreen(
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
-                                Text(
-                                    text = "ACTIVE DATASET",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    letterSpacing = 1.sp
-                                )
+                                ScreenSectionTitle("Current dataset")
                                 Text(
                                     text = activeDataset?.name ?: "Current Workspace",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
@@ -309,7 +301,7 @@ fun DataScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Alarm, contentDescription = null, tint = extended.good, modifier = Modifier.size(12.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Alarms Synced", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = extended.good)
+                                Text("Alarms synced", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = extended.good)
                             }
                         }
                     }
@@ -357,11 +349,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Share", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         }
 
                         OutlinedButton(
@@ -372,11 +364,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Clone", fontSize = 11.sp)
+                            Text("Duplicate", style = MaterialTheme.typography.labelMedium)
                         }
 
                         OutlinedButton(
@@ -388,11 +380,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Rename", fontSize = 11.sp)
+                            Text("Rename", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -402,7 +394,7 @@ fun DataScreen(
         // Section 2: All Life Datasets
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                 modifier = Modifier.fillMaxWidth()
@@ -431,11 +423,11 @@ fun DataScreen(
                                 showNewDatasetDialog = true
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.height(34.dp).testTag("create_dataset_button")
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("create_dataset_button")
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("New Dataset", fontSize = 11.sp)
+                            Text("New dataset", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
@@ -449,7 +441,7 @@ fun DataScreen(
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                else MaterialTheme.colorScheme.surfaceContainerLow
                             ),
                             border = androidx.compose.foundation.BorderStroke(
                                 if (isSelected) 1.5.dp else 1.dp,
@@ -491,7 +483,7 @@ fun DataScreen(
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
                                                     text = "DEFAULT",
-                                                    fontSize = 9.sp,
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.Bold
                                                 )
@@ -500,7 +492,7 @@ fun DataScreen(
                                         if (ds.description.isNotBlank()) {
                                             Text(
                                                 text = ds.description,
-                                                style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp)
+                                                style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                                             )
                                         }
                                     }
@@ -532,7 +524,7 @@ fun DataScreen(
                     ) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Load 6-month plan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Load 6-month plan", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -541,7 +533,7 @@ fun DataScreen(
         // Section 3: Import Plans (File Picker + Direct Paste)
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                 modifier = Modifier.fillMaxWidth()
@@ -568,11 +560,11 @@ fun DataScreen(
                     Button(
                         onClick = { filePickerLauncher.launch("*/*") },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(44.dp).testTag("pick_file_button")
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pick_file_button")
                     ) {
                         Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Choose file from storage", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text("Choose file", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                     }
 
                     selectedFileName?.let { fname ->
@@ -586,7 +578,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = "Selected: $fname", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(text = "Selected: $fname", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -609,7 +601,7 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("JSON", fontSize = 11.sp) }
+                            text = { Text("JSON", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = importTab == 1,
@@ -618,7 +610,7 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("CSV", fontSize = 11.sp) }
+                            text = { Text("CSV", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = importTab == 2,
@@ -627,7 +619,7 @@ fun DataScreen(
                                 validationReport = null
                                 validatedPayload = null
                             },
-                            text = { Text("Alarms", fontSize = 11.sp) }
+                            text = { Text("Alarms", style = MaterialTheme.typography.labelMedium) }
                         )
                     }
 
@@ -674,7 +666,7 @@ fun DataScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Insert Sample", fontSize = 11.sp)
+                            Text("Insert Sample", style = MaterialTheme.typography.labelMedium)
                         }
 
                         Button(
@@ -700,7 +692,7 @@ fun DataScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).testTag("validate_import_button")
                         ) {
-                            Text("Validate", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Validate", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -738,12 +730,12 @@ fun DataScreen(
                                             Text(
                                                 text = if (report.isValid) "Plan Validated" else "Validation Issues",
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = if (report.isValid) extended.good else extended.bad
                                             )
                                             Text(
                                                 text = report.summary,
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
@@ -759,11 +751,11 @@ fun DataScreen(
                                                 contentColor = MaterialTheme.colorScheme.primary
                                             ),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                                            modifier = Modifier.height(30.dp)
+                                            modifier = Modifier.heightIn(min = 48.dp)
                                         ) {
                                             Text(
                                                 text = if (showImportedContentPreview) "Hide" else "View Content",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
@@ -803,8 +795,8 @@ fun DataScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Text(
-                                            text = "Content Summary:",
-                                            fontSize = 11.sp,
+                                            text = "Import summary",
+                                            style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -812,7 +804,7 @@ fun DataScreen(
                                         if (payload.tasks.isNotEmpty()) {
                                             Text(
                                                 text = "Tasks (${payload.tasks.size}): " + payload.tasks.take(4).joinToString(", ") { it.title } + if (payload.tasks.size > 4) " (+${payload.tasks.size - 4} more)" else "",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         }
@@ -820,7 +812,7 @@ fun DataScreen(
                                         if (payload.reminders.isNotEmpty()) {
                                             Text(
                                                 text = "Alarms & Reminders (${payload.reminders.size}): " + payload.reminders.take(4).joinToString(", ") { "${com.example.data.local.DateUtils.formatTime(it.time, is24HourFormat)} ${it.title}" } + if (payload.reminders.size > 4) " (+${payload.reminders.size - 4} more)" else "",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         }
@@ -828,7 +820,7 @@ fun DataScreen(
                                         if (payload.habits.isNotEmpty()) {
                                             Text(
                                                 text = "Habits (${payload.habits.size}): " + payload.habits.take(4).joinToString(", ") { it.name } + if (payload.habits.size > 4) " (+${payload.habits.size - 4} more)" else "",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         }
@@ -836,7 +828,7 @@ fun DataScreen(
                                         if (payload.goals.isNotEmpty()) {
                                             Text(
                                                 text = "Goals (${payload.goals.size}): " + payload.goals.take(3).joinToString(", ") { it.title } + if (payload.goals.size > 3) " (+${payload.goals.size - 3} more)" else "",
-                                                fontSize = 11.sp,
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         }
@@ -846,14 +838,14 @@ fun DataScreen(
                                 if (report.warnings.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     report.warnings.forEach { w ->
-                                        Text(text = "• $w", fontSize = 10.sp, color = extended.warn)
+                                        Text(text = "• $w", style = MaterialTheme.typography.labelMedium, color = extended.warn)
                                     }
                                 }
 
                                 if (report.errors.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     report.errors.forEach { e ->
-                                        Text(text = "• $e", fontSize = 10.sp, color = extended.bad)
+                                        Text(text = "• $e", style = MaterialTheme.typography.labelMedium, color = extended.bad)
                                     }
                                 }
                             }
@@ -873,7 +865,7 @@ fun DataScreen(
                                     selected = selectedImportMode == ImportMode.NEW_DATASET,
                                     onClick = { selectedImportMode = ImportMode.NEW_DATASET }
                                 )
-                                Text("Create new dataset", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Create new dataset", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                             }
 
                             if (selectedImportMode == ImportMode.NEW_DATASET) {
@@ -894,7 +886,7 @@ fun DataScreen(
                                     selected = selectedImportMode == ImportMode.MERGE_CURRENT,
                                     onClick = { selectedImportMode = ImportMode.MERGE_CURRENT }
                                 )
-                                Text("Merge into active dataset (${activeDataset?.name})", fontSize = 12.sp)
+                                Text("Merge into active dataset (${activeDataset?.name})", style = MaterialTheme.typography.bodySmall)
                             }
 
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -902,7 +894,7 @@ fun DataScreen(
                                     selected = selectedImportMode == ImportMode.REPLACE_CURRENT,
                                     onClick = { selectedImportMode = ImportMode.REPLACE_CURRENT }
                                 )
-                                Text("Replace active dataset completely", fontSize = 12.sp)
+                                Text("Replace active dataset completely", style = MaterialTheme.typography.bodySmall)
                             }
 
                             Spacer(modifier = Modifier.height(14.dp))
@@ -918,11 +910,11 @@ fun DataScreen(
                                     }
                                 },
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().height(46.dp).testTag("confirm_import_button")
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("confirm_import_button")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Import", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("Import", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -933,7 +925,7 @@ fun DataScreen(
         // Section 4: AI Life Strategy & Master Prompts
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                 modifier = Modifier.fillMaxWidth()
@@ -960,17 +952,17 @@ fun DataScreen(
                         Tab(
                             selected = promptTab == 0,
                             onClick = { promptTab = 0 },
-                            text = { Text("Life OS Plan", fontSize = 11.sp) }
+                            text = { Text("Life OS Plan", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = promptTab == 1,
                             onClick = { promptTab = 1 },
-                            text = { Text("Alarms & Habits", fontSize = 11.sp) }
+                            text = { Text("Alarms & Habits", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = promptTab == 2,
                             onClick = { promptTab = 2 },
-                            text = { Text("Schema", fontSize = 11.sp) }
+                            text = { Text("Schema", style = MaterialTheme.typography.labelMedium) }
                         )
                     }
 
@@ -994,7 +986,7 @@ fun DataScreen(
                         Text(
                             text = promptText.take(600) + "...",
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1015,7 +1007,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy prompt", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Copy prompt", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
@@ -1030,7 +1022,7 @@ fun DataScreen(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(0.7f)
                         ) {
-                            Text("Copy schema", fontSize = 11.sp)
+                            Text("Copy schema", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
@@ -1046,7 +1038,7 @@ fun DataScreen(
                     ) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Verify schema", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Verify schema", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
 
                     contractReport?.let { (isSynced, lines) ->
@@ -1062,12 +1054,12 @@ fun DataScreen(
                                 Text(
                                     text = if (isSynced) "✓ Schema Synchronized" else "⚠ Schema Discrepancy",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = if (isSynced) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 lines.forEach { line ->
-                                    Text(text = line, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                                    Text(text = line, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace)
                                 }
                             }
                         }
@@ -1079,7 +1071,7 @@ fun DataScreen(
         // Section 5: Export & Sharing Hub
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                 modifier = Modifier.fillMaxWidth()
@@ -1105,27 +1097,27 @@ fun DataScreen(
                         Tab(
                             selected = exportFormatTab == 0,
                             onClick = { exportFormatTab = 0 },
-                            text = { Text("JSON", fontSize = 11.sp) }
+                            text = { Text("JSON", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = exportFormatTab == 1,
                             onClick = { exportFormatTab = 1 },
-                            text = { Text("CSV", fontSize = 11.sp) }
+                            text = { Text("CSV", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = exportFormatTab == 2,
                             onClick = { exportFormatTab = 2 },
-                            text = { Text("Report", fontSize = 11.sp) }
+                            text = { Text("Report", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = exportFormatTab == 3,
                             onClick = { exportFormatTab = 3 },
-                            text = { Text("Alarms JSON", fontSize = 10.sp) }
+                            text = { Text("Alarms JSON", style = MaterialTheme.typography.labelMedium) }
                         )
                         Tab(
                             selected = exportFormatTab == 4,
                             onClick = { exportFormatTab = 4 },
-                            text = { Text("Alarms CSV", fontSize = 10.sp) }
+                            text = { Text("Alarms CSV", style = MaterialTheme.typography.labelMedium) }
                         )
                     }
 
@@ -1154,11 +1146,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp).testTag("share_export_button")
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("share_export_button")
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Share", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Share", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
 
                         // Action 2: Save to Device (File Picker)
@@ -1180,11 +1172,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp).testTag("save_export_button")
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("save_export_button")
                         ) {
                             Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Save", fontSize = 11.sp)
+                            Text("Save", style = MaterialTheme.typography.labelMedium)
                         }
 
                         // Action 3: Copy to Clipboard
@@ -1206,11 +1198,11 @@ fun DataScreen(
                                 }
                             },
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp).testTag("copy_export_button")
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("copy_export_button")
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Copy", fontSize = 11.sp)
+                            Text("Copy", style = MaterialTheme.typography.labelMedium)
                         }
                     }
 
@@ -1219,7 +1211,7 @@ fun DataScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Preparing export...", fontSize = 11.sp, color = extended.muted)
+                            Text("Preparing export...", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                         }
                     }
 
@@ -1238,7 +1230,7 @@ fun DataScreen(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Load Demo", fontSize = 11.sp)
+                            Text("Load Demo", style = MaterialTheme.typography.labelMedium)
                         }
 
                         Button(
@@ -1250,7 +1242,7 @@ fun DataScreen(
                             ),
                             modifier = Modifier.weight(1f).testTag("reset_all_button")
                         ) {
-                            Text("Clear Workspace", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Clear Workspace", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1287,9 +1279,9 @@ fun DataScreen(
                                     onClick = { showExportedContentPreview = !showExportedContentPreview },
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(30.dp)
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text(if (showExportedContentPreview) "Hide" else "View Content", fontSize = 11.sp)
+                                    Text(if (showExportedContentPreview) "Hide" else "View Content", style = MaterialTheme.typography.labelMedium)
                                 }
 
                                 Button(
@@ -1299,11 +1291,11 @@ fun DataScreen(
                                     },
                                     shape = RoundedCornerShape(8.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(30.dp)
+                                    modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(13.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Copy", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Copy", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1315,7 +1307,7 @@ fun DataScreen(
                             Text(
                                 text = content,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1334,7 +1326,7 @@ fun DataScreen(
         // Section 6: Diagnostics & Self-Test
         item {
             Card(
-                shape = RoundedCornerShape(18.dp),
+                shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                 modifier = Modifier.fillMaxWidth()
@@ -1347,7 +1339,7 @@ fun DataScreen(
 
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Verify database integrity and data logic.",
+                        text = "Check stored data for errors.",
                         style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                     )
 
@@ -1374,7 +1366,7 @@ fun DataScreen(
                             Text(
                                 text = selfTestOutput,
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -1624,7 +1616,7 @@ fun DataScreen(
                             )
                             Text(
                                 text = if (isActive) "Active" else "Inactive",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isActive) extended.good else extended.muted
                             )
@@ -1650,7 +1642,7 @@ fun DataScreen(
                 // Habits | Goals
                 // Journals | Events
                 Text(
-                    text = "Entity Counts",
+                    text = "Item counts",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -1823,7 +1815,7 @@ fun DataScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Delete Dataset",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false,
@@ -1841,7 +1833,7 @@ private fun EntityCountCard(label: String, count: Int, modifier: Modifier = Modi
     val extended = LocalExtendedColors.current
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier
     ) {
@@ -1872,7 +1864,7 @@ private fun MetricBadge(label: String, count: Int, highlight: Boolean = false) {
     ) {
         Text(
             text = "$count $label",
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = if (highlight) FontWeight.Bold else FontWeight.Medium,
             color = if (highlight) extended.good else MaterialTheme.colorScheme.onSurfaceVariant
         )

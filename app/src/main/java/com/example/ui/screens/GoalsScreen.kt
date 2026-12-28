@@ -35,21 +35,18 @@ import androidx.compose.material.icons.filled.Search
 import com.example.ui.components.AppCardEditButton
 import com.example.ui.components.AppCardDeleteButton
 import com.example.ui.components.AppCardSelectionBadge
+import com.example.ui.components.AppCircularIconButton
+import com.example.ui.components.ChipStyle
+import com.example.ui.components.CircularButtonStyle
 import com.example.ui.components.MultiSelectState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import com.example.ui.components.SemanticChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -154,10 +151,25 @@ fun GoalsScreen(
         )
     }
 
-    val activeFiltersSummary = mutableListOf<String>()
-    if (localStatusFilter != "all") activeFiltersSummary.add(localStatusFilter.replace("_", " ").replaceFirstChar { it.uppercase() })
-    if (localAreaFilter != "all") activeFiltersSummary.add(areas.find { it.id == localAreaFilter }?.name ?: localAreaFilter)
-    if (importanceFilter != "all") activeFiltersSummary.add("Importance: $importanceFilter/5")
+    val activeFilterChips = buildList {
+        if (localStatusFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip(localStatusFilter.replace("_", " ").replaceFirstChar { it.uppercase() }) {
+                localStatusFilter = "all"
+                onStatusFilterChange("all")
+            })
+        }
+        if (localAreaFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == localAreaFilter }?.name ?: localAreaFilter) {
+                localAreaFilter = "all"
+                onAreaFilterChange("all")
+            })
+        }
+        if (importanceFilter != "all") {
+            add(com.example.ui.components.ActiveFilterChip("Importance: $importanceFilter/5") {
+                importanceFilter = "all"
+            })
+        }
+    }
 
     Column(
         modifier = modifier
@@ -175,12 +187,13 @@ fun GoalsScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    AppCircularIconButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = "Add Goal",
                         onClick = onNewGoal,
+                        style = CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("add_goal_button")
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Goal", tint = MaterialTheme.colorScheme.primary)
-                    }
+                    )
                 }
             }
         )
@@ -205,26 +218,25 @@ fun GoalsScreen(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active filters summary
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
-                    localAreaFilter = "all"
-                    localStatusFilter = "all"
-                    importanceFilter = "all"
-                    localSearchQuery = ""
-                    onAreaFilterChange("all")
-                    onStatusFilterChange("all")
-                    onSearchChange("")
-                }
-            )
-        }
+        // Removable applied-filter chips
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                localAreaFilter = "all"
+                localStatusFilter = "all"
+                importanceFilter = "all"
+                localSearchQuery = ""
+                onAreaFilterChange("all")
+                onStatusFilterChange("all")
+                onSearchChange("")
+            }
+        )
 
-        // Reusable Filter Drawer
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = isFilterActive,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 localAreaFilter = "all"
                 localStatusFilter = "all"
@@ -414,19 +426,10 @@ fun GoalsScreen(
                                         inSelectionMode = inSelectionMode
                                     )
 
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(99.dp))
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = areaName,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
+                                    SemanticChip(
+                                        text = areaName,
+                                        style = ChipStyle.Accent
+                                    )
                                 }
 
                                 Text(
@@ -464,20 +467,10 @@ fun GoalsScreen(
                                 )
 
                                 if (daysLeft != null) {
-                                    val badgeColor = if (isPastDeadline) extended.bad else extended.warn
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(99.dp))
-                                            .background(badgeColor.copy(alpha = 0.14f))
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    ) {
-                                        Text(
-                                            text = if (isPastDeadline) "Past deadline" else "${daysLeft}d left",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = badgeColor
-                                        )
-                                    }
+                                    SemanticChip(
+                                        text = if (isPastDeadline) "Past deadline" else "${daysLeft}d left",
+                                        style = if (isPastDeadline) ChipStyle.Late else ChipStyle.High
+                                    )
                                 }
                             }
 

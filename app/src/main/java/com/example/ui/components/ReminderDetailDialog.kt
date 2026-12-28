@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -138,8 +142,8 @@ fun ReminderDetailDialog(
         "completed" -> extended.good
         "due" -> extended.warn
         "overdue" -> extended.bad
-        "snoozed" -> Color(0xFF9C27B0)
-        "missed" -> Color(0xFFE65100)
+        "snoozed" -> MaterialTheme.colorScheme.tertiary
+        "missed" -> MaterialTheme.colorScheme.error
         "dismissed" -> extended.muted
         "cancelled" -> extended.muted
         "paused" -> extended.warn
@@ -149,8 +153,8 @@ fun ReminderDetailDialog(
 
     val priorityColor = when (reminder.priority.lowercase()) {
         "urgent", "critical" -> extended.bad
-        "high" -> Color(0xFFEA580C)
-        "medium" -> Color(0xFFF59E0B)
+        "high" -> MaterialTheme.colorScheme.tertiary
+        "medium" -> MaterialTheme.colorScheme.secondary
         "low" -> extended.muted
         else -> MaterialTheme.colorScheme.primary
     }
@@ -162,11 +166,12 @@ fun ReminderDetailDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
             modifier = Modifier
-                .fillMaxWidth(0.92f)
+                .widthIn(max = 600.dp)
+                .fillMaxWidth(0.94f)
                 .padding(vertical = 16.dp)
         ) {
             Column(
@@ -182,8 +187,8 @@ fun ReminderDetailDialog(
                     verticalAlignment = Alignment.Top
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                        FlowRow(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             val (statusLabel, statusIcon) = when {
@@ -268,7 +273,7 @@ fun ReminderDetailDialog(
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(48.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
@@ -476,18 +481,19 @@ fun ReminderDetailDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { completeTaskAlso = !completeTaskAlso }
+                            .toggleable(value = completeTaskAlso, role = Role.Checkbox, onValueChange = { completeTaskAlso = it })
+                            .heightIn(min = 48.dp)
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Checkbox(
                             checked = completeTaskAlso,
-                            onCheckedChange = { completeTaskAlso = it },
+                            onCheckedChange = null,
                             colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Also mark linked task as Done",
+                            text = "Complete linked task",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
                         )
                     }
@@ -502,20 +508,19 @@ fun ReminderDetailDialog(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = Color.White
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .testTag("reminder_detail_resume_button")
                     ) {
-                        Icon(Icons.Default.Pause, contentDescription = "Resume", modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Resume Reminder", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Resume", style = MaterialTheme.typography.labelLarge)
                     }
                 } else {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (effectiveStatus == "completed") {
@@ -528,11 +533,10 @@ fun ReminderDetailDialog(
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("reminder_undo_button")
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(15.dp))
+                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("Undo", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
@@ -542,12 +546,11 @@ fun ReminderDetailDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = Color.White
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
                                 ),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("reminder_complete_button")
                             ) {
                                 Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -560,8 +563,7 @@ fun ReminderDetailDialog(
                                 shape = RoundedCornerShape(12.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
+                                    .heightIn(min = 48.dp)
                                     .testTag("reminder_snooze_button")
                             ) {
                                 Icon(Icons.Default.Snooze, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -575,8 +577,7 @@ fun ReminderDetailDialog(
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
                             modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
+                                .heightIn(min = 48.dp)
                                 .testTag("reminder_reschedule_button")
                         ) {
                             Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -596,7 +597,7 @@ fun ReminderDetailDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Choose Snooze Duration:",
+                                text = "Snooze for",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -622,7 +623,7 @@ fun ReminderDetailDialog(
                                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                         ),
-                                        modifier = Modifier.height(32.dp)
+                                        modifier = Modifier.heightIn(min = 48.dp)
                                     ) {
                                         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                     }
@@ -642,21 +643,21 @@ fun ReminderDetailDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Reschedule to Date & Time:",
+                                text = "New schedule",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             DatePickerField(
                                 value = newDate,
                                 onValueChange = { newDate = it },
-                                label = "New Date",
+                                label = "Date",
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             TimePickerField(
                                 value = newTime,
                                 onValueChange = { newTime = it },
-                                label = "New Time",
+                                label = "Time",
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -668,7 +669,7 @@ fun ReminderDetailDialog(
                                     },
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Apply Reschedule", fontWeight = FontWeight.Bold)
+                                    Text("Reschedule", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -678,14 +679,15 @@ fun ReminderDetailDialog(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Secondary Actions (Edit, Skip, Cancel, Delete)
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     OutlinedButton(
                         onClick = onEdit,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f).height(38.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
@@ -696,7 +698,7 @@ fun ReminderDetailDialog(
                         OutlinedButton(
                             onClick = onSkipOccurrence,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Skip", fontSize = 12.sp)
                         }
@@ -706,7 +708,7 @@ fun ReminderDetailDialog(
                         OutlinedButton(
                             onClick = onCancelReminder,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).height(38.dp)
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             Text("Cancel", fontSize = 12.sp, color = extended.bad)
                         }
@@ -714,7 +716,7 @@ fun ReminderDetailDialog(
 
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,

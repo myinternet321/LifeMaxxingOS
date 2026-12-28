@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -44,6 +50,8 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
@@ -166,7 +174,7 @@ LifeMaxxingDialogScaffold(
                 )
             }
         },
-        confirmText = "Save task",
+        confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
         onDelete = null,
         onReset = {
@@ -182,7 +190,6 @@ LifeMaxxingDialogScaffold(
             value = title,
             onValueChange = { title = it },
             label = { Text("Title") },
-            placeholder = { Text("What exactly will be done?") },
             modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("task_title_input"),
             singleLine = true
         )
@@ -191,21 +198,7 @@ LifeMaxxingDialogScaffold(
 
         // Area Selector
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = activeAreas.find { it.id == cat }?.name ?: cat,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Area") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Area")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { areaExpanded = true }
-            )
+            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
             DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
                 if (activeAreas.isEmpty()) {
                     DropdownMenuItem(
@@ -229,7 +222,7 @@ LifeMaxxingDialogScaffold(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FormFields {
             DatePickerField(
                 value = date,
                 onValueChange = { date = it },
@@ -248,28 +241,14 @@ LifeMaxxingDialogScaffold(
 
         // Priority Selector
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = priority,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Priority") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Priority")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { priorityExpanded = true }
-            )
+            PickerField("Priority", priority, AppIcons.Dropdown, onOpen = { priorityExpanded = true })
             DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
                 listOf("Low", "Medium", "High", "Critical").forEach { p ->
                     val dotColor = when (p.lowercase()) {
                         "critical" -> MaterialTheme.colorScheme.error
-                        "high" -> Color(0xFFEA580C)
-                        "medium" -> Color(0xFFF59E0B)
-                        else -> Color(0xFF3B82F6)
+                        "high" -> MaterialTheme.colorScheme.tertiary
+                        "medium" -> MaterialTheme.colorScheme.secondary
+                        else -> MaterialTheme.colorScheme.primary
                     }
                     DropdownMenuItem(
                         text = {
@@ -301,7 +280,6 @@ LifeMaxxingDialogScaffold(
             value = notes,
             onValueChange = { notes = it },
             label = { Text("Notes") },
-            placeholder = { Text("Add notes or details...") },
             modifier = Modifier.fillMaxWidth(),
             minLines = 3
         )
@@ -371,7 +349,7 @@ LifeMaxxingDialogScaffold(
                 )
             }
         },
-        confirmText = "Save habit",
+        confirmText = "Save",
         isConfirmEnabled = name.trim().isNotBlank(),
         onDelete = if (initialHabit != null) onDelete else null,
         onReset = {
@@ -393,21 +371,7 @@ LifeMaxxingDialogScaffold(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = activeAreas.find { it.id == cat }?.name ?: cat,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Area") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Area")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { areaExpanded = true }
-            )
+            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
             DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
                 if (activeAreas.isEmpty()) {
                     DropdownMenuItem(
@@ -528,7 +492,7 @@ LifeMaxxingDialogScaffold(
                 )
             }
         },
-        confirmText = "Save goal",
+        confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
         onDelete = if (initialGoal != null) onDelete else null,
         onReset = {
@@ -552,21 +516,7 @@ LifeMaxxingDialogScaffold(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = activeAreas.find { it.id == cat }?.name ?: cat,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Area") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Area")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { areaExpanded = true }
-            )
+            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
             DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
                 if (activeAreas.isEmpty()) {
                     DropdownMenuItem(
@@ -590,7 +540,7 @@ LifeMaxxingDialogScaffold(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FormFields {
             OutlinedTextField(
                 value = progress.toString(),
                 onValueChange = { progress = it.toIntOrNull() ?: 0 },
@@ -611,7 +561,7 @@ LifeMaxxingDialogScaffold(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FormFields {
             OutlinedTextField(
                 value = weeklyHours.toString(),
                 onValueChange = { weeklyHours = it.toDoubleOrNull() ?: 0.0 },
@@ -631,21 +581,7 @@ LifeMaxxingDialogScaffold(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = status,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Status") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Status")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { statusExpanded = true }
-            )
+            PickerField("Status", status, AppIcons.Dropdown, onOpen = { statusExpanded = true })
             DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
                 listOf("active", "paused", "completed").forEach { s ->
                     DropdownMenuItem(
@@ -739,7 +675,7 @@ LifeMaxxingDialogScaffold(
                 )
             }
         },
-        confirmText = "Save block",
+        confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
         onDelete = if (initialEvent != null) onDelete else null,
         onReset = {
@@ -762,21 +698,7 @@ LifeMaxxingDialogScaffold(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = activeAreas.find { it.id == cat }?.name ?: cat,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Area") },
-                trailingIcon = {
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Area")
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clickable { areaExpanded = true }
-            )
+            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
             DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
                 if (activeAreas.isEmpty()) {
                     DropdownMenuItem(
@@ -809,7 +731,7 @@ LifeMaxxingDialogScaffold(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FormFields {
             TimePickerField(
                 value = start,
                 onValueChange = { start = it },
@@ -895,7 +817,7 @@ fun AreaDialog(
                 )
             }
         },
-        confirmText = "Save area",
+        confirmText = "Save",
         isConfirmEnabled = name.trim().isNotBlank(),
         onReset = {
             name = ""
@@ -915,18 +837,7 @@ fun AreaDialog(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = icon,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Icon") },
-                trailingIcon = {
-                    IconButton(onClick = { iconExpanded = true }) {
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Icon")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().clickable { iconExpanded = true }
-            )
+            PickerField("Icon", icon, getAreaIcon(icon), onOpen = { iconExpanded = true })
             DropdownMenu(expanded = iconExpanded, onDismissRequest = { iconExpanded = false }) {
                 iconOptions.forEach { ic ->
                     DropdownMenuItem(
@@ -965,18 +876,7 @@ fun AreaDialog(
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedTextField(
-                value = if (active) "Active" else "Disabled",
-                onValueChange = {},
-                readOnly = true,
-                label = { Text("Status") },
-                trailingIcon = {
-                    IconButton(onClick = { statusExpanded = true }) {
-                        Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Status")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize().clickable { statusExpanded = true }
-            )
+            PickerField("Status", if (active) "Active" else "Disabled", AppIcons.Dropdown, onOpen = { statusExpanded = true })
             DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
                 DropdownMenuItem(
                     text = { Text("Active") },
@@ -1189,7 +1089,7 @@ fun ReminderDialog(
                             )
                         }
                     },
-                    confirmText = "Save reminder",
+                    confirmText = "Save",
                     isConfirmEnabled = title.trim().isNotBlank(),
                     onReset = {
                         title = ""
@@ -1218,25 +1118,11 @@ fun ReminderDialog(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Life Area & Priority Row
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FormFields {
                         // Area Selector with full field clickability
                         Box(modifier = Modifier.weight(1f)) {
                             val areaName = activeAreas.find { it.id == cat }?.name ?: cat
-                            OutlinedTextField(
-                                value = areaName,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Area") },
-                                trailingIcon = {
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Area")
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { areaExpanded = true }
-                            )
+                            PickerField("Area", areaName, AppIcons.Dropdown, onOpen = { areaExpanded = true })
                             DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
                                 if (activeAreas.isEmpty()) {
                                     DropdownMenuItem(
@@ -1260,28 +1146,14 @@ fun ReminderDialog(
 
                         // Priority Selector with full field clickability
                         Box(modifier = Modifier.weight(1f)) {
-                            OutlinedTextField(
-                                value = priority,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Priority") },
-                                trailingIcon = {
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Priority")
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { priorityExpanded = true }
-                            )
+                            PickerField("Priority", priority, AppIcons.Dropdown, onOpen = { priorityExpanded = true })
                             DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
                                 listOf("Low", "Medium", "High", "Urgent").forEach { p ->
                                     val dotColor = when (p.lowercase()) {
                                         "urgent", "critical" -> MaterialTheme.colorScheme.error
-                                        "high" -> Color(0xFFEA580C)
-                                        "medium" -> Color(0xFFF59E0B)
-                                        else -> Color(0xFF3B82F6)
+                                        "high" -> MaterialTheme.colorScheme.tertiary
+                                        "medium" -> MaterialTheme.colorScheme.secondary
+                                        else -> MaterialTheme.colorScheme.primary
                                     }
                                     DropdownMenuItem(
                                         text = {
@@ -1311,7 +1183,7 @@ fun ReminderDialog(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Time & Date Row
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FormFields {
                         TimePickerField(
                             value = time,
                             onValueChange = { time = it },
@@ -1341,21 +1213,7 @@ fun ReminderDialog(
                             "custom" -> "Custom Days"
                             else -> "Once"
                         }
-                        OutlinedTextField(
-                            value = repeatLabel,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Recurrence") },
-                            trailingIcon = {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Repeat")
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { repeatExpanded = true }
-                        )
+                        PickerField("Repeat", repeatLabel, AppIcons.Dropdown, onOpen = { repeatExpanded = true })
                         DropdownMenu(expanded = repeatExpanded, onDismissRequest = { repeatExpanded = false }) {
                             listOf(
                                 "once" to "Once",
@@ -1381,36 +1239,22 @@ fun ReminderDialog(
                     // Custom Days Chips
                     if (repeat == "custom") {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Active Days", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Days", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S").forEach { (dayNum, label) ->
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday").forEachIndexed { index, day ->
+                                val dayNum = index + 1
                                 val isSelected = customDays.contains(dayNum)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.surfaceVariant
-                                        )
-                                        .clickable {
-                                            customDays = if (isSelected) {
-                                                if (customDays.size > 1) customDays - dayNum else customDays
-                                            } else {
-                                                customDays + dayNum
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                }
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        customDays = if (isSelected) {
+                                            if (customDays.size > 1) customDays - dayNum else customDays
+                                        } else customDays + dayNum
+                                    },
+                                    label = { Text(day.take(3)) },
+                                    modifier = Modifier.semantics { contentDescription = day }
+                                )
                             }
                         }
                     }
@@ -1450,20 +1294,10 @@ fun ReminderDialog(
 
                     // Alert Style Selector with full field clickability
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = com.example.data.model.ReminderAlertLevel.label(alertLevel),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Alert Display Style") },
-                            trailingIcon = {
-                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Alert Style")
-                            },
-                            modifier = Modifier.fillMaxWidth().testTag("reminder_alert_level_picker")
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { alertLevelExpanded = true }
+                        PickerField(
+                            "Alert style", com.example.data.model.ReminderAlertLevel.label(alertLevel), AppIcons.Dropdown,
+                            modifier = Modifier.testTag("reminder_alert_level_picker"),
+                            onOpen = { alertLevelExpanded = true }
                         )
                         DropdownMenu(expanded = alertLevelExpanded, onDismissRequest = { alertLevelExpanded = false }) {
                             listOf(
@@ -1488,7 +1322,6 @@ fun ReminderDialog(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text("Notes") },
-                        placeholder = { Text("Add notes or details...") },
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 4
@@ -1508,34 +1341,12 @@ fun ReminderDialog(
                     // Link to Task Section with full field clickability
                     Box(modifier = Modifier.fillMaxWidth()) {
                         val linkedTaskObj = tasks.find { it.id == selectedTaskId }
-                        OutlinedTextField(
-                            value = if (linkedTaskObj != null) "Task: ${linkedTaskObj.title}" else "Independent Reminder (No Task Linked)",
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Task Link (Optional)") },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (linkedTaskObj != null) Icons.Default.TaskAlt else Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            trailingIcon = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (selectedTaskId.isNotBlank()) {
-                                        IconButton(onClick = { selectedTaskId = "" }) {
-                                            Icon(Icons.Default.Close, contentDescription = "Unlink Task", modifier = Modifier.size(16.dp))
-                                        }
-                                    }
-                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Select Task")
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { taskPickerExpanded = true }
+                        PickerField(
+                            label = "Linked task",
+                            value = linkedTaskObj?.title ?: "None",
+                            icon = Icons.Default.TaskAlt,
+                            onOpen = { taskPickerExpanded = true },
+                            onClear = if (selectedTaskId.isNotBlank()) ({ selectedTaskId = "" }) else null
                         )
                         DropdownMenu(
                             expanded = taskPickerExpanded,
@@ -1543,7 +1354,7 @@ fun ReminderDialog(
                             modifier = Modifier.fillMaxWidth(0.9f)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("None (Independent Reminder)", fontWeight = FontWeight.Bold) },
+                                text = { Text("None", fontWeight = FontWeight.Bold) },
                                 onClick = {
                                     selectedTaskId = ""
                                     taskPickerExpanded = false
@@ -1578,6 +1389,20 @@ fun ReminderDialog(
 }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FormFields(content: @Composable RowScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = if (maxWidth >= 400.dp * LocalDensity.current.fontScale) 2 else 1,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
+    }
+}
+
 @Composable
 fun LifeMaxxingDialogScaffold(
     title: String,
@@ -1589,94 +1414,97 @@ fun LifeMaxxingDialogScaffold(
     isConfirmEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
+    val s = com.example.ui.theme.AppThemeTokens.semantic
+    val typo = com.example.ui.theme.AppThemeTypography.typography
 
-    val density = LocalDensity.current
-    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
-    val bottomInsets = if (isImeVisible) WindowInsets.ime else WindowInsets.navigationBars
-
-    // No Dialog wrapper, so it renders inline in the main Box
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        color = s.bg
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            AppTopBar(
-                title = title,
-                onBack = onDismiss,
-                actions = {
+        BoxWithConstraints(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
+        ) {
+            val shortViewport = maxHeight < 260.dp * LocalDensity.current.fontScale
+            val header: @Composable () -> Unit = {
+                AppTopBar(title = title, onBack = onDismiss, actions = {
                     if (onReset != null) {
-                        androidx.compose.material3.TextButton(
-                            onClick = onReset,
-                            modifier = Modifier.padding(end = 8.dp).testTag("dialog_reset_button")
-                        ) {
-                            Text(
-                                text = "Clear",
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp
-                            )
+                        TextButton(onClick = onReset, modifier = Modifier.testTag("dialog_reset_button")) {
+                            Text("Clear", style = typo.description.copy(fontWeight = FontWeight.SemiBold), color = s.muted)
                         }
                     }
-                }
-            )
-
-            // Scrollable Content
+                })
+            }
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!shortViewport) header()
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 20.dp)
+                        .widthIn(max = 620.dp)
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                 ) {
-                    content()
-                    Spacer(modifier = Modifier.height(20.dp))
+                    if (shortViewport) header()
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        AppSurfaceCard {
+                            content()
+                        }
+                    }
                 }
-
-                // Sticky Footer - seamless with mobile navigation bar, occupying exact same area as bottom nav bar
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
+                    color = s.surface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(bottomInsets)
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         androidx.compose.material3.HorizontalDivider(
-                            color = extended.line,
-                            thickness = 0.5.dp
+                            color = s.border,
+                            thickness = 1.dp
                         )
                         Row(
                             modifier = Modifier
+                                .widthIn(max = 620.dp)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .padding(horizontal = 16.dp, vertical = if (shortViewport) 4.dp else 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            OutlinedButton(
+                            Button(
                                 onClick = onDismiss,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("dialog_cancel_button")
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("dialog_cancel_button"),
+                                shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = s.surface2,
+                                    contentColor = s.ink
+                                ),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, s.border),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                             ) {
-                                Text("Cancel", fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("Cancel", style = typo.body, maxLines = 1)
                             }
 
                             Button(
                                 onClick = onConfirm,
                                 enabled = isConfirmEnabled,
-                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("dialog_confirm_button"),
+                                shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    containerColor = s.primary,
+                                    contentColor = s.onPrimary,
+                                    disabledContainerColor = s.primary.copy(alpha = 0.45f),
+                                    disabledContentColor = s.onPrimary.copy(alpha = 0.85f)
                                 ),
-                                modifier = Modifier.weight(1f).height(48.dp).testTag("dialog_confirm_button")
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                             ) {
-                                Text(confirmText, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(confirmText, style = typo.body, maxLines = 1)
                             }
                         }
                     }
@@ -1684,6 +1512,7 @@ fun LifeMaxxingDialogScaffold(
             }
         }
     }
+}
 
 @Composable
 fun AlarmOptionRow(
@@ -1697,9 +1526,10 @@ fun AlarmOptionRow(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line)
     ) {
         Row(
@@ -1727,7 +1557,8 @@ fun AlarmOptionRow(
             androidx.compose.material3.Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
-                modifier = Modifier.testTag("toggle_${title.lowercase().replace(' ', '_')}")
+                modifier = Modifier.semantics { contentDescription = title }
+                    .testTag("toggle_${title.lowercase().replace(' ', '_')}")
             )
         }
     }
@@ -1755,7 +1586,7 @@ fun AlarmSoundSelectionScreen(
     }
 
     LifeMaxxingDialogScaffold(
-        title = "Alarm Sound",
+        title = "Sound",
         onDismiss = {
             com.example.util.SoundLibraryManager.stopPreview()
             onDismiss()
@@ -1775,7 +1606,7 @@ fun AlarmSoundSelectionScreen(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = "Sound is currently disabled on this reminder. Setting a sound here will apply when Sound is re-enabled.",
+                    text = "Sound is off. This choice applies when sound is on.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(10.dp)
@@ -1814,7 +1645,7 @@ fun AlarmSoundSelectionScreen(
                                 playingPreviewUri = uri
                             }
                         },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
                             imageVector = if (isPlayingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
@@ -1830,7 +1661,7 @@ fun AlarmSoundSelectionScreen(
 
         if (customSounds.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text("Custom Sounds", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("Custom sounds", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(4.dp))
             customSounds.forEach { cs ->
                 val isSelected = selectedUri == cs.filePath
@@ -1857,7 +1688,7 @@ fun AlarmSoundSelectionScreen(
                                     playingPreviewUri = cs.filePath
                                 }
                             },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = if (isPlayingThis) Icons.Default.Stop else Icons.Default.PlayArrow,
@@ -1886,7 +1717,7 @@ fun VibrationSelectionScreen(
     var hasChanged by remember { mutableStateOf(false) }
 
     LifeMaxxingDialogScaffold(
-        title = "Vibration Pattern",
+        title = "Vibration",
         onDismiss = onDismiss,
         onConfirm = {
             onConfirm(selectedPattern)
@@ -1902,7 +1733,7 @@ fun VibrationSelectionScreen(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = "Vibration is currently disabled on this reminder. Setting a pattern here will apply when Vibration is re-enabled.",
+                    text = "Vibration is off. This pattern applies when vibration is on.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(10.dp)
@@ -1941,7 +1772,7 @@ fun SnoozeSelectionScreen(
     var hasChanged by remember { mutableStateOf(false) }
 
     LifeMaxxingDialogScaffold(
-        title = "Snooze Duration",
+        title = "Snooze",
         onDismiss = onDismiss,
         onConfirm = {
             val finalMin = if (isCustom) (customInput.toIntOrNull() ?: 5) else selectedMinutes
@@ -1958,7 +1789,7 @@ fun SnoozeSelectionScreen(
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Text(
-                    text = "Snooze is currently disabled on the reminder. You can still set your preferred snooze duration below; it will apply when Snooze is re-enabled.",
+                    text = "Snooze is off. This duration applies when snooze is on.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(12.dp)

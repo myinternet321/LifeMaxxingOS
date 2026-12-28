@@ -80,6 +80,11 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LocalExtendedColors
 import kotlin.math.abs
 import kotlin.math.max
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.ui.screens.ScreenTileGrid
 
 /**
  * Human-First Executive Life Pulse Hero Card
@@ -134,8 +139,8 @@ fun LifePulseHeroCard(
                                 .background(scoreColor)
                         )
                         Text(
-                            text = "LIFE BALANCE SCORE ($windowLabel)".uppercase(),
-                            fontSize = 11.sp,
+                            text = "Life balance · $windowLabel",
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
                             color = extended.muted
@@ -144,7 +149,7 @@ fun LifePulseHeroCard(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = status,
-                        fontSize = 20.sp,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -152,7 +157,7 @@ fun LifePulseHeroCard(
 
                 // Circular score badge
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = scoreColor.copy(alpha = 0.12f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, scoreColor.copy(alpha = 0.3f))
                 ) {
@@ -162,13 +167,13 @@ fun LifePulseHeroCard(
                     ) {
                         Text(
                             text = "$score",
-                            fontSize = 24.sp,
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Black,
                             color = scoreColor
                         )
                         Text(
                             text = "/ 100",
-                            fontSize = 10.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = extended.muted
                         )
@@ -181,7 +186,7 @@ fun LifePulseHeroCard(
             // AI/Statistical Diagnostic Narrative
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -197,7 +202,7 @@ fun LifePulseHeroCard(
                     )
                     Text(
                         text = narrative,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         lineHeight = 17.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -228,45 +233,41 @@ fun CorePillarsTriad(
 ) {
     val extended = LocalExtendedColors.current
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Pillar 1: Task Execution
-        PillarCard(
-            title = "Tasks Done",
-            primaryValue = "$outputPercent%",
-            subValue = "$outputCount tasks done",
-            delta = outputDelta,
-            icon = Icons.Default.CheckCircle,
-            color = MaterialTheme.colorScheme.primary,
-            onClick = onOutputClick,
-            modifier = Modifier.weight(1f)
-        )
+    ScreenTileGrid(3, 132.dp, modifier) { index, tile ->
+        when (index) {
+            0 -> PillarCard(
+                title = "Tasks Done",
+                primaryValue = "$outputPercent%",
+                subValue = if (outputCount == 1) "1 task done" else "$outputCount tasks done",
+                delta = outputDelta,
+                icon = Icons.Default.CheckCircle,
+                color = MaterialTheme.colorScheme.primary,
+                onClick = onOutputClick,
+                modifier = tile
+            )
 
-        // Pillar 2: Habits
-        PillarCard(
-            title = "Habits",
-            primaryValue = "$habitConsistencyPercent%",
-            subValue = "${String.format(java.util.Locale.US, "%.1f", habitAvgStreak)}d streak",
-            delta = habitDelta,
-            icon = Icons.Default.FitnessCenter,
-            color = extended.good,
-            onClick = onHabitsClick,
-            modifier = Modifier.weight(1f)
-        )
+            1 -> PillarCard(
+                title = "Habits",
+                primaryValue = "$habitConsistencyPercent%",
+                subValue = "${String.format(java.util.Locale.US, "%.1f", habitAvgStreak)}d streak",
+                delta = habitDelta,
+                icon = Icons.Default.FitnessCenter,
+                color = extended.good,
+                onClick = onHabitsClick,
+                modifier = tile
+            )
 
-        // Pillar 3: Life Balance
-        PillarCard(
-            title = "Life Balance",
-            primaryValue = "$balanceScore",
-            subValue = "Balance score",
-            delta = balanceDelta,
-            icon = Icons.Default.PieChart,
-            color = MaterialTheme.colorScheme.tertiary,
-            onClick = onBalanceClick,
-            modifier = Modifier.weight(1f)
-        )
+            else -> PillarCard(
+                title = "Life Balance",
+                primaryValue = "$balanceScore",
+                subValue = "Balance score",
+                delta = balanceDelta,
+                icon = Icons.Default.PieChart,
+                color = MaterialTheme.colorScheme.tertiary,
+                onClick = onBalanceClick,
+                modifier = tile
+            )
+        }
     }
 }
 
@@ -284,7 +285,7 @@ fun PillarCard(
     val extended = LocalExtendedColors.current
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier.clickable { onClick() }
@@ -306,7 +307,7 @@ fun PillarCard(
                 )
                 Text(
                     text = delta.formattedDelta(),
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (delta.isPositive) extended.good else if (delta.isNeutral) extended.muted else extended.bad
                 )
@@ -315,7 +316,7 @@ fun PillarCard(
             Text(
                 text = primaryValue,
                 fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -323,12 +324,12 @@ fun PillarCard(
                 Text(
                     text = title,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = subValue,
-                    fontSize = 10.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = extended.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -350,7 +351,7 @@ fun WorkloadCapacityCard(
     val extended = LocalExtendedColors.current
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier.fillMaxWidth()
@@ -363,14 +364,14 @@ fun WorkloadCapacityCard(
             ) {
                 Column {
                     Text(
-                        text = "Workload vs Capacity (Planned vs Done)",
+                        text = "Planned and completed",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Compare planned tasks with completed items to avoid burnout",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = extended.muted
                     )
                 }
@@ -382,7 +383,7 @@ fun WorkloadCapacityCard(
                 ) {
                     Text(
                         text = if (capacity.workloadVariance <= 0) "Balanced Load" else "+${capacity.workloadVariance} Tasks Overdue",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (capacity.workloadVariance <= 0) extended.good else extended.warn
                     )
@@ -440,12 +441,12 @@ fun WorkloadCapacityCard(
             ) {
                 Text(
                     text = "Rescheduled: ${capacity.rescheduleRate.toInt()}% • Avg Delay: ${String.format(java.util.Locale.US, "%.1f", capacity.averageDelayDays)} days",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = extended.muted
                 )
                 Text(
                     text = "Routine Consistency: ${capacity.recurringAdherenceRate.toInt()}%",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -479,18 +480,18 @@ private fun CapacityStatBox(
             Text(
                 text = value,
                 fontWeight = FontWeight.Black,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleMedium,
                 color = color
             )
             Text(
                 text = label,
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = sub,
-                fontSize = 9.sp,
+                style = MaterialTheme.typography.labelMedium,
                 color = extended.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -514,7 +515,7 @@ fun MultiSeriesExecutionChart(
     val scrollState = rememberScrollState()
 
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier.fillMaxWidth()
@@ -527,14 +528,14 @@ fun MultiSeriesExecutionChart(
             ) {
                 Column {
                     Text(
-                        text = "Cross-System Execution Velocity",
+                        text = "Daily activity",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Stacked volume across Tasks, Habits, Events & Reminders",
-                        fontSize = 11.sp,
+                        text = "Tasks, habits, events and reminders by day",
+                        style = MaterialTheme.typography.labelMedium,
                         color = extended.muted
                     )
                 }
@@ -544,7 +545,7 @@ fun MultiSeriesExecutionChart(
 
             // Chart Legend
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 ChartLegendItem(label = "Tasks", color = MaterialTheme.colorScheme.primary)
@@ -576,81 +577,82 @@ fun MultiSeriesExecutionChart(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
-                                .width(34.dp)
+                                .width(48.dp)
                                 .fillMaxHeight()
-                                .clickable { onSelectDate(point) }
+                                .selectable(isSelected, role = Role.Button) { onSelectDate(point) }
+                                .semantics {
+                                    contentDescription = "${point.date}: ${point.tasksDone} tasks, ${point.habitLogs} habits, ${point.eventsCount} events, ${point.remindersDone} reminders"
+                                }
                         ) {
                             // Value label on top
                             Text(
                                 text = if (total > 0) "$total" else "",
-                                fontSize = 9.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else extended.muted
                             )
 
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            // Stacked Bar
-                            Box(
-                                modifier = Modifier
-                                    .width(22.dp)
-                                    .fillMaxHeight(barHeightFraction)
-                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                                        else MaterialTheme.colorScheme.surfaceVariant
-                                    )
-                                    .border(
-                                        width = if (isSelected) 1.5.dp else 0.dp,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
-                                    )
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxSize(),
-                                    verticalArrangement = Arrangement.Bottom
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.BottomCenter) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(22.dp)
+                                        .fillMaxHeight(barHeightFraction)
+                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                        .border(
+                                            width = if (isSelected) 1.5.dp else 0.dp,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+                                        )
                                 ) {
-                                    if (point.eventsCount > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .weight((point.eventsCount.toFloat() / max(1, total)), fill = false)
-                                                .background(MaterialTheme.colorScheme.tertiary)
-                                        )
-                                    }
-                                    if (point.remindersDone > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .weight((point.remindersDone.toFloat() / max(1, total)), fill = false)
-                                                .background(extended.warn)
-                                        )
-                                    }
-                                    if (point.habitLogs > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .weight((point.habitLogs.toFloat() / max(1, total)), fill = false)
-                                                .background(extended.good)
-                                        )
-                                    }
-                                    if (point.tasksDone > 0) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .weight((point.tasksDone.toFloat() / max(1, total)), fill = false)
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        verticalArrangement = Arrangement.Bottom
+                                    ) {
+                                        if (point.eventsCount > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(point.eventsCount.toFloat())
+                                                    .background(MaterialTheme.colorScheme.tertiary)
+                                            )
+                                        }
+                                        if (point.remindersDone > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(point.remindersDone.toFloat())
+                                                    .background(extended.warn)
+                                            )
+                                        }
+                                        if (point.habitLogs > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(point.habitLogs.toFloat())
+                                                    .background(extended.good)
+                                            )
+                                        }
+                                        if (point.tasksDone > 0) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(point.tasksDone.toFloat())
+                                                    .background(MaterialTheme.colorScheme.primary)
+                                            )
+                                        }
                                     }
                                 }
                             }
-
                             Spacer(modifier = Modifier.height(6.dp))
 
                             // Date / Day Label
                             Text(
                                 text = point.dayOfWeek,
-                                fontSize = 10.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else extended.muted
                             )
@@ -675,7 +677,7 @@ private fun ChartLegendItem(label: String, color: Color) {
                 .clip(CircleShape)
                 .background(color)
         )
-        Text(text = label, fontSize = 11.sp, color = extended.muted)
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = extended.muted)
     }
 }
 
@@ -696,7 +698,7 @@ fun AreaEquilibriumCard(
     }
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier
@@ -722,7 +724,7 @@ fun AreaEquilibriumCard(
                     Text(
                         text = metric.area.name,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -735,7 +737,7 @@ fun AreaEquilibriumCard(
                 ) {
                     Text(
                         text = metric.status.label,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = statusColor
                     )
@@ -751,12 +753,12 @@ fun AreaEquilibriumCard(
             ) {
                 Text(
                     text = "Tracked Effort: ${metric.actualEffortPercent.toInt()}% (Target: ${metric.targetWeightPercent.toInt()}%)",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = extended.muted
                 )
                 Text(
                     text = "${if (metric.discrepancyPercent >= 0) "+" else ""}${metric.discrepancyPercent.toInt()}% difference",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = statusColor
                 )
@@ -783,7 +785,7 @@ fun AreaEquilibriumCard(
             ) {
                 Text(
                     text = "${metric.tasksCompleted} tasks • ${metric.habitCheckins} logs • ${metric.activeGoals} goals • ${metric.scheduledHours.toInt()}h focused",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = extended.muted
                 )
             }
@@ -826,12 +828,12 @@ fun HabitConsistencyRow(
                     Text(
                         text = metric.habit.name,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "${metric.areaName} • Target: ${metric.habit.target} ${metric.habit.unit}",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         color = extended.muted
                     )
                 }
@@ -848,7 +850,7 @@ fun HabitConsistencyRow(
                     ) {
                         Text(
                             text = "${metric.complianceRate.toInt()}% Compliance",
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = statusColor
                         )
@@ -860,7 +862,7 @@ fun HabitConsistencyRow(
                     ) {
                         Text(
                             text = "🔥 ${metric.currentStreak}d",
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = extended.warn,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
@@ -914,7 +916,7 @@ fun GoalTrajectoryCard(
     }
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier
@@ -931,7 +933,7 @@ fun GoalTrajectoryCard(
                     Text(
                         text = metric.goal.title,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Row(
@@ -940,10 +942,10 @@ fun GoalTrajectoryCard(
                     ) {
                         Text(
                             text = metric.areaName,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             color = extended.muted
                         )
-                        Text(text = "•", fontSize = 11.sp, color = extended.muted)
+                        Text(text = "•", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                         // Importance Stars
                         Row {
                             repeat(metric.goal.importance) {
@@ -966,7 +968,7 @@ fun GoalTrajectoryCard(
                 ) {
                     Text(
                         text = metric.status,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = statusColor
                     )
@@ -995,7 +997,7 @@ fun GoalTrajectoryCard(
                         )
                         Text(
                             text = anomaly,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = extended.warn
                         )
@@ -1012,12 +1014,12 @@ fun GoalTrajectoryCard(
             ) {
                 Text(
                     text = "Goal Progress (${metric.actualEffortPercent.toInt()}% of all effort)",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     color = extended.muted
                 )
                 Text(
                     text = "${metric.progress}%",
-                    fontSize = 11.sp,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1036,7 +1038,7 @@ fun GoalTrajectoryCard(
 
             Text(
                 text = "${metric.linkedTasksDone} tasks completed • ${metric.linkedHabitLogs} habit check-ins • ${metric.weeklyHours}h/wk planned",
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelMedium,
                 color = extended.muted
             )
         }
@@ -1054,7 +1056,7 @@ fun BehavioralPatternsCard(
     val extended = LocalExtendedColors.current
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
         modifier = modifier.fillMaxWidth()
@@ -1063,12 +1065,12 @@ fun BehavioralPatternsCard(
             Text(
                 text = "Daily Patterns & Peak Times",
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = patterns.sampleSizeSummary,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.labelMedium,
                 color = extended.muted
             )
 
@@ -1085,9 +1087,9 @@ fun BehavioralPatternsCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Best Day", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = extended.muted)
-                        Text(patterns.bestDayOfWeek, fontSize = 15.sp, fontWeight = FontWeight.Black, color = extended.good)
-                        Text("Most tasks completed", fontSize = 9.sp, color = extended.muted)
+                        Text("Best Day", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = extended.muted)
+                        Text(patterns.bestDayOfWeek, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = extended.good)
+                        Text("Most tasks completed", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                     }
                 }
 
@@ -1098,9 +1100,9 @@ fun BehavioralPatternsCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("Peak Reschedule Day", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = extended.muted)
-                        Text(patterns.mostPostponedDay, fontSize = 15.sp, fontWeight = FontWeight.Black, color = extended.warn)
-                        Text("Most tasks moved", fontSize = 9.sp, color = extended.muted)
+                        Text("Peak Reschedule Day", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = extended.muted)
+                        Text(patterns.mostPostponedDay, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, color = extended.warn)
+                        Text("Most tasks moved", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                     }
                 }
             }
@@ -1120,7 +1122,7 @@ fun BehavioralPatternsCard(
                         Icon(Icons.Default.Warning, contentDescription = null, tint = extended.bad, modifier = Modifier.size(16.dp))
                         Text(
                             text = "Check-in rate dropped for: ${patterns.recurringHabitDeclines.joinToString(", ")}",
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -1147,7 +1149,7 @@ fun InsightCard(
     }
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.4f)),
         modifier = modifier.fillMaxWidth()
@@ -1166,7 +1168,7 @@ fun InsightCard(
                 Text(
                     text = insight.title,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
@@ -1178,7 +1180,7 @@ fun InsightCard(
                 ) {
                     Text(
                         text = insight.category.uppercase(),
-                        fontSize = 9.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Black,
                         color = color
                     )
@@ -1189,7 +1191,7 @@ fun InsightCard(
 
             Text(
                 text = insight.observation,
-                fontSize = 12.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -1207,13 +1209,13 @@ fun InsightCard(
                 ) {
                     Text(
                         text = "Action Tip:",
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = color
                     )
                     Text(
                         text = insight.recommendation,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )

@@ -24,7 +24,6 @@ import android.widget.Toast
 import android.database.ContentObserver
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import android.graphics.Color
 import com.example.R
 import com.example.MainActivity
 import com.example.data.local.AppDatabase
@@ -991,12 +990,9 @@ class ReminderReceiver : BroadcastReceiver() {
             snoozeDurationMinutes: Int = 5,
             soundUri: Uri?
         ): NotificationCompat.Builder {
-            val brandColor = Color.parseColor("#7C3AED")
-
             val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_app_logo)
-                .setColor(brandColor)
-                .setColorized(true)
+                .setColor(context.getColor(R.color.workspace_accent))
                 .setContentTitle(title)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)

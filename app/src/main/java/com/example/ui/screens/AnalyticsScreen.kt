@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+
 import androidx.activity.compose.BackHandler
 import com.example.ui.components.GlobalScreenTransitions
 import androidx.compose.animation.AnimatedContent
@@ -201,13 +204,11 @@ fun AnalyticsScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.screenCanvas(960.dp)
     ) {
         // 1. Top Header Bar
         AppTopBar(
-            title = "Analytics & Intelligence",
+            title = "Analytics",
             subtitle = "${selectedTab.label} • ${selectedWindow.label}",
             onBack = handleAnalyticsBack,
             actions = {
@@ -332,14 +333,14 @@ fun AnalyticsScreen(
                                 ) {
                                     Text(
                                         text = "EVIDENCE-BASED INSIGHTS & ACTIONS",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.sp,
                                         color = extended.muted
                                     )
                                     Text(
                                         text = "${snapshot.insights.size} signals",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Medium,
                                         color = MaterialTheme.colorScheme.primary
                                     )
@@ -368,7 +369,7 @@ fun AnalyticsScreen(
                         // Goals Overview Header Card
                         item {
                             Card(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = MaterialTheme.shapes.large,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                                 modifier = Modifier.fillMaxWidth()
@@ -377,13 +378,13 @@ fun AnalyticsScreen(
                                     Text(
                                         text = "Goal Health, ROI & Effort Allocation",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "Tracking ${snapshot.goalTrajectories.size} active strategic goals • Avg Progress: ${snapshot.averageGoalProgress}%",
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = extended.muted
                                     )
 
@@ -419,14 +420,14 @@ fun AnalyticsScreen(
                                             Text(
                                                 text = "${snapshot.neglectedGoalsList.size} Goals with Insufficient Activity",
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp,
+                                                style = MaterialTheme.typography.bodyMedium,
                                                 color = extended.bad
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
                                             text = "The following goals have received zero activity in 14+ days: ${snapshot.neglectedGoalsList.joinToString { it.goal.title }}",
-                                            fontSize = 12.sp,
+                                            style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
@@ -439,7 +440,7 @@ fun AnalyticsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = "GOAL PROGRESS & TRAJECTORY",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = extended.muted
@@ -452,7 +453,7 @@ fun AnalyticsScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                                            Text("No active goals found in this filter.", fontSize = 13.sp, color = extended.muted)
+                                            Text("No active goals found in this filter.", style = MaterialTheme.typography.bodyMedium, color = extended.muted)
                                         }
                                     }
                                 } else {
@@ -488,7 +489,7 @@ fun AnalyticsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = "COMPLETED TASKS BY PRIORITY",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = extended.muted
@@ -519,12 +520,12 @@ fun AnalyticsScreen(
                                                 Text(
                                                     text = "$priority Priority",
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp,
+                                                    style = MaterialTheme.typography.bodyMedium,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Text(
                                                     text = "$done / $total done (${rate.toInt()}%)",
-                                                    fontSize = 12.sp,
+                                                    style = MaterialTheme.typography.bodySmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = if (done == total && total > 0) extended.good else MaterialTheme.colorScheme.primary
                                                 )
@@ -553,7 +554,7 @@ fun AnalyticsScreen(
                         // Day of Week Output Distribution
                         item {
                             Card(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = MaterialTheme.shapes.large,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                                 modifier = Modifier.fillMaxWidth()
@@ -562,12 +563,12 @@ fun AnalyticsScreen(
                                     Text(
                                         text = "Day-of-Week Output Distribution",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = "Peak productivity day: ${snapshot.peakTaskDay}",
-                                        fontSize = 12.sp,
+                                        style = MaterialTheme.typography.bodySmall,
                                         color = extended.muted
                                     )
                                     Spacer(modifier = Modifier.height(14.dp))
@@ -589,7 +590,7 @@ fun AnalyticsScreen(
                                             ) {
                                                 Text(
                                                     text = if (count > 0) "$count" else "",
-                                                    fontSize = 10.sp,
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isPeak) MaterialTheme.colorScheme.primary else extended.muted
                                                 )
@@ -607,7 +608,7 @@ fun AnalyticsScreen(
                                                 Spacer(modifier = Modifier.height(6.dp))
                                                 Text(
                                                     text = day,
-                                                    fontSize = 11.sp,
+                                                    style = MaterialTheme.typography.labelMedium,
                                                     fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Normal,
                                                     color = if (isPeak) MaterialTheme.colorScheme.primary else extended.muted
                                                 )
@@ -623,7 +624,7 @@ fun AnalyticsScreen(
                         // Life Area Balance & Effort Allocation
                         item {
                             Card(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = MaterialTheme.shapes.large,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                                 modifier = Modifier.fillMaxWidth()
@@ -638,19 +639,19 @@ fun AnalyticsScreen(
                                             Text(
                                                 text = "Time & Effort Distribution",
                                                 fontWeight = FontWeight.Bold,
-                                                fontSize = 16.sp,
+                                                style = MaterialTheme.typography.titleMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                             Text(
                                                 text = "Actual effort invested vs intended area priorities",
-                                                fontSize = 12.sp,
+                                                style = MaterialTheme.typography.bodySmall,
                                                 color = extended.muted
                                             )
                                         }
                                         Text(
                                             text = "${snapshot.balanceEquilibriumScore}/100",
                                             fontWeight = FontWeight.Black,
-                                            fontSize = 18.sp,
+                                            style = MaterialTheme.typography.titleLarge,
                                             color = MaterialTheme.colorScheme.tertiary
                                         )
                                     }
@@ -663,7 +664,7 @@ fun AnalyticsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = "EFFORT FOOTPRINT BY LIFE DOMAIN",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = extended.muted
@@ -676,7 +677,7 @@ fun AnalyticsScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                                            Text("No life areas found. Add life areas in Settings to track balance.", fontSize = 13.sp, color = extended.muted)
+                                            Text("No life areas found. Add life areas in Settings to track balance.", style = MaterialTheme.typography.bodyMedium, color = extended.muted)
                                         }
                                     }
                                 } else {
@@ -704,7 +705,7 @@ fun AnalyticsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = "HABIT CONSISTENCY RHYTHM (LAST 14 DAYS)",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp,
                                     color = extended.muted
@@ -717,7 +718,7 @@ fun AnalyticsScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                                            Text("No active habits configured.", fontSize = 13.sp, color = extended.muted)
+                                            Text("No active habits configured.", style = MaterialTheme.typography.bodyMedium, color = extended.muted)
                                         }
                                     }
                                 } else {
@@ -736,7 +737,7 @@ fun AnalyticsScreen(
                         // Time of Day Breakdown
                         item {
                             Card(
-                                shape = RoundedCornerShape(18.dp),
+                                shape = MaterialTheme.shapes.large,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
                                 modifier = Modifier.fillMaxWidth()
@@ -745,7 +746,7 @@ fun AnalyticsScreen(
                                     Text(
                                         text = "Time-of-Day Activity Breakdown",
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -765,8 +766,8 @@ fun AnalyticsScreen(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                Text(text = "$label ($range)", fontSize = 12.sp, fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Normal)
-                                                Text(text = "$count sessions", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isPeak) MaterialTheme.colorScheme.primary else extended.muted)
+                                                Text(text = "$label ($range)", style = MaterialTheme.typography.bodySmall, fontWeight = if (isPeak) FontWeight.Bold else FontWeight.Normal)
+                                                Text(text = "$count sessions", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = if (isPeak) MaterialTheme.colorScheme.primary else extended.muted)
                                             }
                                             Spacer(modifier = Modifier.height(4.dp))
                                             LinearProgressIndicator(
@@ -857,7 +858,7 @@ private fun DashboardSelectorBar(
                     Text(
                         text = tab.label,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 12.sp
+                        style = MaterialTheme.typography.bodySmall
                     )
                 },
                 leadingIcon = {
@@ -929,11 +930,12 @@ private fun AnalyticsFilterToolbar(
                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { onSelectWindow(tw) }
+                        .selectable(isSelected, role = Role.RadioButton) { onSelectWindow(tw) }
+                        .minimumInteractiveComponentSize()
                 ) {
                     Text(
                         text = tw.label,
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -952,6 +954,7 @@ private fun AnalyticsFilterToolbar(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onToggleAreaDropdown(true) }
+                        .minimumInteractiveComponentSize()
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -960,7 +963,7 @@ private fun AnalyticsFilterToolbar(
                     ) {
                         Text(
                             text = selectedAreaName,
-                            fontSize = 11.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1025,12 +1028,12 @@ private fun QuickStatBox(
             Text(
                 text = value,
                 fontWeight = FontWeight.Black,
-                fontSize = 18.sp,
+                style = MaterialTheme.typography.titleLarge,
                 color = color
             )
             Text(
                 text = label,
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = extended.muted
             )
@@ -1085,7 +1088,7 @@ private fun DataExplorerSection(
                 FilterChip(
                     selected = isSelected,
                     onClick = { onSelectEntity(id) },
-                    label = { Text(label, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
+                    label = { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium) },
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.minimumInteractiveComponentSize()
                 )
@@ -1145,15 +1148,10 @@ private fun DataExplorerSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Queried Dataset: $totalMatches records found",
-                    fontSize = 12.sp,
+                    text = if (totalMatches == 1) "1 result" else "$totalMatches results",
+                    style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Tap any item to inspect",
-                    fontSize = 11.sp,
-                    color = extended.muted
                 )
             }
         }
@@ -1180,8 +1178,8 @@ private fun DataExplorerSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(task.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Task • Due: ${task.date} • Priority: ${task.priority}", fontSize = 11.sp, color = extended.muted)
+                        Text(task.title, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                        Text("Task • Due: ${task.date} • Priority: ${task.priority}", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                     }
                 }
             }
@@ -1203,8 +1201,8 @@ private fun DataExplorerSection(
                 ) {
                     Icon(Icons.Default.Flag, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(goal.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Goal • Progress: ${goal.progress}% • Importance: ${goal.importance}/5", fontSize = 11.sp, color = extended.muted)
+                        Text(goal.title, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                        Text("Goal • Progress: ${goal.progress}% • Importance: ${goal.importance}/5", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                     }
                 }
             }
@@ -1226,8 +1224,8 @@ private fun DataExplorerSection(
                 ) {
                     Icon(Icons.Default.FitnessCenter, contentDescription = null, tint = extended.good, modifier = Modifier.size(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(habit.name, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Habit • Target: ${habit.target} ${habit.unit}", fontSize = 11.sp, color = extended.muted)
+                        Text(habit.name, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                        Text("Habit • Target: ${habit.target} ${habit.unit}", style = MaterialTheme.typography.labelMedium, color = extended.muted)
                     }
                 }
             }

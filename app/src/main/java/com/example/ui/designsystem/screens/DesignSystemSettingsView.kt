@@ -3,7 +3,12 @@ package com.example.ui.designsystem.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import com.example.ui.designsystem.components.screenColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,13 +95,14 @@ fun DesignSystemSettingsView(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .screenColumn()
                 .padding(top = innerPadding.calculateTopPadding())
                 .testTag("settings_lazy_column"),
             contentPadding = PaddingValues(
                 start = AppThemeTokens.Spacing.Gutter,
                 end = AppThemeTokens.Spacing.Gutter,
                 top = AppThemeTokens.Spacing.SpaceMD,
-                bottom = 96.dp
+                bottom = AppThemeTokens.Grid.DockClearance + innerPadding.calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceLG)
         ) {
@@ -147,7 +152,7 @@ fun DesignSystemSettingsView(
 
                     SettingsActionCard(
                         title = "Export data",
-                        subtitle = "Export JSON or CSV bundle",
+                        subtitle = "Save a JSON or CSV file",
                         icon = Icons.Outlined.Download,
                         onClick = onExportDataClick
                     )
@@ -169,6 +174,7 @@ private fun SectionHeader(title: String, icon: ImageVector) {
         Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = title,
+            modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -189,14 +195,15 @@ private fun ThemeSelectorCard(
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -238,7 +245,7 @@ private fun ThemeOptionButton(
 
     Box(
         modifier = modifier
-            .height(52.dp)
+            .heightIn(min = AppThemeTokens.Control.TouchTarget)
             .minimumInteractiveComponentSize()
             .clip(AppThemeTokens.Shape.Medium)
             .background(bg)
@@ -247,7 +254,8 @@ private fun ThemeOptionButton(
                 color = if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
                 shape = AppThemeTokens.Shape.Medium
             )
-            .clickable(
+            .selectable(
+                selected = isSelected,
                 role = Role.RadioButton,
                 onClick = onClick
             ),
@@ -290,14 +298,15 @@ private fun DomainSelectorCard(
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .padding(AppThemeTokens.Spacing.SpaceMD)
         ) {
             domains.forEach { domain ->
@@ -306,10 +315,11 @@ private fun DomainSelectorCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = AppThemeTokens.Control.TouchTarget)
                         .minimumInteractiveComponentSize()
                         .clip(AppThemeTokens.Shape.Small)
-                        .clickable(
+                        .selectable(
+                            selected = isSelected,
                             role = Role.RadioButton,
                             onClick = { onDomainSelected(domain) }
                         )
@@ -328,7 +338,7 @@ private fun DomainSelectorCard(
                     if (isSelected) {
                         Icon(
                             imageVector = Icons.Outlined.Check,
-                            contentDescription = "Selected",
+                            contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -355,11 +365,12 @@ private fun SettingsActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
-            .clickable(onClick = onClick)
+            .clip(cardShape)
+            .clickable(role = Role.Button, onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -371,13 +382,13 @@ private fun SettingsActionCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }

@@ -41,25 +41,15 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Card
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,6 +74,11 @@ import com.example.data.model.ScheduleEvent
 import com.example.data.model.Task
 import com.example.ui.theme.LocalExtendedColors
 import java.util.Locale
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun MonthCalendarView(
@@ -102,7 +97,7 @@ fun MonthCalendarView(
     val totalDays = DateUtils.daysInMonth(year, month)
     val firstDayOffset = DateUtils.firstDayOfWeekInMonth(year, month) // 0 for Mon ... 6 for Sun
 
-    val weekdays = listOf("M", "T", "W", "T", "F", "S", "S")
+    val weekdays = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 
     Column(
         modifier = modifier
@@ -120,12 +115,9 @@ fun MonthCalendarView(
             weekdays.forEach { dayLetter ->
                 Text(
                     text = dayLetter,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = extended.muted,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    ),
-                    modifier = Modifier.width(36.dp),
+                    style = MaterialTheme.typography.labelMedium.copy(color = extended.muted,
+                        fontWeight = FontWeight.Bold),
+                    modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
@@ -180,18 +172,22 @@ fun MonthCalendarView(
                     }
 
                     val textColor = when {
-                        isSelected -> Color.White
+                        isSelected -> MaterialTheme.colorScheme.onPrimary
                         isToday -> MaterialTheme.colorScheme.primary
-                        !isCurrentMonth -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+                        !isCurrentMonth -> MaterialTheme.colorScheme.onSurfaceVariant
                         else -> MaterialTheme.colorScheme.onSurface
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(cellBg)
-                            .minimumInteractiveComponentSize().clickable { onSelectDate(cellDateStr) }
+                            .selectable(isSelected, role = Role.Button) { onSelectDate(cellDateStr) }
+                            .semantics {
+                                contentDescription = calendarDayLabel(cellDateStr, isToday, dayActivities.size, hasOverdue)
+                            }
                             .padding(2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -201,7 +197,7 @@ fun MonthCalendarView(
                         ) {
                             Text(
                                 text = cellDisplayNum.toString(),
-                                fontSize = 13.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
                                 color = textColor
                             )
@@ -213,13 +209,13 @@ fun MonthCalendarView(
                                 modifier = Modifier.height(4.dp)
                             ) {
                                 if (hasOverdue) {
-                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) Color.White else extended.bad.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
+                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else extended.bad.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
                                 } else if (hasEvents) {
-                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) Color.White else MaterialTheme.colorScheme.primary.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
+                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
                                 } else if (hasTasks) {
-                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) Color.White else extended.good.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
+                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else extended.good.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
                                 } else if (hasHabits) {
-                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) Color.White else extended.warn.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
+                                    Box(Modifier.size(3.5.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else extended.warn.copy(alpha = if (isCurrentMonth) 1f else 0.4f)))
                                 }
                             }
                         }
@@ -270,11 +266,11 @@ fun WeekCalendarView(
             val itemBg = when {
                 isSelected -> MaterialTheme.colorScheme.primary
                 isToday -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                else -> MaterialTheme.colorScheme.surfaceContainerLow
             }
 
             val textColor = when {
-                isSelected -> Color.White
+                isSelected -> MaterialTheme.colorScheme.onPrimary
                 isToday -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.onSurface
             }
@@ -282,7 +278,7 @@ fun WeekCalendarView(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .padding(horizontal = 2.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(itemBg)
@@ -291,24 +287,27 @@ fun WeekCalendarView(
                         if (isSelected) MaterialTheme.colorScheme.primary else extended.line,
                         RoundedCornerShape(12.dp)
                     )
-                    .minimumInteractiveComponentSize().clickable { onSelectDate(dateStr) }
+                    .selectable(isSelected, role = Role.Button) { onSelectDate(dateStr) }
+                    .semantics {
+                        contentDescription = calendarDayLabel(dateStr, isToday, dayActivities.size, overdue > 0)
+                    }
                     .padding(vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = DateUtils.getDayOfWeek(dateStr, short = true).take(3).uppercase(),
-                        fontSize = 10.sp,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = textColor.copy(alpha = 0.8f)
                     )
                     Text(
                         text = DateUtils.getDayOfMonth(dateStr).toString(),
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = textColor
                     )
@@ -321,11 +320,11 @@ fun WeekCalendarView(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (overdue > 0) {
-                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) Color.White else extended.bad))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else extended.bad))
                             } else if (completed > 0) {
-                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) Color.White else extended.good))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else extended.good))
                             } else if (dayActivities.isNotEmpty()) {
-                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) Color.White else MaterialTheme.colorScheme.primary))
+                                Box(Modifier.size(4.dp).clip(CircleShape).background(if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary))
                             }
                         }
                     }
@@ -334,6 +333,14 @@ fun WeekCalendarView(
         }
     }
 }
+
+private fun calendarDayLabel(date: String, today: Boolean, count: Int, overdue: Boolean) =
+    buildString {
+        append(DateUtils.formatDate(date))
+        if (today) append(", today")
+        if (count > 0) append(", $count ${if (count == 1) "item" else "items"}")
+        if (overdue) append(", overdue items")
+    }
 
 @Composable
 fun DayDetailHistoryView(
@@ -372,7 +379,7 @@ fun DayDetailHistoryView(
     ) {
         // 1. 360° Historical Score & Summary Card
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
             modifier = Modifier.fillMaxWidth()
@@ -393,10 +400,7 @@ fun DayDetailHistoryView(
                         )
                         Text(
                             text = if (dateStr == today) "Today's Live Record" else if (dateStr < today) "Historical Record" else "Planned Horizon",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = extended.muted,
-                                fontSize = 12.sp
-                            )
+                            style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                         )
                     }
 
@@ -411,7 +415,7 @@ fun DayDetailHistoryView(
                             text = "${summary.productivityScore}% Score",
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp
+                            style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
@@ -492,7 +496,7 @@ fun DayDetailHistoryView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             .minimumInteractiveComponentSize().clickable { onToggleHabitLog(habit.id, dateStr) }
                             .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -517,7 +521,7 @@ fun DayDetailHistoryView(
                                 )
                                 Text(
                                     text = "${habit.target} ${habit.unit}",
-                                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp)
+                                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                                 )
                             }
                         }
@@ -543,7 +547,7 @@ fun DayDetailHistoryView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                 .minimumInteractiveComponentSize().clickable { onItemClick(r) }
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -552,7 +556,7 @@ fun DayDetailHistoryView(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(text = r.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-                                Text(text = "${com.example.ui.theme.formatTime(r.time)} · ${r.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp))
+                                Text(text = "${com.example.ui.theme.formatTime(r.time)} · ${r.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
                             }
                         }
                     }
@@ -562,7 +566,7 @@ fun DayDetailHistoryView(
 
         // 6. Day Notes & Reflections
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
             modifier = Modifier.fillMaxWidth()
@@ -607,10 +611,10 @@ fun DayDetailHistoryView(
                 OutlinedTextField(
                     value = newNoteText,
                     onValueChange = { newNoteText = it },
-                    placeholder = { Text("Add comment or note for this day...", fontSize = 13.sp) },
+                    placeholder = { Text("Add comment or note for this day...", style = MaterialTheme.typography.bodyMedium) },
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = extended.line
@@ -659,7 +663,7 @@ fun AgendaListView(
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             grouped.forEach { (date, dateItems) ->
                 Card(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
                     modifier = Modifier.fillMaxWidth()
@@ -860,7 +864,7 @@ fun GoalMilestonesCalendarView(
                                 text = if (g.isCompleted) "Achieved" else "In Progress",
                                 color = if (g.isCompleted) extended.good else MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
@@ -909,11 +913,11 @@ fun YearConsistencyView(
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(text = mName, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(text = mName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "$completed completed",
-                                    fontSize = 11.sp,
+                                    style = MaterialTheme.typography.labelMedium,
                                     color = if (completed > 0) extended.good else extended.muted
                                 )
                             }
@@ -935,7 +939,7 @@ fun CalendarAnalysisView(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // 1. Executive Summary
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
             modifier = Modifier.fillMaxWidth()
@@ -959,8 +963,8 @@ fun CalendarAnalysisView(
                 // Planned vs Completed Bar
                 Column {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Execution Ratio", fontSize = 12.sp, color = extended.muted)
-                        Text("${analysis.totalCompleted} / ${analysis.totalPlanned}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Execution Ratio", style = MaterialTheme.typography.bodySmall, color = extended.muted)
+                        Text("${analysis.totalCompleted} / ${analysis.totalPlanned}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     LinearProgressIndicator(
@@ -975,7 +979,7 @@ fun CalendarAnalysisView(
 
         // 2. Time Spent by Life Area
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
             modifier = Modifier.fillMaxWidth()
@@ -991,8 +995,8 @@ fun CalendarAnalysisView(
                         analysis.areaStats.forEach { stat ->
                             Column {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text(stat.areaName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("${stat.hours}h (${stat.percentage}%)", fontSize = 12.sp, color = extended.muted)
+                                    Text(stat.areaName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text("${stat.hours}h (${stat.percentage}%)", style = MaterialTheme.typography.bodySmall, color = extended.muted)
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 LinearProgressIndicator(
@@ -1010,7 +1014,7 @@ fun CalendarAnalysisView(
 
         // 3. Weekday vs Weekend Comparison
         Card(
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
             modifier = Modifier.fillMaxWidth()
@@ -1021,19 +1025,19 @@ fun CalendarAnalysisView(
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Weekday Completion", fontSize = 12.sp, color = extended.muted)
-                        Text("${analysis.weekdayCompletionRate}%", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Weekday Completion", style = MaterialTheme.typography.bodySmall, color = extended.muted)
+                        Text("${analysis.weekdayCompletionRate}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Weekend Completion", fontSize = 12.sp, color = extended.muted)
-                        Text("${analysis.weekendCompletionRate}%", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Weekend Completion", style = MaterialTheme.typography.bodySmall, color = extended.muted)
+                        Text("${analysis.weekendCompletionRate}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = "Most productive day: ${analysis.mostProductiveDay}",
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -1053,7 +1057,7 @@ private fun CalendarSectionCard(
 ) {
     val extended = LocalExtendedColors.current
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
         modifier = Modifier.fillMaxWidth()
@@ -1093,7 +1097,7 @@ fun CalendarNotePreviewCard(
 
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
         modifier = modifier
             .fillMaxWidth()
@@ -1157,7 +1161,7 @@ private fun TaskCheckRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .minimumInteractiveComponentSize().clickable { onClick() }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1183,13 +1187,13 @@ private fun TaskCheckRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (item.time.isNotBlank()) {
-                    Text(text = com.example.ui.theme.formatTime(item.time), fontSize = 11.sp, color = extended.muted)
+                    Text(text = com.example.ui.theme.formatTime(item.time), style = MaterialTheme.typography.labelMedium, color = extended.muted)
                 }
             }
         }
 
         if (item.isOverdue) {
-            Text("Overdue", color = extended.bad, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Overdue", color = extended.bad, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -1204,7 +1208,7 @@ private fun EventTimeBlockRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .minimumInteractiveComponentSize().clickable { onClick() }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1221,7 +1225,7 @@ private fun EventTimeBlockRow(
             Column {
                 Text(text = event.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
                 val timeStr = if (event.endTime.isNotBlank()) "${com.example.ui.theme.formatTime(event.time)} – ${com.example.ui.theme.formatTime(event.endTime)}" else com.example.ui.theme.formatTime(event.time)
-                Text(text = "$timeStr (${event.durationHours}h)", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp))
+                Text(text = "$timeStr (${event.durationHours}h)", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
             }
         }
     }
@@ -1237,14 +1241,14 @@ private fun GenericActivityRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .minimumInteractiveComponentSize().clickable { onClick() }
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = item.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-            Text(text = "${item.type.label} · ${item.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted, fontSize = 11.sp))
+            Text(text = "${item.type.label} · ${item.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
         }
     }
 }
@@ -1266,10 +1270,7 @@ fun StatPill(
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = extended.muted,
-                fontSize = 10.sp
-            )
+            style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
         )
     }
 }

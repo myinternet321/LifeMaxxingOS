@@ -1,47 +1,35 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,10 +40,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.model.Area
 import com.example.data.model.Goal
 import com.example.data.model.Habit
@@ -63,7 +54,9 @@ import com.example.data.model.JournalEntry
 import com.example.data.model.Reminder
 import com.example.data.model.ScheduleEvent
 import com.example.data.model.Task
-import com.example.ui.theme.LocalExtendedColors
+import com.example.ui.theme.AppShapes
+import com.example.ui.theme.AppThemeTokens
+import com.example.ui.theme.AppThemeTypography
 
 enum class SortDirection {
     ASCENDING,
@@ -628,12 +621,178 @@ object GlobalSortEngine {
 }
 
 /**
- * Reusable Global Sort Component:
- * - Separate from filtering.
- * - Displays active sort clearly.
- * - Allows sort field selection via dropdown.
- * - Allows independent toggling of direction (Ascending / Descending).
- * - Displays Reset button to revert to default Created Date sort when modified.
+ * Reusable Material 3 Sort Bottom Sheet (24dp top corners, drag handle, 16dp padding,
+ * 18sp title, grouped Order + Sort field options, Reset, and sticky Apply button).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> GlobalSortBottomSheet(
+    visible: Boolean,
+    sortState: GlobalSortState,
+    options: List<SortFieldDefinition<T>>,
+    onSortStateChange: (GlobalSortState) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!visible) return
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var draftState by remember(visible, sortState) { mutableStateOf(sortState) }
+
+    val activeField = options.find { it.id == draftState.fieldId } ?: options.firstOrNull()
+    val ascLabel = activeField?.ascLabel ?: "Ascending"
+    val descLabel = activeField?.descLabel ?: "Descending"
+
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = s.surface,
+        contentColor = s.ink,
+        tonalElevation = if (s.isDark) 0.dp else 2.dp,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = s.borderStrong) },
+        modifier = modifier.testTag("global_sort_bar")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AppControlSheetHeader(
+                title = "Sort by",
+                showReset = !draftState.isDefault(),
+                onReset = { draftState = GlobalSortState() }
+            )
+
+            HorizontalDivider(thickness = 1.dp, color = s.border)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Direction group
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Order",
+                        style = typo.chip.copy(fontWeight = FontWeight.Bold),
+                        color = s.muted
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val directions = listOf(
+                            Triple(SortDirection.DESCENDING, descLabel, Icons.Default.ArrowDownward),
+                            Triple(SortDirection.ASCENDING, ascLabel, Icons.Default.ArrowUpward)
+                        )
+                        directions.forEach { (dir, label, icon) ->
+                            val isSelected = draftState.direction == dir
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                    .clip(AppShapes.Control)
+                                    .background(if (isSelected) s.primarySoft else s.surface2)
+                                    .border(
+                                        1.dp,
+                                        if (isSelected) s.primary else s.border,
+                                        AppShapes.Control
+                                    )
+                                    .clickable(role = Role.RadioButton) {
+                                        draftState = draftState.copy(direction = dir)
+                                    }
+                                    .semantics { selected = isSelected }
+                                    .testTag(
+                                        if (dir == SortDirection.ASCENDING) "global_sort_direction_asc"
+                                        else "global_sort_direction_toggle"
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (isSelected) s.primaryInk else s.ink2,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = label,
+                                    style = typo.chip.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) s.primaryInk else s.ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Field group
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Field",
+                        style = typo.chip.copy(fontWeight = FontWeight.Bold),
+                        color = s.muted
+                    )
+                    options.forEach { opt ->
+                        val isSelected = opt.id == draftState.fieldId
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                .clip(AppShapes.Control)
+                                .background(if (isSelected) s.primarySoft else Color.Transparent)
+                                .clickable(role = Role.RadioButton) {
+                                    draftState = GlobalSortState(
+                                        fieldId = opt.id,
+                                        direction = opt.defaultDirection
+                                    )
+                                }
+                                .semantics { selected = isSelected }
+                                .testTag("global_sort_field_${opt.id}")
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = opt.label,
+                                style = typo.body.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (isSelected) s.primaryInk else s.ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Selected",
+                                    tint = s.primaryInk,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            AppControlSheetApplyFooter(
+                onApply = {
+                    onSortStateChange(draftState)
+                    onClose()
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Backward-compatible alias delegating to [GlobalSortBottomSheet].
  */
 @Composable
 fun <T> GlobalSortDrawer(
@@ -644,157 +803,18 @@ fun <T> GlobalSortDrawer(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalExtendedColors.current
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    val activeField = options.find { it.id == sortState.fieldId } ?: options.firstOrNull()
-    val activeDirectionLabel = if (sortState.direction == SortDirection.ASCENDING) {
-        activeField?.ascLabel ?: "Ascending"
-    } else {
-        activeField?.descLabel ?: "Descending"
-    }
-
-    val isNonDefault = !sortState.isDefault()
-
-    AnimatedVisibility(
+    GlobalSortBottomSheet(
         visible = visible,
-        enter = expandVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) + fadeIn(),
-        exit = shrinkVertically(animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f)) + fadeOut()
-    ) {
-
-    Surface(
+        sortState = sortState,
+        options = options,
+        onSortStateChange = onSortStateChange,
+        onClose = onClose,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .testTag("global_sort_bar"),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (isNonDefault) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else extended.line)
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Left: Active Sort Field Dropdown
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { menuExpanded = true }
-                            .padding(horizontal = 6.dp, vertical = 6.dp)
-                            .testTag("global_sort_field_button"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Sort,
-                            contentDescription = "Sort Options",
-                            tint = if (isNonDefault) MaterialTheme.colorScheme.primary else extended.muted,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Sort:",
-                            fontSize = 12.sp,
-                            color = extended.muted,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (isNonDefault) (activeField?.label ?: "Custom") else "${activeField?.label ?: "Created Date"} (Default)",
-                            fontSize = 12.sp,
-                            fontWeight = if (isNonDefault) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isNonDefault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                        modifier = Modifier.testTag("global_sort_dropdown_menu")
-                    ) {
-                        options.forEach { opt ->
-                            val isSelected = opt.id == sortState.fieldId
-                            DropdownMenuItem(
-                                text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = opt.label,
-                                            fontSize = 13.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                        )
-                                        if (isSelected) {
-                                            Spacer(modifier = Modifier.width(12.dp))
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = "Selected",
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                },
-                                onClick = {
-                                    onSortStateChange(GlobalSortState(fieldId = opt.id, direction = opt.defaultDirection))
-                                    menuExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Right: Direction Toggle & Options
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Direction Toggle Button
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable {
-                                onSortStateChange(sortState.copy(direction = sortState.direction.toggle()))
-                            }
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
-                            .padding(horizontal = 8.dp, vertical = 6.dp)
-                            .testTag("global_sort_direction_toggle"),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = if (sortState.direction == SortDirection.ASCENDING)
-                                Icons.Default.ArrowUpward
-                            else
-                                Icons.Default.ArrowDownward,
-                            contentDescription = "Toggle Sort Direction",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = activeDirectionLabel,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-
-
-        }
-    }
-    }
+    )
 }
 
 /**
- * Standardized High-Contrast Active Sort Indicator Badge.
- * Displayed beneath the Filter Bar / Sort Drawer when a non-default sort is active.
- * Shows active field, direction, and a 1-tap Reset Sort button.
+ * Compact removable active-sort chip shown only when a non-default sort is active.
  */
 @Composable
 fun <T> AppActiveSortSummary(
@@ -804,6 +824,8 @@ fun <T> AppActiveSortSummary(
     modifier: Modifier = Modifier
 ) {
     if (sortState.isDefault()) return
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
 
     val activeField = options.find { it.id == sortState.fieldId } ?: options.firstOrNull()
     val sortOptionName = activeField?.label ?: sortState.fieldId
@@ -817,52 +839,42 @@ fun <T> AppActiveSortSummary(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(AppShapes.Pill)
+                .background(s.primarySoft)
+                .border(1.dp, s.primary.copy(alpha = 0.25f), AppShapes.Pill)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Reset sort",
+                    onClick = onResetSort
+                )
+                .semantics { contentDescription = "Reset sort $sortOptionName $dirText" }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Sort,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Text(
-                        text = "Sorted by: $sortOptionName ($dirText)",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        TextButton(
-            onClick = onResetSort,
-            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
-            modifier = Modifier.minimumInteractiveComponentSize()
-        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Sort,
+                contentDescription = null,
+                tint = s.primaryInk,
+                modifier = Modifier.size(14.dp)
+            )
             Text(
-                text = "Reset Sort",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                text = "$sortOptionName · $dirText",
+                style = typo.chip,
+                color = s.primaryInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = null,
+                tint = s.primaryInk,
+                modifier = Modifier.size(14.dp)
             )
         }
     }

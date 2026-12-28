@@ -1,30 +1,100 @@
 package com.example.ui.theme
 
+import android.os.Build
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-/**
- * Inter Font Family loaded locally from res/font/inter.ttf
- */
-val InterFontFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Normal),
-    Font(R.font.inter, FontWeight.Medium),
-    Font(R.font.inter, FontWeight.SemiBold),
-    Font(R.font.inter, FontWeight.Bold)
+// Variations require API 26. Below that, declare only the bundled default (400) face:
+// synthesis is an approximation, not exact 500/600/700/800 static-weight rendering.
+@OptIn(ExperimentalTextApi::class)
+val PlusJakartaSansFontFamily = if (Build.VERSION.SDK_INT >= 26) {
+    FontFamily(
+        Font(
+            resId = R.font.plus_jakarta_sans,
+            weight = FontWeight.Normal,
+            variationSettings = FontVariation.Settings(FontVariation.weight(400))
+        ),
+        Font(
+            resId = R.font.plus_jakarta_sans,
+            weight = FontWeight.Medium,
+            variationSettings = FontVariation.Settings(FontVariation.weight(500))
+        ),
+        Font(
+            resId = R.font.plus_jakarta_sans,
+            weight = FontWeight.SemiBold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(600))
+        ),
+        Font(
+            resId = R.font.plus_jakarta_sans,
+            weight = FontWeight.Bold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(700))
+        ),
+        Font(
+            resId = R.font.plus_jakarta_sans,
+            weight = FontWeight.ExtraBold,
+            variationSettings = FontVariation.Settings(FontVariation.weight(800))
+        )
+    )
+} else {
+    FontFamily(Font(resId = R.font.plus_jakarta_sans, weight = FontWeight.Normal))
+}
+
+// Backward-compatible alias
+val InterFontFamily = PlusJakartaSansFontFamily
+
+private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float = 0f) = TextStyle(
+    fontFamily = PlusJakartaSansFontFamily,
+    fontSize = size.sp,
+    lineHeight = leading.sp,
+    fontWeight = weight,
+    fontSynthesis = FontSynthesis.All,
+    letterSpacing = trackingEm.em
+)
+
+// Android role sizes are deliberate sp values, not a scale factor over the browser preview.
+// Material and extended roles share this readable hierarchy in both Light and Dark.
+val Typography = Typography(
+    displayLarge = style(30, 36, FontWeight.Bold, -0.025f),
+    displayMedium = style(24, 30, FontWeight.Bold, -0.025f),
+    displaySmall = style(21, 27, FontWeight.Bold, -0.025f),
+    headlineLarge = style(22, 28, FontWeight.Bold, -0.025f),   // h1 / stat value
+    headlineMedium = style(21, 27, FontWeight.Bold, -0.02f),   // screen title
+    headlineSmall = style(18, 24, FontWeight.Bold, -0.015f),
+    titleLarge = style(21, 27, FontWeight.Bold, -0.02f),       // screen title
+    titleMedium = style(16, 22, FontWeight.Bold, -0.015f),     // section title
+    titleSmall = style(15, 21, FontWeight.Bold, 0f),           // compact card title
+    bodyLarge = style(15, 22, FontWeight.Medium, 0f),
+    bodyMedium = style(14, 20, FontWeight.Medium, 0f),         // body
+    bodySmall = style(13, 18, FontWeight.Normal, 0f),          // secondary text
+    labelLarge = style(14, 20, FontWeight.SemiBold, 0f),       // button labels
+    labelMedium = style(12, 16, FontWeight.SemiBold, 0f),      // tab text / chips / field labels
+    labelSmall = style(11, 14, FontWeight.SemiBold, 0f)        // compact metadata / dock
 )
 
 @Immutable
 data class ExtendedTypography(
+    val headTitle: TextStyle,
+    val sectionTitle: TextStyle,
+    val cardTitle: TextStyle,
+    val body: TextStyle,
+    val description: TextStyle,
+    val chip: TextStyle,
+    val eyebrow: TextStyle,
+    val dockLabel: TextStyle,
+    // Legacy aliases preserved for compatibility
     val headlineLarge: TextStyle,
     val headlineMedium: TextStyle,
     val headlineSmall: TextStyle,
@@ -37,114 +107,26 @@ data class ExtendedTypography(
 )
 
 val AppTypographyTokens = ExtendedTypography(
-    // 30sp / 38sp line height, FontWeight.Bold (-0.02em letter spacing)
-    headlineLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 38.sp,
-        letterSpacing = (-0.02).em
-    ),
-    // 22sp / 28sp line height, FontWeight.SemiBold (-0.015em letter spacing)
-    headlineMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.015).em
-    ),
-    // 18sp / 24sp line height, FontWeight.SemiBold (-0.01em letter spacing)
-    headlineSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.01).em
-    ),
-    // 16sp / 22sp line height, FontWeight.SemiBold (-0.005em letter spacing)
-    titleMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = (-0.005).em
-    ),
-    // 15sp / 22sp line height, FontWeight.Normal
-    bodyLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp
-    ),
-    // 13sp / 18sp line height, FontWeight.Normal
-    bodyMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
-    ),
-    // 12sp / 16sp line height, FontWeight.Medium
-    labelMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    ),
-    // 11sp / 14sp line height, FontWeight.SemiBold (+0.01em letter spacing)
-    labelSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.01.em
-    ),
-    // 10sp / 12sp line height, FontWeight.SemiBold (+0.02em letter spacing)
-    labelExtraSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 10.sp,
-        lineHeight = 12.sp,
-        letterSpacing = 0.02.em
-    )
+    headTitle = Typography.titleLarge,
+    sectionTitle = Typography.titleMedium,
+    cardTitle = style(16, 22, FontWeight.Bold, 0f),
+    body = Typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+    description = Typography.bodySmall,
+    chip = style(11, 15, FontWeight.SemiBold, 0f),
+    eyebrow = style(11, 14, FontWeight.Bold, 0.08f),
+    dockLabel = Typography.labelSmall,
+    headlineLarge = Typography.headlineLarge,
+    headlineMedium = Typography.headlineMedium,
+    headlineSmall = Typography.headlineSmall,
+    titleMedium = Typography.titleMedium,
+    bodyLarge = Typography.bodyLarge,
+    bodyMedium = Typography.bodyMedium,
+    labelMedium = Typography.labelMedium,
+    labelSmall = Typography.labelSmall,
+    labelExtraSmall = Typography.labelSmall
 )
 
 val LocalAppTypography = staticCompositionLocalOf { AppTypographyTokens }
-
-val Typography = Typography(
-    headlineLarge = AppTypographyTokens.headlineLarge,
-    headlineMedium = AppTypographyTokens.headlineMedium,
-    headlineSmall = AppTypographyTokens.headlineSmall,
-    titleLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.01).em
-    ),
-    titleMedium = AppTypographyTokens.titleMedium,
-    titleSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    bodyLarge = AppTypographyTokens.bodyLarge,
-    bodyMedium = AppTypographyTokens.bodyMedium,
-    bodySmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
-    ),
-    labelMedium = AppTypographyTokens.labelMedium,
-    labelSmall = AppTypographyTokens.labelSmall
-)
 
 object AppThemeTypography {
     val typography: ExtendedTypography
@@ -152,3 +134,4 @@ object AppThemeTypography {
         @ReadOnlyComposable
         get() = LocalAppTypography.current
 }
+

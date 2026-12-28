@@ -4,14 +4,14 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -20,7 +20,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
 
@@ -38,11 +36,6 @@ data class SegmentedTabItem(
     val count: Int? = null
 )
 
-/**
- * SegmentedPillControl
- * - Container (SurfaceContainerLow, rounded 12.dp, 4.dp inner padding).
- * - Smooth animatable tab buttons (Primary background when selected, OnPrimary text, embedded numeric count badge).
- */
 @Composable
 fun SegmentedPillControl(
     tabs: List<SegmentedTabItem>,
@@ -50,19 +43,19 @@ fun SegmentedPillControl(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val containerShape = AppThemeTokens.Shape.Medium // 12.dp
-    val pillShape = AppThemeTokens.Shape.Small       // 8.dp
+    val containerShape = AppThemeTokens.Shape.Medium
+    val pillShape = AppThemeTokens.Shape.Small
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(containerShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(4.dp)
+            .padding(AppThemeTokens.Spacing.SpaceXS)
             .testTag("segmented_pill_control")
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -84,11 +77,12 @@ fun SegmentedPillControl(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .heightIn(min = AppThemeTokens.Control.TouchTarget)
                         .minimumInteractiveComponentSize()
                         .clip(pillShape)
                         .background(tabBgColor)
-                        .clickable(
+                        .selectable(
+                            selected = isSelected,
                             role = Role.Tab,
                             onClick = { onTabSelected(index) }
                         )
@@ -101,7 +95,7 @@ fun SegmentedPillControl(
                     ) {
                         Text(
                             text = tab.title,
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
                             color = tabTextColor
@@ -111,13 +105,13 @@ fun SegmentedPillControl(
                             Spacer(modifier = Modifier.width(6.dp))
 
                             val badgeBg = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+                                MaterialTheme.colorScheme.primaryContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             }
 
                             val badgeTextColor = if (isSelected) {
-                                MaterialTheme.colorScheme.onPrimary
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             }
@@ -131,8 +125,7 @@ fun SegmentedPillControl(
                             ) {
                                 Text(
                                     text = tab.count.toString(),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = badgeTextColor
                                 )
                             }

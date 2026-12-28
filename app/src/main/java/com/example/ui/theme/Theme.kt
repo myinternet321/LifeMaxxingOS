@@ -54,12 +54,18 @@ val LightColorScheme = lightColorScheme(
     onSecondaryContainer = LightOnSecondaryContainer,
     tertiary = LightTertiary,
     onTertiary = Color.White,
+    surfaceTint = LightPrimary,
+    surfaceDim = LightSurfaceContainerHighest,
+    surfaceBright = LightSurfaceContainerLowest,
+    inverseSurface = DarkSurfaceContainerHigh,
+    inverseOnSurface = DarkTextPrimary,
+    inversePrimary = DarkPrimary,
     tertiaryContainer = LightTertiaryContainer,
     onTertiaryContainer = LightOnTertiaryContainer,
-    background = LightSurface,
-    onBackground = LightTextPrimary,
+    background = LightBg,
+    onBackground = LightInk,
     surface = LightSurface,
-    onSurface = LightTextPrimary,
+    onSurface = LightInk,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightTextSecondary,
     surfaceContainerLowest = LightSurfaceContainerLowest,
@@ -85,13 +91,19 @@ val DarkColorScheme = darkColorScheme(
     secondaryContainer = DarkSecondaryContainer,
     onSecondaryContainer = DarkOnSecondaryContainer,
     tertiary = DarkTertiary,
-    onTertiary = Color.White,
+    onTertiary = DarkOnTertiary,
+    surfaceTint = DarkPrimary,
+    surfaceDim = DarkSurfaceContainerLowest,
+    surfaceBright = DarkSurfaceContainerHighest,
+    inverseSurface = LightSurfaceContainerHigh,
+    inverseOnSurface = LightTextPrimary,
+    inversePrimary = LightPrimary,
     tertiaryContainer = DarkTertiaryContainer,
     onTertiaryContainer = DarkOnTertiaryContainer,
-    background = DarkSurface,
-    onBackground = DarkTextPrimary,
+    background = DarkBg,
+    onBackground = DarkInk,
     surface = DarkSurface,
-    onSurface = DarkTextPrimary,
+    onSurface = DarkInk,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkTextSecondary,
     surfaceContainerLowest = DarkSurfaceContainerLowest,
@@ -102,7 +114,7 @@ val DarkColorScheme = darkColorScheme(
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
     error = DarkError,
-    onError = Color.White,
+    onError = DarkOnError,
     errorContainer = DarkErrorContainer,
     onErrorContainer = DarkOnErrorContainer
 )
@@ -114,6 +126,7 @@ fun LifeMaxxingTheme(
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
     val appColors = if (darkTheme) AppDarkColors else AppLightColors
+    val semanticColors = if (darkTheme) DarkSemanticColors else LightSemanticColors
     val extendedColors = if (darkTheme) {
         ExtendedColors(
             good = DarkGood,
@@ -149,11 +162,14 @@ fun LifeMaxxingTheme(
     CompositionLocalProvider(
         LocalExtendedColors provides extendedColors,
         LocalAppColors provides appColors,
+        LocalSemanticColors provides semanticColors,
+        LocalStatusColors provides if (darkTheme) darkStatusColors else lightStatusColors,
         LocalAppTypography provides AppTypographyTokens
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
+            shapes = AppMaterialShapes,
             content = content
         )
     }

@@ -18,6 +18,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -107,6 +115,7 @@ fun AppCardSelectionBadge(
     Box(
         modifier = modifier
             .size(24.dp)
+            .semantics { selected = isSelected }
             .clip(CircleShape)
             .background(
                 if (isSelected) MaterialTheme.colorScheme.primary
@@ -122,8 +131,8 @@ fun AppCardSelectionBadge(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Selected",
-                tint = Color.White,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -135,6 +144,7 @@ fun AppCardSelectionBadge(
  * Replaces the main app bottom navigation bar while multi-select mode is active.
  * Respects system navigation/gesture insets smoothly.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContextualMultiSelectActionBar(
     state: MultiSelectState,
@@ -177,7 +187,7 @@ fun ContextualMultiSelectActionBar(
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
     if (showDeleteConfirmDialog) {
-        val isHashtags = state.entityType == "hashtags"
+        val isHashtags = state.entityType in listOf("hashtags", "tags")
         val countText = if (isHashtags) {
             "${state.count} tag${if (state.count > 1) "s" else ""}"
         } else {
@@ -195,9 +205,9 @@ fun ContextualMultiSelectActionBar(
             text = {
                 Text(
                     text = if (isHashtags) {
-                        "Are you sure you want to delete $countText? Associated tasks, goals, habits, reminders, and notes will NOT be deleted."
+                        "Items with these tags will be kept."
                     } else {
-                        "Are you sure you want to delete $countText? This action cannot be undone."
+                        "This cannot be undone."
                     },
                     fontSize = 14.sp
                 )
@@ -214,7 +224,7 @@ fun ContextualMultiSelectActionBar(
                     ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Delete $countText", fontWeight = FontWeight.Bold)
+                    Text("Delete", style = MaterialTheme.typography.labelLarge)
                 }
             },
             dismissButton = {
@@ -229,9 +239,7 @@ fun ContextualMultiSelectActionBar(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth()
     ) {
         Box(
@@ -250,7 +258,7 @@ fun ContextualMultiSelectActionBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(64.dp)
+                        .heightIn(min = 64.dp)
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceAround,
                     verticalAlignment = Alignment.CenterVertically
@@ -558,15 +566,14 @@ fun ContextualMultiSelectActionBar(
                             }
                             AlertDialog(
                                 onDismissRequest = { showRenameDialog = false },
-                                title = { Text("Rename Tag", fontWeight = FontWeight.Bold) },
+                                title = { Text("Rename tag") },
                                 text = {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text("Enter a new name for #$selectedTagToRename across all items:")
+                                        Text("Changes #$selectedTagToRename on all items.")
                                         OutlinedTextField(
                                             value = renameInput,
                                             onValueChange = { renameInput = it },
-                                            label = { Text("Tag Name") },
-                                            placeholder = { Text("new-tag-name") },
+                                            label = { Text("Name") },
                                             singleLine = true,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -610,23 +617,22 @@ fun ContextualMultiSelectActionBar(
                             )
                             AlertDialog(
                                 onDismissRequest = { showTagColorDialog = false },
-                                title = { Text("Choose Tag Color", fontWeight = FontWeight.Bold) },
+                                title = { Text("Tag color") },
                                 text = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                        horizontalArrangement = Arrangement.SpaceEvenly
+                                    FlowRow(
+                                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        colorPalette.forEach { (colorVal, _) ->
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(36.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Color(colorVal))
-                                                    .clickable {
-                                                        onBulkChangeTagColor?.invoke(state.selectedIds, colorVal)
-                                                        showTagColorDialog = false
-                                                    }
-                                            )
+                                        colorPalette.forEach { (colorVal, name) ->
+                                            OutlinedButton(onClick = {
+                                                onBulkChangeTagColor?.invoke(state.selectedIds, colorVal)
+                                                showTagColorDialog = false
+                                            }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                                                Box(Modifier.size(16.dp).clip(CircleShape).background(Color(colorVal)))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(name)
+                                            }
                                         }
                                     }
                                 },
@@ -639,8 +645,8 @@ fun ContextualMultiSelectActionBar(
                             )
                         }
 
-                        ActionItem {
-                            if (state.selectedIds.size <= 1) {
+                        if (state.selectedIds.size <= 1) {
+                            ActionItem {
                                 BulkActionButton(
                                     text = "Rename",
                                     icon = Icons.Default.Edit,
@@ -712,26 +718,28 @@ fun BulkActionButton(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(enabled = enabled, onClick = onClick)
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = text,
+            contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = text,
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Medium,
             color = contentColor,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -758,7 +766,7 @@ fun BulkDeleteConfirmationDialog(
         },
         text = {
             Text(
-                text = "Are you sure you want to permanently delete $count $entityName? This action cannot be undone.",
+                text = "This cannot be undone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -773,7 +781,7 @@ fun BulkDeleteConfirmationDialog(
                 ),
                 modifier = Modifier.testTag("confirm_bulk_delete_button")
             ) {
-                Text("Delete $count", fontWeight = FontWeight.Bold)
+                Text("Delete", style = MaterialTheme.typography.labelLarge)
             }
         },
         dismissButton = {

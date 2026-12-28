@@ -4,7 +4,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import com.example.ui.designsystem.components.screenColumn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -34,10 +39,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +50,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.designsystem.components.AppTopBar
 import com.example.ui.designsystem.components.AppTopBarActionButton
 import com.example.ui.theme.AppThemeTokens
@@ -104,11 +106,12 @@ fun DesignSystemCalendarView(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .screenColumn()
                 .padding(top = innerPadding.calculateTopPadding())
                 .testTag("calendar_lazy_column"),
             contentPadding = PaddingValues(
                 top = AppThemeTokens.Spacing.SpaceMD,
-                bottom = 96.dp
+                bottom = AppThemeTokens.Grid.DockClearance + innerPadding.calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceLG)
         ) {
@@ -130,7 +133,7 @@ fun DesignSystemCalendarView(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(AppThemeTokens.Control.TouchTarget)
                                 .clip(CircleShape)
                                 .clickable(
                                     role = Role.Button,
@@ -149,7 +152,7 @@ fun DesignSystemCalendarView(
 
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(AppThemeTokens.Control.TouchTarget)
                                 .clip(CircleShape)
                                 .clickable(
                                     role = Role.Button,
@@ -170,7 +173,7 @@ fun DesignSystemCalendarView(
             // Horizontal Date Navigation Bar
             item {
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().selectableGroup(),
                     contentPadding = PaddingValues(horizontal = AppThemeTokens.Spacing.Gutter),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -189,19 +192,24 @@ fun DesignSystemCalendarView(
                         Box(
                             modifier = Modifier
                                 .width(56.dp)
-                                .height(74.dp)
+                                .heightIn(min = 74.dp)
                                 .clip(AppThemeTokens.Shape.Medium)
                                 .background(dayBg)
                                 .border(
-                                    width = 1.dp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                                    width = AppThemeTokens.Control.Stroke,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
                                     shape = AppThemeTokens.Shape.Medium
                                 )
-                                .clickable(
+                                .selectable(
+                                    selected = isSelected,
                                     role = Role.Tab,
                                     onClick = { onDateSelected(day.dateString) }
                                 )
-                                .padding(vertical = 8.dp),
+                                .semantics {
+                                    contentDescription = listOfNotNull(day.dateString, "Today".takeIf { day.isToday },
+                                        "Has events".takeIf { day.hasEvents }).joinToString(", ")
+                                }
+                                .padding(vertical = AppThemeTokens.Spacing.SpaceSM),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
@@ -210,13 +218,13 @@ fun DesignSystemCalendarView(
                             ) {
                                 Text(
                                     text = day.dayOfWeek,
-                                    fontSize = 11.sp,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = day.dayNumber,
-                                    fontSize = 16.sp,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = textColor
                                 )
@@ -256,7 +264,7 @@ fun DesignSystemCalendarView(
                         Text(
                             text = "No events scheduled",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
                     } else {
@@ -315,11 +323,12 @@ private fun TimelineCard(
         modifier = Modifier
             .fillMaxWidth()
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
-            .clickable(onClick = onToggleCompleted)
+            .clip(cardShape)
+            .toggleable(value = item.isCompleted, role = Role.Checkbox, onValueChange = { onToggleCompleted() })
     ) {
         Row(
             modifier = Modifier

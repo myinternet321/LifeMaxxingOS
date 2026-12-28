@@ -1,10 +1,8 @@
 package com.example.ui.designsystem.screens
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.example.ui.components.GlobalScreenTransitions
+import com.example.ui.theme.AppThemeTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.ui.designsystem.components.FloatingBottomNavigationBar
 import com.example.ui.designsystem.components.TaskCardItemState
@@ -35,6 +32,9 @@ sealed class DesignSystemScreen(val route: String) {
     object Calendar : DesignSystemScreen("calendar")
     object Settings : DesignSystemScreen("settings")
 }
+
+private val routeOrder = listOf(DesignSystemScreen.Dashboard, DesignSystemScreen.Tasks,
+    DesignSystemScreen.Calendar, DesignSystemScreen.Settings).map { it.route }
 
 /**
  * Root Architecture for Design System showcasing Tasks, Dashboard, Calendar, and Settings
@@ -92,11 +92,14 @@ fun DesignSystemAppScaffold(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Active Screen with smooth cross-fade animation
         AnimatedContent(
             targetState = currentRoute,
             transitionSpec = {
-                fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+                if (routeOrder.indexOf(targetState) >= routeOrder.indexOf(initialState)) {
+                    GlobalScreenTransitions.forwardSlideTransition()
+                } else {
+                    GlobalScreenTransitions.backwardSlideTransition()
+                }
             },
             label = "screen_content",
             modifier = Modifier.fillMaxSize()
@@ -136,10 +139,10 @@ fun DesignSystemAppScaffold(
                         completedTasksCount = completed,
                         totalTasksCount = total,
                         metrics = listOf(
-                            DashboardMetricData("Tasks Done", "$completed", Icons.Outlined.CheckCircle, Color(0xFF006C49)),
-                            DashboardMetricData("Active Streak", "14 days", Icons.Outlined.LocalFireDepartment, Color(0xFFD97706)),
-                            DashboardMetricData("Focus Time", "4.2h", Icons.Outlined.Schedule, Color(0xFF3525CD)),
-                            DashboardMetricData("Domains", "3", Icons.Outlined.Domain, Color(0xFF684000))
+                            DashboardMetricData("Tasks done", "$completed", Icons.Outlined.CheckCircle, AppThemeTokens.colors.good),
+                            DashboardMetricData("Streak", "14 days", Icons.Outlined.LocalFireDepartment, MaterialTheme.colorScheme.tertiary),
+                            DashboardMetricData("Focus time", "4.2h", Icons.Outlined.Schedule, MaterialTheme.colorScheme.primary),
+                            DashboardMetricData("Domains", "3", Icons.Outlined.Domain, MaterialTheme.colorScheme.secondary)
                         )
                     )
                 }

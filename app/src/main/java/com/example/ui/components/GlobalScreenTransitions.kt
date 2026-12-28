@@ -40,6 +40,8 @@ object GlobalScreenTransitions {
 
     // Centralized Easing Curves
     val StandardEasing = FastOutSlowInEasing
+    val HeaderEnter = fadeIn(tween(PAGE_FADE_IN_DURATION, easing = StandardEasing))
+    val HeaderExit = fadeOut(tween(PAGE_FADE_OUT_DURATION, easing = StandardEasing))
     val EmphasizedDecelerateEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
     val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
 
