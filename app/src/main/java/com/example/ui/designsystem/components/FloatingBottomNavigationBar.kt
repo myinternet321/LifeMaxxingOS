@@ -4,7 +4,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,22 +32,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
-import com.example.ui.theme.softAccentShadow
 
 data class FloatingNavItem(
     val route: String,
@@ -54,12 +55,6 @@ data class FloatingNavItem(
     val icon: ImageVector
 )
 
-/**
- * FloatingBottomNavigationBar
- * - Docked floating container (SurfaceContainerLowest/90, rounded Full pill shape, soft blur, 8.dp elevation).
- * - Center Elevated FAB (54.dp x 54.dp, gradient fill Primary to PrimaryContainer, + icon, shadow with colored glow).
- * - Dual-side nav tabs with label and active indicator states.
- */
 @Composable
 fun FloatingBottomNavigationBar(
     currentRoute: String,
@@ -80,22 +75,22 @@ fun FloatingBottomNavigationBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .screenColumn()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = AppThemeTokens.Spacing.Gutter, vertical = AppThemeTokens.Spacing.SpaceSM),
         contentAlignment = Alignment.BottomCenter
     ) {
         // Pill container (Docked floating bar)
         Surface(
             shape = pillShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.92f),
-            tonalElevation = 8.dp,
-            shadowElevation = 8.dp,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = if (AppThemeTokens.semantic.isDark) 0.dp else AppThemeTokens.Elevation.Level2,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .heightIn(min = AppThemeTokens.Control.AppBar)
                 .border(
                     width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                    color = MaterialTheme.colorScheme.outlineVariant,
                     shape = pillShape
                 )
                 .testTag("floating_bottom_bar")
@@ -103,6 +98,7 @@ fun FloatingBottomNavigationBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .selectableGroup()
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -114,6 +110,7 @@ fun FloatingBottomNavigationBar(
                 ) {
                     leftItems.forEach { item ->
                         FloatingNavTab(
+                            modifier = Modifier.weight(1f),
                             item = item,
                             isSelected = currentRoute == item.route,
                             onClick = { onItemSelected(item.route) }
@@ -132,6 +129,7 @@ fun FloatingBottomNavigationBar(
                 ) {
                     rightItems.forEach { item ->
                         FloatingNavTab(
+                            modifier = Modifier.weight(1f),
                             item = item,
                             isSelected = currentRoute == item.route,
                             onClick = { onItemSelected(item.route) }
@@ -141,27 +139,13 @@ fun FloatingBottomNavigationBar(
             }
         }
 
-        // Center Elevated FAB (54.dp x 54.dp, gradient fill Primary to PrimaryContainer, + icon, colored glow shadow)
         Box(
             modifier = Modifier
                 .offset(y = (-14).dp)
-                .size(54.dp)
-                .softAccentShadow(
-                    color = MaterialTheme.colorScheme.primary,
-                    alpha = 0.45f,
-                    offsetY = 8.dp,
-                    blurRadius = 20.dp,
-                    cornerRadius = 27.dp
-                )
+                .size(AppThemeTokens.Control.Fab)
+                .shadow(if (AppThemeTokens.semantic.isDark) 0.dp else AppThemeTokens.Elevation.Level2, CircleShape)
                 .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.primaryContainer
-                        )
-                    )
-                )
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(
                     role = Role.Button,
                     onClick = onFabClick
@@ -172,8 +156,8 @@ fun FloatingBottomNavigationBar(
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = "Create Item",
-                tint = Color.White,
-                modifier = Modifier.size(28.dp)
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -183,19 +167,23 @@ fun FloatingBottomNavigationBar(
 private fun FloatingNavTab(
     item: FloatingNavItem,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tabColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.70f),
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "nav_tab_color"
     )
 
     Box(
-        modifier = Modifier
-            .size(48.dp)
+        modifier = modifier
+            .widthIn(min = AppThemeTokens.Control.TouchTarget)
+            .heightIn(min = AppThemeTokens.Control.TouchTarget)
             .minimumInteractiveComponentSize()
-            .clip(CircleShape)
-            .clickable(
+            .clip(AppThemeTokens.Shape.Medium)
+            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .selectable(
+                selected = isSelected,
                 role = Role.Tab,
                 onClick = onClick
             )
@@ -208,14 +196,15 @@ private fun FloatingNavTab(
         ) {
             Icon(
                 imageVector = item.icon,
-                contentDescription = item.label,
+                contentDescription = null,
                 tint = tabColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = item.label,
-                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                style = com.example.ui.theme.AppThemeTypography.typography.dockLabel,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = tabColor
             )

@@ -9,7 +9,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -34,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +47,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
 
@@ -56,11 +58,6 @@ data class FilterSelectorRowData(
     val isExpanded: Boolean = false
 )
 
-/**
- * DetailedFilterPanelCard
- * - Card container (SurfaceContainerLowest, rounded 20.dp, subtle shadow).
- * - Expandable selector rows (SurfaceContainerLow, 12.dp corners, trailing dropdown chevron).
- */
 @Composable
 fun DetailedFilterPanelCard(
     filterRows: List<FilterSelectorRowData>,
@@ -69,22 +66,22 @@ fun DetailedFilterPanelCard(
     modifier: Modifier = Modifier,
     onResetFilters: () -> Unit = {}
 ) {
-    val cardShape = AppThemeTokens.Shape.ExtraLarge // 20.dp
-    val rowShape = AppThemeTokens.Shape.Medium       // 12.dp
+    val cardShape = AppThemeTokens.Shape.Large
+    val rowShape = AppThemeTokens.Shape.Medium
 
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = AppThemeTokens.Elevation.Level1
+            defaultElevation = if (AppThemeTokens.semantic.isDark) 0.dp else AppThemeTokens.Elevation.Level1
         ),
         modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
             .testTag("detailed_filter_panel_card")
@@ -101,26 +98,14 @@ fun DetailedFilterPanelCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Filter & Organize",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = "Filters",
+                    style = com.example.ui.theme.AppThemeTypography.typography.cardTitle,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Text(
-                    text = "Reset",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    modifier = Modifier
-                        .clip(AppThemeTokens.Shape.ExtraSmall)
-                        .clickable(
-                            role = Role.Button,
-                            onClick = onResetFilters
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                        .testTag("filter_reset_button")
-                )
+                TextButton(onClick = onResetFilters, modifier = Modifier.testTag("filter_reset_button")) {
+                    Text("Reset", style = com.example.ui.theme.AppThemeTypography.typography.description)
+                }
             }
 
             Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceMD))
@@ -141,8 +126,8 @@ fun DetailedFilterPanelCard(
                             .clip(rowShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             .border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
+                                width = AppThemeTokens.Control.Stroke,
+                                color = MaterialTheme.colorScheme.outlineVariant,
                                 shape = rowShape
                             )
                     ) {
@@ -150,13 +135,11 @@ fun DetailedFilterPanelCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = AppThemeTokens.Control.TouchTarget)
                                 .minimumInteractiveComponentSize()
-                            .clickable(
-                                role = Role.Button,
-                                onClick = { onToggleExpand(row.id) }
-                            )
-                            .padding(horizontal = AppThemeTokens.Spacing.SpaceMD),
+                                .clickable(role = Role.Button, onClick = { onToggleExpand(row.id) })
+                                .semantics { stateDescription = if (row.isExpanded) "Expanded" else "Collapsed" }
+                                .padding(horizontal = AppThemeTokens.Spacing.SpaceMD),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -181,7 +164,7 @@ fun DetailedFilterPanelCard(
 
                                 Icon(
                                     imageVector = Icons.Outlined.KeyboardArrowDown,
-                                    contentDescription = "Expand options",
+                                    contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier
                                         .size(20.dp)
@@ -200,6 +183,7 @@ fun DetailedFilterPanelCard(
                             FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .selectableGroup()
                                     .padding(
                                         start = AppThemeTokens.Spacing.SpaceMD,
                                         end = AppThemeTokens.Spacing.SpaceMD,
@@ -223,14 +207,16 @@ fun DetailedFilterPanelCard(
 
                                     Box(
                                         modifier = Modifier
+                                            .heightIn(min = AppThemeTokens.Control.TouchTarget)
                                             .clip(AppThemeTokens.Shape.Small)
                                             .background(chipBg)
                                             .border(
-                                                width = 1.dp,
-                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.50f),
+                                                width = AppThemeTokens.Control.Stroke,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                                                 shape = AppThemeTokens.Shape.Small
                                             )
-                                            .clickable(
+                                            .selectable(
+                                                selected = isSelected,
                                                 role = Role.RadioButton,
                                                 onClick = { onOptionSelected(row.id, option) }
                                             )
@@ -241,15 +227,15 @@ fun DetailedFilterPanelCard(
                                             if (isSelected) {
                                                 Icon(
                                                     imageVector = Icons.Outlined.Check,
-                                                    contentDescription = "Selected",
+                                                    contentDescription = null,
                                                     tint = chipTextColor,
-                                                    modifier = Modifier.size(14.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                             }
                                             Text(
                                                 text = option,
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = com.example.ui.theme.AppThemeTypography.typography.chip,
                                                 color = chipTextColor
                                             )
                                         }

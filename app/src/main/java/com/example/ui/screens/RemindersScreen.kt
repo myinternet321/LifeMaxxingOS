@@ -32,12 +32,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
@@ -49,12 +52,21 @@ import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Folder
 import com.example.ui.components.AppIcons
 import com.example.ui.components.AppCardEditButton
 import com.example.ui.components.AppCardDeleteButton
 import com.example.ui.components.AppCardContextButton
 import com.example.ui.components.AppCardSelectionBadge
+import com.example.ui.components.AppCircularIconButton
+import com.example.ui.components.AppPrimaryButton
+import com.example.ui.components.ChipStyle
+import com.example.ui.components.CircularButtonStyle
 import com.example.ui.components.MultiSelectState
+import com.example.ui.components.SemanticChip
+import com.example.ui.components.library.atomic.CompactOutlinedButton
+import com.example.ui.components.library.atomic.FilterChip as AppFilterChip
+import com.example.ui.components.statusStyleFor
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -73,14 +85,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -99,10 +106,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.AppThemeTokens
+import com.example.ui.theme.AppThemeTypography
 import com.example.data.local.DateUtils
 import com.example.data.model.Area
 import com.example.data.model.Goal
@@ -197,12 +209,13 @@ fun RemindersScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    AppCircularIconButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = "Add Reminder",
                         onClick = onNewReminder,
+                        style = CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("add_reminder_button")
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Reminder", tint = MaterialTheme.colorScheme.primary)
-                    }
+                    )
                 }
             }
         )
@@ -269,33 +282,52 @@ fun RemindersScreen(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active Filter Summary Banner (visible when filter drawer is hidden to save screen space)
-        val activeFiltersSummary = mutableListOf<String>()
-        if (statusFilter != "all") activeFiltersSummary.add(statusFilter.replaceFirstChar { it.uppercase() })
-        if (areaFilter != "all") activeFiltersSummary.add(areas.find { it.id == areaFilter }?.name ?: areaFilter)
-        if (priorityFilter != "all") activeFiltersSummary.add(priorityFilter)
-        if (dateFilter != "all") activeFiltersSummary.add(dateFilter.replace("_", " ").replaceFirstChar { it.uppercase() })
-        if (timeOfDayFilter != "all") activeFiltersSummary.add(timeOfDayFilter.replaceFirstChar { it.uppercase() })
-
-        // Active filters summary
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
+        // Removable applied-filter chips
+        val activeFilterChips = buildList {
+            if (statusFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(statusFilter.replaceFirstChar { it.uppercase() }) {
                     onStatusFilterChange("all")
+                })
+            }
+            if (areaFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == areaFilter }?.name ?: areaFilter) {
                     onAreaFilterChange("all")
+                })
+            }
+            if (priorityFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(priorityFilter) {
                     onPriorityFilterChange("all")
+                })
+            }
+            if (dateFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(dateFilter.replace("_", " ").replaceFirstChar { it.uppercase() }) {
                     onDateFilterChange("all")
+                })
+            }
+            if (timeOfDayFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(timeOfDayFilter.replaceFirstChar { it.uppercase() }) {
                     onTimeOfDayFilterChange("all")
-                    onSourceFilterChange("all")
-                }
-            )
+                })
+            }
         }
 
-        // Reusable Filter Drawer
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                onStatusFilterChange("all")
+                onAreaFilterChange("all")
+                onPriorityFilterChange("all")
+                onDateFilterChange("all")
+                onTimeOfDayFilterChange("all")
+                onSourceFilterChange("all")
+            }
+        )
+
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = activeFilterCount > 0,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 onStatusFilterChange("all")
                 onAreaFilterChange("all")
@@ -496,6 +528,16 @@ fun RemindersScreen(
     }
 }
 
+private fun resolveDisplayOccurrenceDate(reminder: Reminder, todayStr: String): String {
+    val isRecurring = !reminder.repeat.equals("once", ignoreCase = true)
+    return when {
+        !isRecurring -> reminder.date.ifBlank { todayStr }
+        ReminderLifecycleManager.isDateMatchingRecurrence(reminder, todayStr) -> todayStr
+        else -> ReminderLifecycleManager.getNextOccurrence(reminder, todayStr)?.date
+            ?: reminder.date.ifBlank { todayStr }
+    }
+}
+
 @Composable
 private fun ListRemindersView(
     reminders: List<Reminder>,
@@ -527,7 +569,7 @@ private fun ListRemindersView(
         modifier = Modifier
             .fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
 
@@ -546,16 +588,13 @@ private fun ListRemindersView(
                                 Text(text = "No reminders yet", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.onSurface)
                                 Text(text = "Create a reminder to stay notified on your schedule.", style = MaterialTheme.typography.bodySmall, color = extended.muted)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Button(
+                                AppPrimaryButton(
+                                    text = "Create Reminder",
                                     onClick = onNewReminder,
                                     shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.testTag("create_reminder_empty_state_button")
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Create Reminder", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                }
+                                    icon = Icons.Default.Add,
+                                    testTag = "create_reminder_empty_state_button"
+                                )
                             } else {
                                 Icon(Icons.Default.NotificationsOff, contentDescription = null, tint = extended.muted, modifier = Modifier.size(36.dp))
                                 Text(text = "No matching reminders found.", color = extended.muted, fontSize = 14.sp)
@@ -567,7 +606,7 @@ private fun ListRemindersView(
         } else {
             items(reminders, key = { it.id }) { reminder ->
                 val occDate = remember(reminder, todayStr) {
-                    ReminderLifecycleManager.getNextOccurrence(reminder, todayStr)?.date ?: reminder.date
+                    resolveDisplayOccurrenceDate(reminder, todayStr)
                 }
                 val isSelected = multiSelectState.selectedIds.contains(reminder.id)
                 ReminderItemCard(
@@ -683,7 +722,7 @@ private fun GroupedRemindersView(
                 ReminderSectionHeader(title = "Due Right Now (${dueNow.size})", color = extended.warn)
             }
             items(dueNow, key = { "dueNow_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -694,7 +733,7 @@ private fun GroupedRemindersView(
                 ReminderSectionHeader(title = "Overdue (${overdue.size})", color = extended.bad)
             }
             items(overdue, key = { "overdue_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -702,10 +741,10 @@ private fun GroupedRemindersView(
 
         if (snoozed.isNotEmpty()) {
             item {
-                ReminderSectionHeader(title = "Snoozed (${snoozed.size})", color = Color(0xFF9C27B0))
+                ReminderSectionHeader(title = "Snoozed (${snoozed.size})", color = com.example.ui.theme.AppThemeTokens.semantic.primaryInk)
             }
             items(snoozed, key = { "snoozed_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -716,7 +755,7 @@ private fun GroupedRemindersView(
                 ReminderSectionHeader(title = "Scheduled & Upcoming (${upcoming.size})", color = MaterialTheme.colorScheme.primary)
             }
             items(upcoming, key = { "upcoming_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -724,10 +763,10 @@ private fun GroupedRemindersView(
 
         if (missed.isNotEmpty()) {
             item {
-                ReminderSectionHeader(title = "Missed (${missed.size})", color = Color(0xFFE65100))
+                ReminderSectionHeader(title = "Missed (${missed.size})", color = com.example.ui.theme.AppThemeTokens.semantic.highInk)
             }
             items(missed, key = { "missed_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -738,7 +777,7 @@ private fun GroupedRemindersView(
                 ReminderSectionHeader(title = "Completed (${completed.size})", color = extended.good)
             }
             items(completed, key = { "completed_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -749,7 +788,7 @@ private fun GroupedRemindersView(
                 ReminderSectionHeader(title = "Paused (${paused.size})", color = extended.warn)
             }
             items(paused, key = { "paused_${it.id}" }) { r ->
-                val occDate = remember(r, todayStr) { ReminderLifecycleManager.getNextOccurrence(r, todayStr)?.date ?: r.date }
+                val occDate = remember(r, todayStr) { resolveDisplayOccurrenceDate(r, todayStr) }
                 val isSelected = multiSelectState.selectedIds.contains(r.id)
                 ReminderItemCard(reminder = r, targetDate = occDate, tasks = tasks, areas = areas, onOpen = { onOpenReminder(r, occDate) }, onEdit = { onEditReminder(r) }, onToggle = { onToggleReminder(r.id, occDate) }, onComplete = { onCompleteReminder(r.id, occDate, false) }, onSnooze = { onSnoozeReminder(r.id, occDate, 5) }, onDelete = { onDeleteReminder(r.id) }, isSelected = isSelected, inSelectionMode = inSelectionMode, onStartMultiSelect = onStartMultiSelect, onToggleSelection = onToggleSelection)
             }
@@ -801,28 +840,20 @@ private fun TimelineRemindersView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Button(
-                onClick = { selectedDate = DateUtils.offsetDate(-1, selectedDate) },
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                modifier = Modifier.height(30.dp)
-            ) {
-                Text("‹ Prev", fontSize = 11.sp)
-            }
+            CompactOutlinedButton(
+                text = "‹ Prev",
+                onClick = { selectedDate = DateUtils.offsetDate(-1, selectedDate) }
+            )
 
             Text(
                 text = "${DateUtils.formatDate(selectedDate)} (${DateUtils.getDayOfWeek(selectedDate)})",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
             )
 
-            Button(
-                onClick = { selectedDate = DateUtils.offsetDate(1, selectedDate) },
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                modifier = Modifier.height(30.dp)
-            ) {
-                Text("Next ›", fontSize = 11.sp)
-            }
+            CompactOutlinedButton(
+                text = "Next ›",
+                onClick = { selectedDate = DateUtils.offsetDate(1, selectedDate) }
+            )
         }
 
         val dayOccurrences = remember(reminders, selectedDate) {
@@ -883,7 +914,7 @@ private fun TimelineRemindersView(
                                     }
                                     val occStatusColor = when {
                                         occ.status.equals("completed", ignoreCase = true) -> extended.good
-                                        occ.status.equals("snoozed", ignoreCase = true) -> Color(0xFF9C27B0)
+                                        occ.status.equals("snoozed", ignoreCase = true) -> com.example.ui.theme.AppThemeTokens.semantic.primaryInk
                                         occ.status.equals("dismissed", ignoreCase = true) -> extended.muted
                                         occ.status.equals("overdue", ignoreCase = true) -> extended.bad
                                         occ.status.equals("due", ignoreCase = true) -> extended.bad
@@ -927,36 +958,22 @@ private fun TimelineRemindersView(
                                             }
                                         }
 
-                                        if (isDone) {
-                                            OutlinedButton(
-                                                onClick = { onCompleteReminder(r.id, occ.date, false) },
-                                                shape = RoundedCornerShape(8.dp),
-                                                border = BorderStroke(1.dp, extended.line),
-                                                colors = ButtonDefaults.outlinedButtonColors(
-                                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        Box(
+                                            modifier = Modifier
+                                                .size(AppThemeTokens.Control.TouchTarget)
+                                                .toggleable(
+                                                    value = isDone,
+                                                    role = Role.Checkbox,
+                                                    onValueChange = { onCompleteReminder(r.id, occ.date, false) }
                                                 ),
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                modifier = Modifier.height(28.dp)
-                                            ) {
-                                                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(12.dp))
-                                                Spacer(modifier = Modifier.width(3.dp))
-                                                Text("Undo", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                            }
-                                        } else {
-                                            Button(
-                                                onClick = { onCompleteReminder(r.id, occ.date, false) },
-                                                shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = extended.good,
-                                                    contentColor = Color.White
-                                                ),
-                                                modifier = Modifier.height(28.dp)
-                                            ) {
-                                                Icon(Icons.Default.CheckCircle, contentDescription = "Complete", modifier = Modifier.size(12.dp))
-                                                Spacer(modifier = Modifier.width(3.dp))
-                                                Text("Done", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                            }
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isDone) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                                                contentDescription = if (isDone) "Mark ${r.title} incomplete" else "Mark ${r.title} complete",
+                                                tint = if (isDone) AppThemeTokens.semantic.primary else AppThemeTokens.semantic.borderStrong,
+                                                modifier = Modifier.size(22.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -997,10 +1014,10 @@ private fun CalendarRemindersView(
         ) {
             listOf("Day", "14-Day", "All").forEach { mode ->
                 val isSelected = calendarViewMode == mode
-                FilterChip(
+                AppFilterChip(
+                    text = mode,
                     selected = isSelected,
-                    onClick = { calendarViewMode = mode },
-                    label = { Text(mode, fontSize = 12.sp) }
+                    onClick = { calendarViewMode = mode }
                 )
             }
         }
@@ -1093,7 +1110,7 @@ private fun CalendarRemindersView(
         LazyColumn(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (dayOccurrences.isEmpty()) {
                 item {
@@ -1169,9 +1186,16 @@ fun ReminderItemCard(
         (occ?.note?.contains("postpone", ignoreCase = true) == true)
 
     val is24Hour = com.example.ui.theme.LocalIs24HourFormat.current
-    val isDismissed = effectiveStatus.equals("dismissed", ignoreCase = true)
-    val isCompleted = effectiveStatus.equals("completed", ignoreCase = true)
-    val isCancelled = effectiveStatus.equals("cancelled", ignoreCase = true)
+    val occRecord = remember(reminder.occurrencesJson, effectiveDate) {
+        ReminderLifecycleManager.parseOccurrences(reminder.occurrencesJson)[effectiveDate]
+    }
+    val isDismissed = effectiveStatus.equals("dismissed", ignoreCase = true) ||
+        occRecord?.status.equals("dismissed", ignoreCase = true)
+    val isCompleted = effectiveStatus.equals("completed", ignoreCase = true) ||
+        occRecord?.status.equals("completed", ignoreCase = true) ||
+        (reminder.repeat.equals("once", ignoreCase = true) && reminder.status.equals("completed", ignoreCase = true))
+    val isCancelled = effectiveStatus.equals("cancelled", ignoreCase = true) ||
+        occRecord?.status.equals("cancelled", ignoreCase = true)
     val isSnoozed = !isDismissed && !isCompleted && !isCancelled && (effectiveStatus.equals("snoozed", ignoreCase = true) || reminder.snoozedUntil > now)
     val snoozedUntilText = if (isSnoozed && reminder.snoozedUntil > now) {
         val remainingMins = ((reminder.snoozedUntil - now) / 60000L).coerceAtLeast(1)
@@ -1188,36 +1212,73 @@ fun ReminderItemCard(
         isDismissed -> extended.muted
         isCancelled -> extended.muted
         effectiveStatus.equals("paused", ignoreCase = true) || !reminder.enabled -> extended.warn
-        isSnoozed -> Color(0xFFAB47BC)
+        isSnoozed -> com.example.ui.theme.AppThemeTokens.semantic.primaryInk
         isPostponed -> extended.warn
-        effectiveStatus.equals("missed", ignoreCase = true) -> Color(0xFFE65100)
+        effectiveStatus.equals("missed", ignoreCase = true) -> com.example.ui.theme.AppThemeTokens.semantic.highInk
         effectiveStatus.equals("overdue", ignoreCase = true) -> extended.bad
         effectiveStatus.equals("due", ignoreCase = true) -> extended.warn
         else -> MaterialTheme.colorScheme.primary
     }
 
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val cardShape = RoundedCornerShape(12.dp)
     val cardBorder = if (isSelected) {
-        BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(1.5.dp, s.primary)
     } else {
-        BorderStroke(
-            1.dp,
-            if (effectiveStatus in listOf("due", "overdue")) statusColor.copy(alpha = 0.5f) else extended.line
-        )
+        BorderStroke(1.dp, s.border)
     }
-
     val cardContainerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+        s.primarySoft.copy(alpha = 0.35f)
     } else {
-        MaterialTheme.colorScheme.surface
+        s.surface
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
+    val (scheduleStatusLabel, scheduleStatusStyle, scheduleStatusIcon) = when {
+        isDismissed -> Triple("Dismissed", ChipStyle.Neutral, Icons.Default.Close)
+        isCancelled -> Triple("Cancelled", ChipStyle.Neutral, Icons.Default.Close)
+        isPostponed -> Triple("Postponed", ChipStyle.High, Icons.Default.Schedule)
+        effectiveStatus.equals("overdue", ignoreCase = true) -> Triple("Overdue", ChipStyle.Late, Icons.Default.Error)
+        effectiveStatus.equals("due", ignoreCase = true) -> Triple("Due now", ChipStyle.High, Icons.Default.Alarm)
+        effectiveStatus.equals("missed", ignoreCase = true) -> Triple("Missed", ChipStyle.Late, Icons.Default.NotificationsOff)
+        effectiveStatus.equals("upcoming", ignoreCase = true) -> Triple("Upcoming", ChipStyle.Accent, Icons.Default.Schedule)
+        effectiveStatus.equals("pending", ignoreCase = true) -> Triple("Upcoming", ChipStyle.Accent, Icons.Default.Schedule)
+        else -> Triple("Scheduled", ChipStyle.Accent, Icons.Default.Schedule)
+    }
+
+    val snoozeShortText = if (isSnoozed && reminder.snoozedUntil > now) {
+        "${((reminder.snoozedUntil - now) / 60000L).coerceAtLeast(1)}m"
+    } else {
+        "Snoozed"
+    }
+
+    val timeString = com.example.ui.theme.formatTime(effectiveTime)
+    val datePart = if (effectiveDate.isNotBlank()) DateUtils.formatDate(effectiveDate) else ""
+    val repeatPart = if (reminder.repeat.lowercase() == "custom") {
+        val selectedDays = reminder.customDaysOfWeek.split(",")
+        val days = listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
+        days.filter { selectedDays.contains(it.first.toString()) }.joinToString("") { it.second }.ifBlank { "Custom" }
+    } else {
+        when (reminder.repeat.lowercase()) {
+            "daily" -> "Daily"
+            "weekdays" -> "Weekdays"
+            "weekends" -> "Weekends"
+            "weekly" -> "Weekly"
+            "monthly" -> "Monthly"
+            "yearly" -> "Yearly"
+            else -> "Once"
+        }
+    }
+    val dateRecurrenceText = listOf(datePart, repeatPart).filter { it.isNotBlank() }.joinToString(" · ")
+
+    Surface(
+        shape = cardShape,
+        color = cardContainerColor,
         border = cardBorder,
+        shadowElevation = if (s.isDark) 0.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(cardShape)
             .minimumInteractiveComponentSize()
             .combinedClickable(
                 onClick = {
@@ -1241,336 +1302,201 @@ fun ReminderItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp)
+                .padding(top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Top Pill Badges Row
+            // Top row: independent completion chip + schedule status chip + subtle alarm-paused indicator
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (isCompleted) {
+                    SemanticChip(
+                        text = "Completed",
+                        style = ChipStyle.Good,
+                        icon = Icons.Default.CheckCircle
+                    )
+                }
+
+                if (!isCompleted || scheduleStatusLabel != "Scheduled") {
+                    SemanticChip(
+                        text = scheduleStatusLabel,
+                        style = scheduleStatusStyle,
+                        icon = scheduleStatusIcon
+                    )
+                }
+
+                if (!reminder.enabled) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsOff,
+                            contentDescription = "Alarm paused",
+                            tint = s.muted,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "Paused",
+                            style = typo.chip.copy(fontWeight = FontWeight.Medium),
+                            color = s.muted,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Main aligned row: 48dp checkbox (icon flush with 14dp left edge) + Title/Area + Prominent Time/Date
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 1.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (inSelectionMode) {
+                if (inSelectionMode) {
+                    Box(
+                        modifier = Modifier.size(AppThemeTokens.Control.TouchTarget),
+                        contentAlignment = Alignment.Center
+                    ) {
                         AppCardSelectionBadge(
                             isSelected = isSelected,
                             inSelectionMode = true
                         )
                     }
-
-                    val (itemStatusLabel, itemStatusIcon) = when {
-                        effectiveStatus.equals("completed", ignoreCase = true) -> "Completed" to Icons.Default.CheckCircle
-                        effectiveStatus.equals("dismissed", ignoreCase = true) -> "Dismissed" to Icons.Default.Close
-                        effectiveStatus.equals("cancelled", ignoreCase = true) -> "Cancelled" to Icons.Default.Close
-                        effectiveStatus.equals("paused", ignoreCase = true) || !reminder.enabled -> "Paused" to Icons.Default.Pause
-                        isSnoozed -> (if (reminder.snoozedUntil > now) "Snoozed · ${((reminder.snoozedUntil - now) / 60000L).coerceAtLeast(1)}m" else "Snoozed") to Icons.Default.Snooze
-                        isPostponed -> "Postponed" to Icons.Default.Schedule
-                        effectiveStatus.equals("missed", ignoreCase = true) -> "Missed" to Icons.Default.NotificationsOff
-                        effectiveStatus.equals("overdue", ignoreCase = true) -> "Overdue" to Icons.Default.Error
-                        effectiveStatus.equals("due", ignoreCase = true) -> "Due Now" to Icons.Default.Alarm
-                        effectiveStatus.equals("pending", ignoreCase = true) -> "Pending" to Icons.Default.Schedule
-                        effectiveStatus.equals("upcoming", ignoreCase = true) -> "Upcoming" to Icons.Default.Schedule
-                        effectiveStatus.equals("rescheduled", ignoreCase = true) -> "Postponed" to Icons.Default.Schedule
-                        effectiveStatus.equals("scheduled", ignoreCase = true) -> "Scheduled" to Icons.Default.Schedule
-                        else -> "Scheduled" to Icons.Default.Schedule
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(99.dp),
-                        color = statusColor.copy(alpha = 0.16f)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(AppThemeTokens.Control.TouchTarget)
+                            .toggleable(
+                                value = isCompleted,
+                                role = Role.Checkbox,
+                                onValueChange = { onComplete() }
+                            )
+                            .testTag("reminder_complete_checkbox_${reminder.id}"),
+                        contentAlignment = Alignment.Center
                     ) {
+                        Icon(
+                            imageVector = if (isCompleted) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
+                            contentDescription = if (isCompleted) "Mark ${reminder.title} incomplete" else "Mark ${reminder.title} complete",
+                            tint = if (isCompleted) s.primary else s.borderStrong,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
+                // Left: Title (16sp SemiBold) + Area with subtle folder icon (no "Area:" label, no notes)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = reminder.title,
+                        style = typo.cardTitle.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        color = if (isCompleted) s.muted else s.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (area != null) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(itemStatusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(11.dp))
-                            Text(
-                                text = itemStatusLabel,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = statusColor
+                            Icon(
+                                imageVector = Icons.Outlined.Folder,
+                                contentDescription = null,
+                                tint = s.muted,
+                                modifier = Modifier.size(14.dp)
                             )
-                        }
-                    }
-
-                    if (area != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
                             Text(
                                 text = area.name,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = typo.description,
+                                color = s.muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    if (linkedTask != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.TaskAlt,
+                                contentDescription = null,
+                                tint = s.primaryInk,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = linkedTask.title,
+                                style = typo.chip.copy(fontWeight = FontWeight.Medium),
+                                color = s.primaryInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
 
-                // Interactive State Toggle Button (FAANG Standard)
-                val isActive = reminder.enabled
-                val stateBg = if (isActive) extended.good.copy(alpha = 0.2f) else extended.warn.copy(alpha = 0.2f)
-                val stateBorder = if (isActive) extended.good.copy(alpha = 0.4f) else extended.warn.copy(alpha = 0.4f)
-                val stateText = if (isActive) extended.good else extended.warn
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = stateBg,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .clickable { onToggle() }
-                        .testTag("reminder_state_toggle_${reminder.id}")
+                // Right: Prominent 18sp SemiBold blue time + Date/Recurrence + subtle Snooze indicator
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(stateText)
-                        )
-                        Text(
-                            text = if (isActive) "Active" else "Paused",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = stateText
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Reminder Title & Time
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = reminder.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = if (effectiveStatus == "completed") extended.muted else MaterialTheme.colorScheme.onSurface,
-                            textDecoration = if (effectiveStatus == "completed") androidx.compose.ui.text.style.TextDecoration.LineThrough else null
+                        text = timeString,
+                        style = typo.sectionTitle.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.SemiBold
                         ),
-                        maxLines = 2
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    val dateLabel = if (effectiveDate.isNotBlank()) " · ${DateUtils.formatDate(effectiveDate)}" else ""
-                    val timeString = com.example.ui.theme.formatTime(effectiveTime)
-                    val baseStyle = MaterialTheme.typography.bodySmall.copy(color = extended.muted).toSpanStyle()
-                    val selectedDayStyle = androidx.compose.ui.text.SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    
-                    Text(
-                        text = androidx.compose.ui.text.buildAnnotatedString {
-                            withStyle(baseStyle) { append("$timeString · ") }
-                            if (reminder.repeat.lowercase() == "custom") {
-                                val selectedDays = reminder.customDaysOfWeek.split(",")
-                                val days = listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
-                                days.forEach { (num, label) ->
-                                    if (selectedDays.contains(num.toString())) {
-                                        withStyle(selectedDayStyle) { append(label) }
-                                    } else {
-                                        withStyle(baseStyle) { append(label) }
-                                    }
-                                }
-                            } else {
-                                val repeatLabel = when (reminder.repeat.lowercase()) {
-                                    "daily" -> "Daily"
-                                    "weekdays" -> "Weekdays"
-                                    "weekends" -> "Weekends"
-                                    "weekly" -> "Weekly"
-                                    "monthly" -> "Monthly"
-                                    "yearly" -> "Yearly"
-                                    else -> "Once"
-                                }
-                                withStyle(baseStyle) { append(repeatLabel) }
-                            }
-                            withStyle(baseStyle) { append(dateLabel) }
-                        },
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
-            // Linked Task Pill
-            if (linkedTask != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.TaskAlt,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "Task: ${linkedTask.title}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
+                        color = if (isCompleted) s.muted else s.primaryInk,
                         maxLines = 1
                     )
-                }
-            }
 
-            // Notes Preview (Sensible Max Height with Expand/Collapse)
-            if (reminder.notes.isNotBlank()) {
-                var notesExpanded by remember { mutableStateOf(false) }
-                val isLong = reminder.notes.length > 70
-                Spacer(modifier = Modifier.height(4.dp))
-                Column {
-                    Text(
-                        text = reminder.notes,
-                        style = MaterialTheme.typography.bodySmall.copy(color = extended.muted),
-                        maxLines = if (notesExpanded) 8 else 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                    if (isLong) {
-                        Text(
-                            text = if (notesExpanded) "Show less" else "Show more",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            ),
-                            modifier = Modifier
-                                .clickable { notesExpanded = !notesExpanded }
-                                .padding(vertical = 2.dp)
-                        )
-                    }
-                }
-            }
-
-            // Sound Name
-            if (reminder.soundName.isNotBlank() && reminder.soundName != "Default Sound") {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp))
-                    Text(
-                        text = reminder.soundName,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // Active Snooze Banner
-            if (isSnoozed) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFFAB47BC).copy(alpha = 0.12f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFAB47BC).copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Icon(Icons.Default.Snooze, contentDescription = null, tint = Color(0xFFAB47BC), modifier = Modifier.size(14.dp))
-                        Text(
-                            text = snoozedUntilText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFAB47BC)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = extended.line)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Quick Actions Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val isPaused = !reminder.enabled || effectiveStatus.equals("paused", ignoreCase = true)
-                    val isActionable = effectiveStatus in listOf("due", "overdue", "snoozed") || isSnoozed
-
-                    if (isPaused) {
-                        Button(
-                            onClick = onToggle,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier.height(30.dp).testTag("reminder_resume_button_${reminder.id}")
-                        ) {
-                            Icon(Icons.Default.Pause, contentDescription = "Resume", modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Resume", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (dateRecurrenceText.isNotBlank()) {
+                            Text(
+                                text = dateRecurrenceText,
+                                style = typo.description,
+                                color = s.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    } else if (effectiveStatus == "completed") {
-                        OutlinedButton(
-                            onClick = onComplete,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                            modifier = Modifier.height(30.dp).testTag("reminder_undo_button_${reminder.id}")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Undo", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    } else {
-                        Button(
-                            onClick = onComplete,
-                            shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = extended.good,
-                                contentColor = Color.White
-                            ),
-                            modifier = Modifier.height(30.dp)
-                        ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(12.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Done", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        if (isActionable) {
-                            OutlinedButton(
-                                onClick = onSnooze,
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, extended.line),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                modifier = Modifier.height(30.dp)
+                        if (isSnoozed) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
-                                Icon(Icons.Default.Snooze, contentDescription = null, modifier = Modifier.size(12.dp))
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text("+5m", fontSize = 11.sp)
+                                Icon(
+                                    imageVector = Icons.Default.Snooze,
+                                    contentDescription = snoozedUntilText,
+                                    tint = s.primaryInk,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = snoozeShortText,
+                                    style = typo.chip.copy(fontWeight = FontWeight.Medium),
+                                    color = s.primaryInk,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }

@@ -1,154 +1,43 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings
-import com.example.ui.components.AppIcons
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.data.local.DateUtils
-import com.example.ui.theme.LocalExtendedColors
+import com.example.ui.theme.AppThemeTokens
+import com.example.ui.theme.AppThemeTypography
+import java.util.Calendar
 
-
-
-@Composable
-fun SamsungMultiSelectHeader(
-    count: Int,
-    isAllSelected: Boolean,
-    onSelectAllToggle: () -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val extended = LocalExtendedColors.current
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(width = 0.5.dp, color = extended.line)
-                .statusBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // Small circular Select All / Deselect All control with "All" label directly below
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .padding(top = 2.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(onClick = onSelectAllToggle)
-                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(CircleShape)
-                                .background(if (isAllSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .border(
-                                    width = 1.5.dp,
-                                    color = if (isAllSelected) MaterialTheme.colorScheme.primary else extended.muted,
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isAllSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(1.dp))
-                        Text(
-                            text = "All",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    // Clearly bold selection count text
-                    Text(
-                        text = "$count selected",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                }
-
-                IconButton(
-                    onClick = onClear,
-                    modifier = Modifier.size(36.dp).testTag("multi_select_cancel_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close selection mode",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
+/**
+ * Original AppTopBar behavior preserved (title, optional subtitle, optional back button,
+ * multi-select bar, and screen-provided actions) with unified visual styling.
+ * Utility icons in [actions] inherit rounded-square surfaces. Pass
+ * `shape = IconButtonShape.Circle` to retain an explicitly circular action.
+ */
 @Composable
 fun AppTopBar(
     title: String,
@@ -161,178 +50,148 @@ fun AppTopBar(
     onClearMultiSelect: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val extended = LocalExtendedColors.current
-    val inSelectionMode = multiSelectState?.isActive == true
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val selecting = multiSelectState?.isActive == true && onSelectAllToggle != null && onClearMultiSelect != null
 
-    AnimatedContent(
-        targetState = inSelectionMode,
-        transitionSpec = {
-            fadeIn(animationSpec = androidx.compose.animation.core.tween(GlobalScreenTransitions.PAGE_FADE_OUT_DURATION, easing = GlobalScreenTransitions.StandardEasing)) togetherWith
-            fadeOut(animationSpec = androidx.compose.animation.core.tween(GlobalScreenTransitions.PAGE_FADE_OUT_DURATION, easing = GlobalScreenTransitions.StandardEasing))
-        },
-        label = "TopBarTransition",
-        modifier = modifier.fillMaxWidth()
-    ) { selectionActive ->
-        if (selectionActive && multiSelectState != null && onSelectAllToggle != null && onClearMultiSelect != null) {
-            val isAllSelected = allDisplayedIds.isNotEmpty() && multiSelectState.selectedIds.containsAll(allDisplayedIds)
-            SamsungMultiSelectHeader(
-                count = multiSelectState.count,
-                isAllSelected = isAllSelected,
-                onSelectAllToggle = onSelectAllToggle,
-                onClear = onClearMultiSelect
-            )
-        } else {
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
+    Surface(color = s.surface, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.statusBarsPadding()) {
+            AnimatedContent(
+                targetState = selecting,
+                transitionSpec = { GlobalScreenTransitions.HeaderEnter togetherWith GlobalScreenTransitions.HeaderExit },
+                label = "App bar"
+            ) { selection ->
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .border(width = 0.5.dp, color = extended.line)
-                        .statusBarsPadding()
+                        .heightIn(min = AppThemeTokens.Control.AppBar)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (onBack != null) {
-                            IconButton(
-                                onClick = onBack,
-                                modifier = Modifier
-                                    .testTag("top_bar_back_button")
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            ) {
-                                Icon(
-                                    imageVector = AppIcons.Back,
-                                    contentDescription = "Back",
-                                    tint = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                        } else {
-                            Spacer(modifier = Modifier.width(8.dp))
+                    if (selection && multiSelectState != null && onSelectAllToggle != null && onClearMultiSelect != null) {
+                        val checked = when {
+                            allDisplayedIds.isNotEmpty() && multiSelectState.selectedIds.containsAll(allDisplayedIds) -> ToggleableState.On
+                            allDisplayedIds.any { it in multiSelectState.selectedIds } -> ToggleableState.Indeterminate
+                            else -> ToggleableState.Off
                         }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.Center
+                        Row(
+                            Modifier
+                                .triStateToggleable(checked, role = Role.Checkbox, onClick = onSelectAllToggle)
+                                .heightIn(min = 48.dp)
+                                .padding(end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
+                            TriStateCheckbox(state = checked, onClick = null)
+                            Text("All", style = typo.body, color = s.ink)
+                        }
+                        Text(
+                            text = "${multiSelectState.count} selected",
+                            modifier = Modifier.weight(1f),
+                            style = typo.headTitle,
+                            color = s.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        AppCircularIconButton(
+                            icon = Icons.Default.Close,
+                            contentDescription = "Close selection",
+                            onClick = onClearMultiSelect,
+                            style = CircularButtonStyle.Neutral,
+                            shape = IconButtonShape.RoundedSquare,
+                            modifier = Modifier.testTag("multi_select_cancel_button")
+                        )
+                    } else {
+                        if (onBack != null) {
+                            AppCircularIconButton(
+                                icon = AppIcons.Back,
+                                contentDescription = "Back",
+                                onClick = onBack,
+                                style = CircularButtonStyle.Neutral,
+                                shape = IconButtonShape.RoundedSquare,
+                                modifier = Modifier.testTag("top_bar_back_button")
+                            )
+                        }
+                        Column(Modifier.weight(1f)) {
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                maxLines = 1,
+                                modifier = Modifier.semantics { heading() },
+                                style = typo.headTitle,
+                                color = s.ink,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (!subtitle.isNullOrBlank()) {
                                 Text(
                                     text = subtitle,
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontSize = 12.sp,
-                                        color = extended.muted
-                                    ),
-                                    maxLines = 1,
+                                    style = typo.description.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                                    color = s.ink2,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            content = actions
-                        )
+                        CompositionLocalProvider(LocalAppIconButtonShape provides IconButtonShape.RoundedSquare) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                content = actions
+                            )
+                        }
                     }
                 }
             }
+            HorizontalDivider(thickness = 1.dp, color = s.border)
         }
     }
 }
 
+/**
+ * Original Home-only header preserved: time-of-day greeting + Reminders button (no extra search icon).
+ */
 @Composable
 fun LifeMaxxingHeader(
     onOpenReminders: () -> Unit,
+    onOpenMore: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalExtendedColors.current
-    val today = remember { DateUtils.today() }
-    val formattedDate = remember(today) { DateUtils.formatDate(today) }
-    
-    // Greeting based on current hour
-    val greeting = remember {
-        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        when (hour) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            in 17..21 -> "Good evening"
-            else -> "Good night"
-        }
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val greeting = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..21 -> "Good evening"
+        else -> "Good night"
     }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(width = 0.5.dp, color = extended.line)
-                .statusBarsPadding()
-        ) {
+    Surface(color = s.surface, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.statusBarsPadding()) {
             Row(
-                modifier = Modifier
+                Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Large Date Header & Greeting
-                Column(modifier = Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = greeting,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = formattedDate,
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 20.sp,
-                            letterSpacing = (-0.3).sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        modifier = Modifier.semantics { heading() },
+                        style = typo.headlineLarge,
+                        color = s.ink
                     )
                 }
-
-                // Reminders Button
-                IconButton(
+                AppCircularIconButton(
+                    icon = AppIcons.Notification,
+                    contentDescription = "Reminders",
                     onClick = onOpenReminders,
-                    modifier = Modifier
-                        .testTag("reminders_button")
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .border(0.5.dp, extended.line, RoundedCornerShape(12.dp))
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Notification,
-                        contentDescription = "Reminders",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    style = CircularButtonStyle.Tinted,
+                    modifier = Modifier.testTag("reminders_button")
+                )
             }
+            HorizontalDivider(thickness = 1.dp, color = s.border)
         }
     }
 }
+
+

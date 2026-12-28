@@ -1,15 +1,15 @@
 package com.example.ui.designsystem.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Check
@@ -37,10 +36,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,7 +48,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LifeMaxxingTheme
 
@@ -69,15 +65,8 @@ data class TaskCardItemState(
     val tagText: String? = null
 )
 
-/**
- * TaskCardItem
- * - High-performance card (SurfaceContainerLowest, 20.dp shape).
- * - Custom Checkbox (24.dp, 7.dp corner radius, smooth animation to Primary state with white check mark).
- * - Priority Tag Pill (TertiaryFixed for Medium, ErrorContainer for High with animated pulsing dot).
- * - Metadata chips (SurfaceContainerLow, rounded 8.dp).
- * - Quick action buttons (Reminder, Edit, Delete) placed in an integrated bottom row with ≥44.dp - 48.dp minimum touch height.
- */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun TaskCardItem(
     task: TaskCardItemState,
     onCheckedChange: (Boolean) -> Unit,
@@ -87,22 +76,22 @@ fun TaskCardItem(
     onDeleteClick: () -> Unit = {},
     onClick: () -> Unit = {}
 ) {
-    val cardShape = AppThemeTokens.Shape.ExtraLarge // 20.dp
-    val checkboxShape = RoundedCornerShape(7.dp)
+    val cardShape = AppThemeTokens.Shape.Large
+    val checkboxShape = AppThemeTokens.Shape.ExtraSmall
 
     Card(
         shape = cardShape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            containerColor = AppThemeTokens.semantic.surface
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = AppThemeTokens.Elevation.Level1
+            defaultElevation = if (AppThemeTokens.semantic.isDark) 0.dp else AppThemeTokens.Elevation.Level1
         ),
         modifier = modifier
             .fillMaxWidth()
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = cardShape
             )
             .clickable(onClick = onClick)
@@ -115,7 +104,7 @@ fun TaskCardItem(
                     start = AppThemeTokens.Spacing.Gutter,
                     end = AppThemeTokens.Spacing.Gutter,
                     top = AppThemeTokens.Spacing.Gutter,
-                    bottom = AppThemeTokens.Spacing.SpaceSM
+                    bottom = AppThemeTokens.Spacing.Gutter
                 )
         ) {
             // Top Row: Checkbox, Title, and Priority Pill
@@ -123,7 +112,6 @@ fun TaskCardItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                // Custom Checkbox (24.dp, 7.dp corner radius)
                 val checkboxBg by animateColorAsState(
                     targetValue = if (task.isCompleted) MaterialTheme.colorScheme.primary else Color.Transparent,
                     animationSpec = tween(durationMillis = 200),
@@ -137,18 +125,20 @@ fun TaskCardItem(
 
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(AppThemeTokens.Control.TouchTarget)
                         .minimumInteractiveComponentSize()
-                        .clickable(
+                        .toggleable(
+                            value = task.isCompleted,
                             role = Role.Checkbox,
-                            onClick = { onCheckedChange(!task.isCompleted) }
+                            onValueChange = onCheckedChange
                         )
+                        .semantics { contentDescription = task.title }
                         .testTag("task_checkbox_${task.id}"),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(24.dp)
+                            .size(AppThemeTokens.Control.Checkbox)
                             .clip(checkboxShape)
                             .background(checkboxBg)
                             .border(
@@ -161,7 +151,7 @@ fun TaskCardItem(
                         if (task.isCompleted) {
                             Icon(
                                 imageVector = Icons.Outlined.Check,
-                                contentDescription = "Completed",
+                                contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -184,10 +174,10 @@ fun TaskCardItem(
                     ) {
                         Text(
                             text = task.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
+                            style = com.example.ui.theme.AppThemeTypography.typography.cardTitle.copy(
                                 textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                             ),
-                            color = if (task.isCompleted) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                            color = if (task.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -201,15 +191,14 @@ fun TaskCardItem(
                 }
             }
 
-            // Metadata Chips Row (SurfaceContainerLow, rounded 8.dp)
             if (task.dateText != null || task.timeText != null || task.tagText != null) {
                 Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 44.dp), // align with title text
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(start = AppThemeTokens.Control.TouchTarget + AppThemeTokens.Spacing.SpaceSM),
+                    horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceXS),
+                    verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceXS)
                 ) {
                     if (task.dateText != null) {
                         MetadataChip(
@@ -234,7 +223,6 @@ fun TaskCardItem(
 
             Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
 
-            // Integrated Bottom Row: Quick action buttons (Reminder, Edit, Delete) with ≥44.dp minimum touch height
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -258,7 +246,7 @@ fun TaskCardItem(
                     icon = Icons.Outlined.Delete,
                     contentDescription = "Delete Task",
                     onClick = onDeleteClick,
-                    tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -267,78 +255,14 @@ fun TaskCardItem(
 
 @Composable
 private fun PriorityPill(priority: TaskPriority) {
-    val pillShape = AppThemeTokens.Shape.Full
-
-    when (priority) {
-        TaskPriority.HIGH -> {
-            val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-            val pulseAlpha by infiniteTransition.animateFloat(
-                initialValue = 0.4f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 800),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "pulse_alpha"
-            )
-
-            Box(
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.errorContainer)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Pulsing Dot
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .alpha(pulseAlpha)
-                            .background(MaterialTheme.colorScheme.onErrorContainer)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "High",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
+    // Reuse the same semantic priority treatment as production item cards.
+    com.example.ui.components.PriorityBadge(
+        when (priority) {
+            TaskPriority.HIGH -> com.example.ui.components.PriorityKind.High
+            TaskPriority.MEDIUM -> com.example.ui.components.PriorityKind.Medium
+            TaskPriority.LOW -> com.example.ui.components.PriorityKind.Low
         }
-        TaskPriority.MEDIUM -> {
-            // TertiaryFixed for Medium
-            Box(
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(Color(0xFFFFDDB8)) // TertiaryFixed
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Medium",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = Color(0xFF684000)
-                )
-            }
-        }
-        TaskPriority.LOW -> {
-            Box(
-                modifier = Modifier
-                    .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Low",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -346,15 +270,15 @@ private fun MetadataChip(
     icon: ImageVector,
     text: String
 ) {
-    val chipShape = AppThemeTokens.Shape.Small // 8.dp
+    val chipShape = AppThemeTokens.Shape.Small
 
     Box(
         modifier = Modifier
             .clip(chipShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
+                width = AppThemeTokens.Control.Stroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
                 shape = chipShape
             )
             .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -365,12 +289,12 @@ private fun MetadataChip(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelSmall,
+                style = com.example.ui.theme.AppThemeTypography.typography.description,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -386,7 +310,7 @@ private fun TaskActionButton(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(AppThemeTokens.Control.TouchTarget)
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .clickable(
@@ -399,7 +323,7 @@ private fun TaskActionButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(20.dp)
         )
     }
 }

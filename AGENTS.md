@@ -1,5 +1,145 @@
 # Project Guidelines & Persistent Rules
 
+This is the canonical shared instruction document for all project agents. Read it
+before planning, editing, testing, or reviewing. Agent roles and workflow entry
+points are documented in [the agent guide](docs/agents/README.md); those files
+define responsibilities, not alternative project standards.
+
+## Architecture & Development Boundaries
+
+- This is a single-module Android application (`:app`), not a web application or
+  a multi-module architecture. Dependencies and plugins use
+  `gradle/libs.versions.toml`; use the checked-in Gradle wrapper.
+- Production Kotlin is under `app/src/main/java/com/example/`.
+  `MainActivity.kt` wires application state, screens, callbacks, and navigation.
+  `ui/viewmodel/LifeMaxxingViewModel.kt` owns application state and operations;
+  `data/repository/LifeMaxxingRepository.kt` connects domain models and Room.
+  `data/local/` contains entities, DAO, database, migrations, and date utilities.
+  `data/model/`, `data/preferences/`, and `data/io/` own domain data, settings,
+  and import/export respectively.
+- `ui/screens/` contains production screens, with calendar, analytics, and guide
+  subdirectories. `ui/designsystem/screens/` also exists: do not assume these
+  alternate views are production replacements. Trace the actual call site first.
+- Shared UI exists in `ui/components/`, `ui/components/library/` (atomic,
+  composite, layout, specialized), and `ui/designsystem/components/`. Search all
+  three before adding a component. Similar names do not prove identical behavior.
+  Do not reorganize or merge these layers as part of unrelated work.
+- **Protected behavior requires explicit user approval before modification:**
+  ViewModels, repositories, domain models, Room/DAO/schema/migrations, preferences,
+  data import/export, scheduling, receivers/services, reminder lifecycle/audio,
+  analytics/calculation/date/filter/sort logic, and state-changing callbacks.
+  Protection follows behavior even when the code is inside a screen or component.
+  Reading and testing are allowed; an architecture recommendation is not approval.
+  Report the exact files, reason, risk, and tests when requesting approval.
+- Inspect the dirty worktree before starting. Preserve pre-existing tracked and
+  untracked work. Do not reset, overwrite, commit, install, or publish unrelated
+  changes. Setup/validation of agents alone must not modify app code, dependencies,
+  screenshots, versions, or APKs.
+
+## Kotlin, Compose & Reusable Components
+
+- Match the surrounding Kotlin style. Use PascalCase for types and composable UI
+  functions, camelCase for properties/functions, descriptive names, named
+  arguments for complex calls, immutable values where practical, and explicit
+  nullability. Do not add dependencies or abstractions without a demonstrated need.
+- Keep screen inputs and callbacks compatible. Hoist business state; composables
+  must not directly access Room, schedule alarms, or create repositories.
+  Preserve existing Flow/lifecycle collection and state-restoration behavior.
+- Reuse existing components first. Prefer small typed APIs with a caller-supplied
+  `Modifier`, explicit state and callbacks, and composable slots where variation
+  is real. Do not hide unsupported actions behind silent no-op callbacks.
+- Use `LifeMaxxingTheme`, `AppThemeTokens.semantic`, existing color/status tokens,
+  `AppThemeTypography`, and `AppShapes`/existing shape aliases. Reuse the existing
+  spacing, grid, control, and elevation tokens rather than parallel token objects.
+  Avoid new screen-local colors, typography scales, shapes, or standard controls.
+- The visual references are `design-preview/index.html`, `design-preview/ui.css`,
+  and `design-preview/app.js`. Read them together for structure, styling, and
+  interactions. The browser preview is not proof of Android runtime behavior.
+  CSS pixels and browser motion must not override Android touch targets or the
+  navigation rules below. Resolve reference/production conflicts before editing.
+- Theme definitions live in `ui/theme/Color.kt`, `DesignTokens.kt`, `Type.kt`,
+  `Shape.kt`, and `Theme.kt`. Validate both Light and Dark: semantic contrast,
+  Plus Jakarta Sans typography, soft Light surfaces and flat Dark surfaces.
+  Keep existing runtime behavior when no visual change was requested.
+- Material primitives are legitimate inside shared component implementations.
+  New direct Material controls in screens require an explicit design-system
+  exception or a shared component request. Review changed call sites, not imports
+  alone; report legacy usage without launching an unrequested global migration.
+- Include Light/Dark previews with deterministic sample data for new components,
+  plus concise API/usage documentation where contributors will find the component.
+  Cover long text, empty/disabled/error/selected states as applicable. Preserve
+  accessibility semantics, descriptive icon actions, focus order, font scaling,
+  and at least the existing 48dp interactive target token.
+- Preserve screen structure, action order, search/filter/sort behavior, selection,
+  scroll state, back handling, forms, edge-to-edge insets, and callback arguments.
+  Never move business calculations during a visual refactor.
+
+## Agent Coordination & Completion
+
+- `lifemaxxing-orchestrator` is the normal entry point. Specialists may be invoked
+  independently for bounded work; they return results to the coordinator rather
+  than starting competing implementations.
+- The orchestrator chooses a workflow, records acceptance criteria and actual
+  dependencies, and assigns one writer to each exact file at a time. Shared token,
+  component, guide, and test files need explicit ownership too. Parallelize only
+  disjoint writes or read-only tasks; release ownership in each handoff.
+- Each assignment and response includes: task ID; role; objective; allowed files;
+  protected/excluded files; dependencies; assumptions; approval status; changes
+  and evidence; validation commands/results; blockers; next owner.
+  Use `planned`, `in-progress`, `blocked`, `ready-for-qa`, `ready-for-review`, or
+  `complete`. These are a communication convention, not a runtime state machine.
+- Use the host's native delegation tools only for agents it actually exposes.
+  Do not invent tool names, automation triggers, background daemons, or an
+  `agents` allowlist unsupported by the Copilot harness. If a role cannot be
+  invoked, report blocked native delegation; explicitly label any manual
+  instruction-based rehearsal and do not count it as native invocation.
+- Shared UI changes require a consumer inventory and application-wide impact
+  review. Design System approves visual standards; Architecture reviews coupling;
+  QA validates behavior; Code Review independently reviews the resulting diff.
+  Run review in a separate context from implementation. Reviewers must not approve
+  their own implementation or repair it during the review.
+- Critical test failures and unresolved high-impact review findings block
+  completion. A missing device/tool, skipped test, dry run, cached report, or
+  plausible plan is not a passing run. Record limitations and evidence honestly.
+
+## Testing & Build Procedures
+
+- Local tests: `app/src/test/java/com/example/` uses JUnit, Robolectric, Compose
+  UI tests, and Roborazzi. Device tests live in `app/src/androidTest/`.
+  Screenshot baselines are in `app/src/test/screenshots/`.
+- Run the smallest relevant selectors together, then expand when shared impact
+  warrants it. Examples from the repository root in PowerShell:
+  ```powershell
+  .\gradlew.bat --no-configuration-cache :app:testDebugUnitTest --tests "com.example.ComponentLibraryTests"
+  .\gradlew.bat --no-configuration-cache :app:testDebugUnitTest --tests "com.example.FunctionalRegressionTests" --tests "com.example.NavigationAndHeaderTests"
+  .\gradlew.bat --no-configuration-cache :app:verifyRoborazziDebug --tests "com.example.VisualRegressionTests"
+  .\gradlew.bat --no-configuration-cache :app:lintDebug
+  ```
+- Verify Roborazzi task availability with `:app:tasks --all` if the plugin changes.
+  Use verification, not recording, for regression gates. Never regenerate or
+  approve baselines merely to make a failing test pass. Baseline updates require
+  an approved visual change, reviewed comparisons, and a separate record step.
+- Device validation requires an explicitly identified available emulator/device:
+  `.\gradlew.bat --no-configuration-cache :app:connectedDebugAndroidTest`.
+  Do not reset a shared ADB server, wipe data, or start/stop another user's device.
+  Screenshots do not replace callback, persistence, navigation, or alarm tests.
+- For shared UI, cover affected Calendar, Tasks, Reminders, Habits, Goals, and
+  other consumers. Distinguish component harness tests from real app integration.
+  Report missing coverage (including hardware/locked-screen alarm checks) rather
+  than claiming all workflows are covered by the existing suite.
+- Gradle daemon toolchain selection is in `gradle/gradle-daemon-jvm.properties`
+  (currently Java 21); Java source compatibility in the app is a separate setting.
+  Respect local Android SDK configuration; never commit machine paths or secrets.
+- For APK delivery use the existing `Android: Build debug APK` VS Code task when
+  available, or `.\gradlew.bat --no-configuration-cache :app:assembleDebug` followed
+  by the output synchronization rules below. Check exit status and compare SHA256
+  hashes of the source APK and all three deliverables. Inspect and remove only
+  identified stale APKs; never broadly clean a shared workspace.
+- Release builds use `:app:assembleRelease` only when requested and with signing
+  credentials supplied securely through the existing environment configuration.
+  Do not print credentials, alter signing, publish, or install on a device without
+  approval. Agent/docs-only changes do not require APK delivery or version bumps.
+
 ## APK Build & Output Management
 - **Always Clean & Update Outputs**: On builds and updates, clean up stale APK artifacts in root and `dist/` directories.
 - **Synchronized APK Artifacts**: Ensure the latest compiled debug APK from Gradle (`app/build/outputs/apk/debug/app-debug.apk` or `.build-outputs/app-debug.apk`) is placed in:

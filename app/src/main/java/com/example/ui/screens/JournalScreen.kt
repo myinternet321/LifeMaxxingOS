@@ -709,20 +709,30 @@ private fun JournalListingView(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active filters summary
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
-                    dateFilter = "all"
+        // Removable applied-filter chips
+        val activeFilterChips = buildList {
+            if (dateFilter != "all") {
+                val label = when (dateFilter) {
+                    "today" -> "Today"
+                    "week" -> "This Week"
+                    "month" -> "This Month"
+                    else -> dateFilter.replaceFirstChar { it.uppercase() }
                 }
-            )
+                add(com.example.ui.components.ActiveFilterChip(label) { dateFilter = "all" })
+            }
         }
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                dateFilter = "all"
+            }
+        )
 
-        // Reusable Filter Drawer
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = isFilterActive,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 dateFilter = "all"
             },

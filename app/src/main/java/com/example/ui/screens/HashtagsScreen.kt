@@ -404,9 +404,7 @@ fun HashtagsScreen(
     val isAllSelected = displayedTagIds.isNotEmpty() && multiSelectState.selectedIds.containsAll(displayedTagIds)
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.screenCanvas()
     ) {
         // Sticky Header pinned at the very top of the screen
         AppTopBar(
@@ -470,21 +468,36 @@ fun HashtagsScreen(
                 isSortActive = !sortState.isDefault()
             )
 
-            if (!showFilterDrawer) {
-                AppActiveFiltersSummary(
-                    activeFilters = activeFiltersSummary,
-                    onClearAll = {
-                        entityTypeFilter = "all"
+            val activeFilterChips = buildList {
+                if (entityTypeFilter != "all") {
+                    val label = entityTypeOptions.find { it.first == entityTypeFilter }?.second ?: entityTypeFilter
+                    add(com.example.ui.components.ActiveFilterChip(label) { entityTypeFilter = "all" })
+                }
+                if (areaFilter != "all") {
+                    add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == areaFilter }?.name ?: areaFilter) {
                         areaFilter = "all"
+                    })
+                }
+                if (usageFilter != "all") {
+                    add(com.example.ui.components.ActiveFilterChip("Usage: ${usageFilter.replaceFirstChar { it.uppercase() }}") {
                         usageFilter = "all"
-                        searchQuery = ""
-                    }
-                )
+                    })
+                }
             }
+            AppActiveFiltersSummary(
+                chips = activeFilterChips,
+                onClearAll = {
+                    entityTypeFilter = "all"
+                    areaFilter = "all"
+                    usageFilter = "all"
+                    searchQuery = ""
+                }
+            )
 
             AppFilterDrawer(
                 visible = showFilterDrawer,
                 hasActiveFilters = isFilterActive,
+                onDismiss = { showFilterDrawer = false },
                 onResetAll = {
                     entityTypeFilter = "all"
                     areaFilter = "all"
@@ -500,7 +513,7 @@ fun HashtagsScreen(
                 },
                 detailedFiltersContent = {
                     Text(
-                        text = "Detailed Filters",
+                        text = "Filters",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -575,7 +588,7 @@ fun HashtagsScreen(
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = if (isFilterActive) "No tags match your filters" else "No Tags Yet",
+                                text = if (isFilterActive) "No tags match your filters" else "No tags yet",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -834,21 +847,36 @@ fun HashtagsScreen(
                 isSortActive = !detailSortState.isDefault()
             )
 
-            if (!showDetailFilterDrawer) {
-                AppActiveFiltersSummary(
-                    activeFilters = detailFiltersSummary,
-                    onClearAll = {
-                        detailTypeFilter = "all"
+            val detailFilterChips = buildList {
+                if (detailTypeFilter != "all") {
+                    val label = entityTypeOptions.find { it.first == detailTypeFilter }?.second ?: detailTypeFilter
+                    add(com.example.ui.components.ActiveFilterChip(label) { detailTypeFilter = "all" })
+                }
+                if (detailAreaFilter != "all") {
+                    add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == detailAreaFilter }?.name ?: detailAreaFilter) {
                         detailAreaFilter = "all"
+                    })
+                }
+                if (detailStatusFilter != "all") {
+                    add(com.example.ui.components.ActiveFilterChip(detailStatusFilter.replaceFirstChar { it.uppercase() }) {
                         detailStatusFilter = "all"
-                        detailSearchQuery = ""
-                    }
-                )
+                    })
+                }
             }
+            AppActiveFiltersSummary(
+                chips = detailFilterChips,
+                onClearAll = {
+                    detailTypeFilter = "all"
+                    detailAreaFilter = "all"
+                    detailStatusFilter = "all"
+                    detailSearchQuery = ""
+                }
+            )
 
             AppFilterDrawer(
                 visible = showDetailFilterDrawer,
                 hasActiveFilters = isDetailFilterActive,
+                onDismiss = { showDetailFilterDrawer = false },
                 onResetAll = {
                     detailTypeFilter = "all"
                     detailAreaFilter = "all"
@@ -864,7 +892,7 @@ fun HashtagsScreen(
                 },
                 detailedFiltersContent = {
                     Text(
-                        text = "Detailed Filters",
+                        text = "Filters",
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1030,13 +1058,7 @@ private fun SectionHeader(title: String, icon: ImageVector) {
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp)
         )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        )
+        ScreenSectionTitle(title)
     }
 }
 
@@ -1057,7 +1079,7 @@ private fun HashtagUsageCard(
         BorderStroke(1.dp, extended.line)
     }
     val cardContainerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+        MaterialTheme.colorScheme.secondaryContainer
     } else {
         MaterialTheme.colorScheme.surface
     }
@@ -1067,7 +1089,9 @@ private fun HashtagUsageCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .border(cardBorder, RoundedCornerShape(14.dp))
+            .selectionState(inSelectionMode, isSelected)
             .combinedClickable(
+                onLongClickLabel = "Select item",
                 onClick = onClick,
                 onLongClick = onLongClick
             )
@@ -1136,10 +1160,7 @@ private fun HashtagUsageCard(
 
                     Text(
                         text = if (breakdownParts.isEmpty()) "No linked items" else breakdownParts.joinToString(" • "),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = extended.muted,
-                            fontSize = 11.sp
-                        ),
+                        style = MaterialTheme.typography.bodySmall.copy(color = extended.muted),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1156,11 +1177,8 @@ private fun HashtagUsageCard(
             ) {
                 Text(
                     text = "${usage.totalCount} items",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
-                    )
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
         }
@@ -1217,7 +1235,7 @@ private fun LinkedTaskCard(
                     if (task.date.isNotBlank()) {
                         Text(
                             text = "${task.date}${if (task.time.isNotBlank()) " · ${task.time}" else ""}",
-                            style = MaterialTheme.typography.labelSmall.copy(color = extended.muted, fontSize = 11.sp)
+                            style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                         )
                     }
                 }
@@ -1259,7 +1277,7 @@ private fun LinkedGoalCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Progress: ${goal.progress}% · Target: ${goal.weeklyHours} hrs/wk",
-                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted, fontSize = 11.sp)
+                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                 )
             }
         }
@@ -1300,7 +1318,7 @@ private fun LinkedHabitCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Target: ${habit.target} ${habit.unit}",
-                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted, fontSize = 11.sp)
+                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                 )
             }
         }
@@ -1340,7 +1358,7 @@ private fun LinkedEventCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${event.date} · ${event.start} – ${event.end}",
-                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted, fontSize = 11.sp)
+                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                 )
             }
         }
@@ -1380,7 +1398,7 @@ private fun LinkedReminderCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "Time: ${reminder.time} (${reminder.repeat}) · Priority: ${reminder.priority}",
-                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted, fontSize = 11.sp)
+                    style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                 )
             }
         }

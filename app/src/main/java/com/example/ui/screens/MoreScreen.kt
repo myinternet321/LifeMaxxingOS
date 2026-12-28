@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -49,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.Area
 import com.example.ui.components.AppTopBar
 import com.example.ui.components.AreaIcon
+import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.LocalExtendedColors
 
 @Composable
@@ -76,7 +75,12 @@ fun MoreScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(
+                start = AppThemeTokens.Spacing.Gutter,
+                top = AppThemeTokens.Spacing.SpaceSM,
+                end = AppThemeTokens.Spacing.Gutter,
+                bottom = AppThemeTokens.Spacing.Gutter
+            ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -88,7 +92,7 @@ fun MoreScreen(
                         letterSpacing = 1.sp
                     )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -183,7 +187,7 @@ fun MoreScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                 Text(
                     text = "LIFE AREAS",
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -192,30 +196,33 @@ fun MoreScreen(
                         letterSpacing = 1.sp
                     )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
 
                 val activeAreas = areas.filter { it.active }
                 val areaChunks = activeAreas.chunked(2)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceSM)) {
                     areaChunks.forEach { pair ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceSM)
                         ) {
                             pair.forEach { area ->
                                 Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(AppThemeTokens.Shape.Control)
                                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .border(0.5.dp, extended.line, RoundedCornerShape(12.dp))
+                                        .border(0.5.dp, extended.line, AppThemeTokens.Shape.Control)
                                         .minimumInteractiveComponentSize().clickable { onOpenArea(area.id) }
-                                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                                        .padding(
+                                            horizontal = AppThemeTokens.Spacing.SpaceMD,
+                                            vertical = AppThemeTokens.Spacing.SpaceMD
+                                        ),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     AreaIcon(
                                         iconName = area.icon,
-                                        modifier = Modifier.size(20.dp),
+                                        modifier = Modifier.size(AppThemeTokens.Control.Icon),
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
@@ -238,7 +245,7 @@ fun MoreScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                 Text(
                     text = "CONFIGURATIONS & SETTINGS",
                     style = MaterialTheme.typography.labelSmall.copy(
@@ -247,8 +254,8 @@ fun MoreScreen(
                         letterSpacing = 1.sp
                     )
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
+                Column(verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceSM)) {
                     ConfigRow(
                         title = "Settings",
                         desc = "Theme, volume, vibration",
@@ -286,42 +293,13 @@ private fun MoreFeatureCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
-
-    Row(
+    com.example.ui.components.ToolTile(
+        icon = icon,
+        title = title,
+        subtitle = desc,
+        onClick = onClick,
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(0.5.dp, extended.line, RoundedCornerShape(14.dp))
-            .minimumInteractiveComponentSize().clickable { onClick() }
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-            Text(
-                text = desc,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 11.sp,
-                    color = extended.muted
-                ),
-                maxLines = 1
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -331,40 +309,10 @@ private fun ConfigRow(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(0.5.dp, extended.line, RoundedCornerShape(14.dp))
-            .minimumInteractiveComponentSize().clickable { onClick() }
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-            Text(
-                text = desc,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 11.sp,
-                    color = extended.muted
-                )
-            )
-        }
-    }
+    com.example.ui.components.ToolTile(
+        icon = icon,
+        title = title,
+        subtitle = desc,
+        onClick = onClick
+    )
 }

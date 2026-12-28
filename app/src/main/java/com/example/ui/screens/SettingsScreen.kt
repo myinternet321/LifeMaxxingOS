@@ -442,7 +442,7 @@ fun SettingsScreen(
                                     Icon(
                                         imageVector = if (isThisSoundPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
                                         contentDescription = "Preview $title",
-                                        tint = if (isThisSoundPlaying) Color(0xFFEF4444) else MaterialTheme.colorScheme.primary,
+                                        tint = if (isThisSoundPlaying) com.example.ui.theme.AppThemeTokens.semantic.danger else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }

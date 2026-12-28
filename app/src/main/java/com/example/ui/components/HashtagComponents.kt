@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +37,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -77,7 +83,7 @@ fun HashtagChip(
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = if (isSelected) {
         MaterialTheme.colorScheme.onPrimaryContainer
@@ -92,12 +98,13 @@ fun HashtagChip(
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(containerColor)
-            .border(BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
+            .border(BorderStroke(1.dp, borderColor), MaterialTheme.shapes.small)
             .then(
                 if (onClick != null) {
-                    Modifier.minimumInteractiveComponentSize().clickable { onClick() }
+                    Modifier.semantics { selected = isSelected }
+                        .clickable(role = Role.Button, onClick = onClick).minimumInteractiveComponentSize()
                 } else Modifier
             )
             .padding(horizontal = 10.dp, vertical = 6.dp)
@@ -107,6 +114,7 @@ fun HashtagChip(
     ) {
         Text(
             text = display,
+            modifier = if (onRemove != null) Modifier.weight(1f, fill = false) else Modifier,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                 color = contentColor,
@@ -137,19 +145,12 @@ fun HashtagChip(
 
         if (onRemove != null) {
             Spacer(modifier = Modifier.width(6.dp))
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(contentColor.copy(alpha = 0.15f))
-                    .clickable { onRemove() },
-                contentAlignment = Alignment.Center
-            ) {
+            IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Remove $display",
                     tint = contentColor,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
@@ -267,13 +268,13 @@ fun HashtagPickerField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .heightIn(min = 52.dp)
+                    .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(
                         width = 1.dp,
                         color = if (isFocused) MaterialTheme.colorScheme.primary else extended.line,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = MaterialTheme.shapes.medium
                     )
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -311,6 +312,7 @@ fun HashtagPickerField(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .semantics { contentDescription = placeholder }
                             .focusRequester(focusRequester)
                             .onFocusChanged {
                                 isFocused = it.isFocused
@@ -342,7 +344,7 @@ fun HashtagPickerField(
                         }
                     },
                     enabled = isAddEnabled,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -416,10 +418,9 @@ fun HashtagFilterStrip(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // "All Tags" Pill
-        HashtagChip(
-            tag = "All Tags",
-            isSelected = selectedTag == null,
+        FilterChip(
+            selected = selectedTag == null,
+            label = { Text("All tags") },
             onClick = { onSelectTag(null) }
         )
 

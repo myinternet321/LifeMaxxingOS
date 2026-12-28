@@ -204,21 +204,32 @@ fun ScheduleScreen(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active filters summary
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
+        // Removable applied-filter chips
+        val activeFilterChips = buildList {
+            if (selectedDateFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(selectedDateFilter.replaceFirstChar { it.uppercase() }) {
                     selectedDateFilter = "all"
+                })
+            }
+            if (selectedArea != "all") {
+                add(com.example.ui.components.ActiveFilterChip(areas.find { it.id == selectedArea }?.name ?: selectedArea) {
                     selectedArea = "all"
-                }
-            )
+                })
+            }
         }
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                selectedDateFilter = "all"
+                selectedArea = "all"
+            }
+        )
 
-        // Reusable Filter Drawer
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = isFilterActive,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 selectedDateFilter = "all"
                 selectedArea = "all"

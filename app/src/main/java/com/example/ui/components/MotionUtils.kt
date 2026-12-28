@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -116,36 +119,23 @@ fun GlassmorphicCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     content: @Composable () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = MaterialTheme.shapes.large
 
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .border(width = 1.dp, color = borderColor, shape = shape)
             .then(
                 if (onClick != null) {
                     Modifier.tactileBounce(onClick = onClick)
                 } else Modifier
             )
     ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            backgroundColor,
-                            backgroundColor.copy(alpha = 0.92f)
-                        )
-                    )
-                )
-                .padding(16.dp)
-        ) {
+        Box(Modifier.padding(16.dp)) {
             content()
         }
     }
@@ -164,13 +154,11 @@ fun SlidingPillTabControl(
     activeColor: Color = MaterialTheme.colorScheme.primary,
     inactiveColor: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
-    val extended = LocalExtendedColors.current
-
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(56.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+            .clip(MaterialTheme.shapes.medium)
             .background(inactiveColor)
             .padding(4.dp)
     ) {
@@ -199,7 +187,7 @@ fun SlidingPillTabControl(
 
         // Tab Text Options
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().selectableGroup(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEachIndexed { index, title ->
@@ -208,12 +196,13 @@ fun SlidingPillTabControl(
                     modifier = Modifier
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .tactileBounce { onOptionSelected(index) },
+                        .selectable(selected = isSelected, role = Role.Tab) { onOptionSelected(index) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = title,
-                        fontSize = 13.sp,
+                        style = com.example.ui.theme.AppThemeTypography.typography.chip,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                         color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                     )

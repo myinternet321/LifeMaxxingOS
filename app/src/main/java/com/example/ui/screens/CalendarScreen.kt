@@ -327,111 +327,99 @@ fun CalendarScreen(
             }
         }
 
-        // 4. Independent Multi-Dimensional Filter Bar (Closing Filters preserves Search)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isFilterBarOpen,
-            enter = androidx.compose.animation.expandVertically(
-                animationSpec = androidx.compose.animation.core.spring(
-                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                    stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+        // 4. Removable applied-filter chips (shown only when Calendar filters are active)
+        val hasCalendarFilters = filterState.timeRange != TimeRangePreset.THIS_MONTH ||
+            filterState.typeFilter != ActivityTypeFilter.ALL ||
+            filterState.statusFilter != StatusFilter.ALL
+        val calendarFilterChips = buildList {
+            if (filterState.timeRange != TimeRangePreset.THIS_MONTH) {
+                add(com.example.ui.components.ActiveFilterChip(filterState.timeRange.label) {
+                    filterState = filterState.copy(timeRange = TimeRangePreset.THIS_MONTH)
+                })
+            }
+            if (filterState.typeFilter != ActivityTypeFilter.ALL) {
+                add(com.example.ui.components.ActiveFilterChip(filterState.typeFilter.label) {
+                    filterState = filterState.copy(typeFilter = ActivityTypeFilter.ALL)
+                })
+            }
+            if (filterState.statusFilter != StatusFilter.ALL) {
+                add(com.example.ui.components.ActiveFilterChip(filterState.statusFilter.label) {
+                    filterState = filterState.copy(statusFilter = StatusFilter.ALL)
+                })
+            }
+        }
+        com.example.ui.components.AppActiveFiltersSummary(
+            chips = calendarFilterChips,
+            onClearAll = {
+                filterState = filterState.copy(
+                    timeRange = TimeRangePreset.THIS_MONTH,
+                    typeFilter = ActivityTypeFilter.ALL,
+                    statusFilter = StatusFilter.ALL
                 )
-            ) + fadeIn(),
-            exit = androidx.compose.animation.shrinkVertically() + fadeOut()
-        ) {
-            Card(
-                shape = RoundedCornerShape(0.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // Time Range Presets
+            }
+        )
+
+        // Filter Bottom Sheet (Closing Filters preserves Search)
+        com.example.ui.components.AppFilterBottomSheet(
+            visible = isFilterBarOpen,
+            onDismiss = { isFilterBarOpen = false },
+            hasActiveFilters = hasCalendarFilters,
+            onResetAll = {
+                filterState = filterState.copy(
+                    timeRange = TimeRangePreset.THIS_MONTH,
+                    typeFilter = ActivityTypeFilter.ALL,
+                    statusFilter = StatusFilter.ALL
+                )
+            },
+            primaryFilterContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Time Range",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
+                        color = com.example.ui.theme.AppThemeTokens.semantic.muted
                     )
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(TimeRangePreset.values()) { preset ->
-                            val isSel = filterState.timeRange == preset
-                            FilterChip(
-                                selected = isSel,
-                                onClick = { filterState = filterState.copy(timeRange = preset) },
-                                label = { Text(preset.label, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal) },
-                                shape = RoundedCornerShape(10.dp),
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                    labelColor = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
+                    com.example.ui.components.AppFilterChipRow(
+                        options = TimeRangePreset.values().map { it.name to it.label },
+                        selectedKey = filterState.timeRange.name,
+                        onKeySelected = { key ->
+                            filterState = filterState.copy(timeRange = TimeRangePreset.valueOf(key))
                         }
-                    }
-
-                    // Activity Type & Status row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                            items(ActivityTypeFilter.values()) { type ->
-                                val isSel = filterState.typeFilter == type
-                                FilterChip(
-                                    selected = isSel,
-                                    onClick = { filterState = filterState.copy(typeFilter = type) },
-                                    label = { Text(type.label, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        labelColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
+                    )
+                }
+            },
+            detailedFiltersContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Activity Type",
+                            style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
+                            color = com.example.ui.theme.AppThemeTokens.semantic.muted
+                        )
+                        com.example.ui.components.AppFilterChipRow(
+                            options = ActivityTypeFilter.values().map { it.name to it.label },
+                            selectedKey = filterState.typeFilter.name,
+                            onKeySelected = { key ->
+                                filterState = filterState.copy(typeFilter = ActivityTypeFilter.valueOf(key))
                             }
-                        }
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        // Status filter
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(StatusFilter.values()) { status ->
-                                val isSel = filterState.statusFilter == status
-                                FilterChip(
-                                    selected = isSel,
-                                    onClick = { filterState = filterState.copy(statusFilter = status) },
-                                    label = { Text(status.label, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                        labelColor = MaterialTheme.colorScheme.onSurface
-                                    )
-                                )
-                            }
-                        }
+                        )
                     }
-
-                    // Reset Filters (without touching search query)
-                    if (filterState.timeRange != TimeRangePreset.THIS_MONTH || filterState.typeFilter != ActivityTypeFilter.ALL || filterState.statusFilter != StatusFilter.ALL) {
-                        TextButton(
-                            onClick = {
-                                filterState = filterState.copy(
-                                    timeRange = TimeRangePreset.THIS_MONTH,
-                                    typeFilter = ActivityTypeFilter.ALL,
-                                    statusFilter = StatusFilter.ALL
-                                )
-                            },
-                            modifier = Modifier.align(Alignment.End)
-                        ) {
-                            Text("Reset Filters", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Status",
+                            style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
+                            color = com.example.ui.theme.AppThemeTokens.semantic.muted
+                        )
+                        com.example.ui.components.AppFilterChipRow(
+                            options = StatusFilter.values().map { it.name to it.label },
+                            selectedKey = filterState.statusFilter.name,
+                            onKeySelected = { key ->
+                                filterState = filterState.copy(statusFilter = StatusFilter.valueOf(key))
+                            }
+                        )
                     }
                 }
             }
-        }
+        )
 
         // 5. Date Navigation Bar (for Day, Week, Month, Schedule, Timeline)
         if (currentViewMode != CalendarViewMode.YEAR && currentViewMode != CalendarViewMode.ANALYSIS && currentViewMode != CalendarViewMode.AGENDA) {

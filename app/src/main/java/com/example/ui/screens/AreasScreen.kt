@@ -74,6 +74,9 @@ fun AreasScreen(
     onEditArea: (Area) -> Unit,
     onToggleAreaActive: (String) -> Unit,
     onDeleteArea: (String) -> Unit,
+    tasks: List<com.example.data.model.Task> = emptyList(),
+    habits: List<com.example.data.model.Habit> = emptyList(),
+    habitLogs: List<com.example.data.model.HabitLog> = emptyList(),
     multiSelectState: MultiSelectState = MultiSelectState(),
     onStartMultiSelect: (String, String) -> Unit = { _, _ -> },
     onToggleSelection: (String) -> Unit = {},
@@ -86,6 +89,10 @@ fun AreasScreen(
     val view = LocalView.current
     val inSelectionMode = multiSelectState.isActive && multiSelectState.entityType == "areas"
     val totalWeight = max(1, areas.filter { it.active }.sumOf { it.weight })
+    val today = remember { com.example.data.local.DateUtils.today() }
+    val todayDoneHabitIds = remember(habitLogs, today) {
+        habitLogs.filter { it.date == today }.map { it.habitId }.toSet()
+    }
 
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var statusFilter by rememberSaveable { mutableStateOf("all") }
@@ -149,12 +156,13 @@ fun AreasScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    com.example.ui.components.AppCircularIconButton(
+                        icon = Icons.Default.Add,
+                        contentDescription = "Add Area",
                         onClick = onNewArea,
+                        style = com.example.ui.components.CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("add_area_button")
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Area", tint = MaterialTheme.colorScheme.primary)
-                    }
+                    )
                 }
             }
         )
@@ -174,21 +182,32 @@ fun AreasScreen(
             isSortActive = !sortState.isDefault()
         )
 
-        // Active filters summary banner
-        if (!showFilterDrawer) {
-            AppActiveFiltersSummary(
-                activeFilters = activeFiltersSummary,
-                onClearAll = {
+        // Removable applied-filter chips
+        val activeFilterChips = buildList {
+            if (statusFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip(statusFilter.replaceFirstChar { it.uppercase() }) {
                     statusFilter = "all"
+                })
+            }
+            if (weightFilter != "all") {
+                add(com.example.ui.components.ActiveFilterChip("Weight: ${weightFilter.replaceFirstChar { it.uppercase() }}") {
                     weightFilter = "all"
-                }
-            )
+                })
+            }
         }
+        AppActiveFiltersSummary(
+            chips = activeFilterChips,
+            onClearAll = {
+                statusFilter = "all"
+                weightFilter = "all"
+            }
+        )
 
-        // Reusable Filter Drawer
+        // Filter Bottom Sheet
         AppFilterDrawer(
             visible = showFilterDrawer,
             hasActiveFilters = activeFilterCount > 0,
+            onDismiss = { showFilterDrawer = false },
             onResetAll = {
                 statusFilter = "all"
                 weightFilter = "all"
@@ -269,156 +288,72 @@ fun AreasScreen(
         ) {
             if (displayAreas.isEmpty()) {
                 item {
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 20.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (areas.isEmpty()) "No life areas yet. Add your first area!" else "No life areas match your search or filter.",
-                                style = MaterialTheme.typography.bodyMedium.copy(color = extended.muted)
-                            )
-                        }
-                    }
+                    com.example.ui.components.EmptyStateCard(
+                        title = if (areas.isEmpty()) "No life areas yet" else "No items found",
+                        description = if (areas.isEmpty()) "Add your first life area to organize tasks and habits." else "Try a different search or filter.",
+                        actionLabel = if (areas.isEmpty()) "Add area" else null,
+                        onAction = if (areas.isEmpty()) onNewArea else null
+                    )
                 }
             } else {
-                items(displayAreas, key = { it.id }) { area ->
-                    val targetPercent = if (area.active) ((area.weight.toDouble() / totalWeight) * 100).roundToInt() else 0
-                    val isSelected = multiSelectState.selectedIds.contains(area.id)
-
-                    val cardBorder = if (isSelected) {
-                        BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
-                    } else {
-                        BorderStroke(1.dp, extended.line)
-                    }
-                    val cardContainerColor = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
-                        border = cardBorder,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .minimumInteractiveComponentSize()
-                            .combinedClickable(
-                                onClick = {
-                                    if (inSelectionMode) {
-                                        onToggleSelection(area.id)
-                                    } else {
-                                        onEditArea(area)
-                                    }
-                                },
-                                onLongClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                    if (!inSelectionMode) {
-                                        onStartMultiSelect("areas", area.id)
-                                    } else {
-                                        onToggleSelection(area.id)
-                                    }
-                                }
-                            )
+                val rows = displayAreas.chunked(2)
+                items(rows.size, key = { rowIdx -> rows[rowIdx].joinToString("_") { it.id } }) { rowIdx ->
+                    val pair = rows[rowIdx]
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.Top,
-                                    modifier = Modifier.weight(1f),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    if (inSelectionMode) {
-                                        AppCardSelectionBadge(
-                                            isSelected = isSelected,
-                                            inSelectionMode = true,
-                                            modifier = Modifier.padding(top = 4.dp)
-                                        )
-                                    }
+                        pair.forEachIndexed { colIdx, area ->
+                            val index = rowIdx * 2 + colIdx
+                            val isSelected = multiSelectState.selectedIds.contains(area.id)
+                            val areaTasks = tasks.filter { it.cat == area.id }
+                            val areaHabits = habits.filter { it.cat == area.id && it.active }
+                            val totalItems = areaTasks.size + areaHabits.size
+                            val doneItems = areaTasks.count { it.done } + areaHabits.count { it.id in todayDoneHabitIds }
+                            val pct = if (totalItems > 0) ((doneItems * 100) / totalItems).coerceIn(0, 100) else 0
 
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (inSelectionMode) onToggleSelection(area.id)
+                                            else onEditArea(area)
+                                        },
+                                        onLongClick = {
+                                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                            if (!inSelectionMode) onStartMultiSelect("areas", area.id)
+                                            else onToggleSelection(area.id)
+                                        }
+                                    )
+                            ) {
+                                com.example.ui.components.CategoryCard(
+                                    name = area.name,
+                                    itemCount = totalItems,
+                                    doneCount = doneItems,
+                                    progressPct = pct,
+                                    isAlternate = index % 2 == 1,
+                                    onClick = {
+                                        if (inSelectionMode) onToggleSelection(area.id)
+                                        else onEditArea(area)
+                                    }
+                                )
+                                if (inSelectionMode) {
                                     Box(
                                         modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                                        contentAlignment = Alignment.Center
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
                                     ) {
-                                        AreaIcon(
-                                            iconName = area.icon,
-                                            modifier = Modifier.size(20.dp),
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.width(2.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = area.name,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            ),
-                                            maxLines = 1
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = "Weight: ${area.weight} · Target: $targetPercent%",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = extended.muted
-                                            )
+                                        AppCardSelectionBadge(
+                                            isSelected = isSelected,
+                                            inSelectionMode = true
                                         )
                                     }
                                 }
-
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(99.dp))
-                                        .background(if (area.active) extended.good.copy(alpha = 0.12f) else extended.bad.copy(alpha = 0.12f))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = if (area.active) "Active" else "Disabled",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (area.active) extended.good else extended.bad
-                                    )
-                                }
                             }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AppCardContextButton(
-                                    text = if (area.active) "Disable" else "Enable",
-                                    onClick = { onToggleAreaActive(area.id) },
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        }
+                        if (pair.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }

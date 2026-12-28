@@ -1,5 +1,8 @@
 package com.example.ui.screens.analytics
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -202,8 +205,10 @@ fun AnalyticsDrillDownDialog(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
             modifier = Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxSize(0.88f)
+                .padding(horizontal = 12.dp)
+                .widthIn(max = 680.dp)
+                .fillMaxWidth()
+                .fillMaxHeight(0.9f)
         ) {
             Column(
                 modifier = Modifier
@@ -220,14 +225,14 @@ fun AnalyticsDrillDownDialog(
                         Text(
                             text = title,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = subtitle,
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = extended.muted
                         )
                     }
@@ -250,7 +255,7 @@ fun AnalyticsDrillDownDialog(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filter items in this drill-down...", fontSize = 12.sp) },
+                    placeholder = { Text("Search results") },
                     leadingIcon = {
                         Icon(Icons.Default.Search, contentDescription = null, tint = extended.muted, modifier = Modifier.size(16.dp))
                     },
@@ -272,7 +277,6 @@ fun AnalyticsDrillDownDialog(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -289,8 +293,8 @@ fun AnalyticsDrillDownDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "$totalRecords matching record(s)",
-                            fontSize = 12.sp,
+                            text = if (totalRecords == 1) "1 result" else "$totalRecords results",
+                            style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -298,7 +302,7 @@ fun AnalyticsDrillDownDialog(
                         if (filteredTasks.isNotEmpty()) {
                             Text(
                                 text = "Tasks: $tasksDone/${filteredTasks.size} completed",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 color = extended.muted
                             )
                         }
@@ -323,8 +327,8 @@ fun AnalyticsDrillDownDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "No records match the current drill-down criteria.",
-                                    fontSize = 13.sp,
+                                    text = "No matching results",
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = extended.muted
                                 )
                             }
@@ -336,7 +340,7 @@ fun AnalyticsDrillDownDialog(
                         item {
                             Text(
                                 text = "TASKS (${filteredTasks.size})",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 color = MaterialTheme.colorScheme.primary
@@ -364,12 +368,12 @@ fun AnalyticsDrillDownDialog(
                                         Text(
                                             text = task.title,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "Due: ${task.date.ifBlank { "Unscheduled" }} • Priority: ${task.priority}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = extended.muted
                                         )
                                     }
@@ -384,7 +388,7 @@ fun AnalyticsDrillDownDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "HABIT CHECK-INS (${filteredHabitLogs.size})",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 color = extended.good
@@ -412,12 +416,12 @@ fun AnalyticsDrillDownDialog(
                                         Text(
                                             text = habit?.name ?: "Habit Check-in",
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "Logged on: ${log.date}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = extended.muted
                                         )
                                     }
@@ -432,7 +436,7 @@ fun AnalyticsDrillDownDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "GOALS (${filteredGoals.size})",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 color = MaterialTheme.colorScheme.tertiary
@@ -460,12 +464,12 @@ fun AnalyticsDrillDownDialog(
                                         Text(
                                             text = goal.title,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "Progress: ${goal.progress}% • Importance: ${goal.importance}/5",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = extended.muted
                                         )
                                     }
@@ -480,7 +484,7 @@ fun AnalyticsDrillDownDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "REMINDERS (${filteredReminders.size})",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 color = extended.warn
@@ -508,12 +512,12 @@ fun AnalyticsDrillDownDialog(
                                         Text(
                                             text = rem.title,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "Time: ${rem.time} • Status: ${rem.status} • Repeat: ${rem.repeat}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = extended.muted
                                         )
                                     }
@@ -528,7 +532,7 @@ fun AnalyticsDrillDownDialog(
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "SCHEDULED BLOCKS (${filteredEvents.size})",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 0.8.sp,
                                 color = MaterialTheme.colorScheme.primary
@@ -556,12 +560,12 @@ fun AnalyticsDrillDownDialog(
                                         Text(
                                             text = ev.title,
                                             fontWeight = FontWeight.Medium,
-                                            fontSize = 13.sp,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
                                             text = "${ev.date} • ${ev.start.ifBlank { "All Day" }} - ${ev.end}",
-                                            fontSize = 11.sp,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = extended.muted
                                         )
                                     }

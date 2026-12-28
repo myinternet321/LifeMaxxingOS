@@ -8,59 +8,46 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Snooze
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.local.AppDatabase
 import com.example.data.local.DateUtils
 import com.example.data.local.ReminderEntity
 import com.example.receiver.ReminderReceiver
 import com.example.ui.theme.LifeMaxxingTheme
-import com.example.ui.theme.LocalExtendedColors
+import com.example.ui.components.AppPrimaryButton
+import com.example.ui.components.AppOutlinedButton
+import com.example.ui.components.AppSecondaryButton
+import com.example.ui.theme.formatTime
 import com.example.util.ReminderLifecycleManager
 import com.example.util.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +76,7 @@ class FullScreenReminderActivity : ComponentActivity() {
         }
 
         val reminderId = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_ID) ?: ""
-        val title = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_TITLE) ?: "High Alert Reminder"
+        val title = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_TITLE) ?: "Reminder"
         val time = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_TIME) ?: ""
         val date = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_DATE) ?: DateUtils.today()
         val notes = intent.getStringExtra(ReminderReceiver.EXTRA_NOTES) ?: ""
@@ -276,201 +263,72 @@ fun FullScreenReminderContent(
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
-
     Surface(
         modifier = Modifier
             .fillMaxSize()
             .testTag("fullscreen_reminder_container"),
         color = MaterialTheme.colorScheme.background
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Top Section: High Alert Badge
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
             Column(
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(top = 32.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(88.dp)
-                        .scale(pulseScale)
-                        .clip(CircleShape)
-                        .background(extended.bad.copy(alpha = 0.16f))
-                        .border(2.dp, extended.bad.copy(alpha = 0.6f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.NotificationsActive,
-                        contentDescription = "Alert",
-                        tint = extended.bad,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
                 Surface(
-                    shape = RoundedCornerShape(99.dp),
-                    color = extended.bad.copy(alpha = 0.18f)
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(extended.bad))
+                        Icon(Icons.Default.NotificationsActive, null, Modifier.size(18.dp))
                         Text(
-                            text = "HIGH ALERT REMINDER",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = extended.bad,
-                            letterSpacing = 1.2.sp
+                            text = "High alert",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
-            }
-
-            // Middle Section: Content Card
-            Card(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    Column(
+                        Modifier.fillMaxWidth().padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Alarm,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                        Text(
+                            title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center
                         )
                         Text(
-                            text = if (time.isNotBlank()) "$time · ${DateUtils.formatDate(date)}" else DateUtils.formatDate(date),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        )
-                    }
-
-                    if (notes.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = notes,
-                            style = MaterialTheme.typography.bodyMedium.copy(color = extended.muted),
+                            text = if (time.isBlank()) DateUtils.formatDate(date) else "${formatTime(time)} · ${DateUtils.formatDate(date)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
                     }
-
-                    if (taskId.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "Linked Task Pending",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
                 }
-            }
-
-            // Bottom Section: Action Response Buttons
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = onDone,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = extended.good,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("fullscreen_done_button")
-                ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Done (Complete)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onSnooze,
-                        shape = RoundedCornerShape(16.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("fullscreen_snooze_button")
-                    ) {
-                        Icon(Icons.Default.Snooze, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Snooze 5m", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    }
-
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = extended.muted),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("fullscreen_dismiss_button")
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Dismiss", fontWeight = FontWeight.Normal, fontSize = 14.sp)
-                    }
+                AppPrimaryButton(
+                    if (taskId.isBlank()) "Complete" else "Complete reminder and task",
+                    onDone, Modifier.fillMaxWidth(), icon = Icons.Default.CheckCircle, testTag = "fullscreen_done_button"
+                )
+                AppSecondaryButton(
+                    "Snooze for 5 minutes", onSnooze, Modifier.fillMaxWidth(), icon = Icons.Default.Snooze,
+                    testTag = "fullscreen_snooze_button"
+                )
+                AppOutlinedButton(
+                    "Dismiss", onDismiss, Modifier.fillMaxWidth(), icon = Icons.Default.Close, testTag = "fullscreen_dismiss_button"
+                )
+                if (notes.isNotBlank()) {
+                    Text(notes, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

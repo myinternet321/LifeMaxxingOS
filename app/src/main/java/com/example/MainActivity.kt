@@ -13,19 +13,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,10 +37,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -57,6 +54,7 @@ import com.example.ui.components.EventDialog
 import com.example.ui.components.GoalDialog
 import com.example.ui.components.HabitDialog
 import com.example.ui.components.LifeMaxxingBottomNav
+import com.example.ui.components.LifeMaxxingNavigationRail
 import com.example.ui.components.LifeMaxxingHeader
 import com.example.ui.components.MoreBottomSheet
 import com.example.ui.components.MultiSelectState
@@ -333,81 +331,70 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
 
     val isJournalEditing by viewModel.isJournalEditing.collectAsState()
     val shouldHideBottomNav = activeDialog != null || (currentScreen == "journal" && isJournalEditing)
+    val useRail = LocalConfiguration.current.screenWidthDp >= 720
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            AnimatedVisibility(
-                visible = !shouldHideBottomNav,
-                enter = fadeIn(animationSpec = tween(300)) + expandVertically(animationSpec = tween(300)),
-                exit = fadeOut(animationSpec = tween(300)) + shrinkVertically(animationSpec = tween(300))
-            ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    // Main app bottom navigation bar
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = !multiSelectState.isActive,
-                        enter = GlobalScreenTransitions.BottomBarEnterTransition,
-                        exit = GlobalScreenTransitions.BottomBarExitTransition
-                    ) {
-                        LifeMaxxingBottomNav(
-                            currentScreen = currentScreen,
-                            onNavigate = { viewModel.navigateTo(it) },
-                            onOpenCreate = { viewModel.setCreateSheetOpen(true) },
-                            onOpenMore = { viewModel.setMoreSheetOpen(true) }
-                        )
-                    }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Main app bottom navigation bar
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !shouldHideBottomNav && !multiSelectState.isActive && !useRail,
+                    enter = GlobalScreenTransitions.BottomBarEnterTransition,
+                    exit = GlobalScreenTransitions.BottomBarExitTransition
+                ) {
+                    LifeMaxxingBottomNav(
+                        currentScreen = currentScreen,
+                        onNavigate = { viewModel.navigateTo(it) },
+                        onOpenCreate = { viewModel.setCreateSheetOpen(true) }
+                    )
+                }
 
-                    // Contextual Multi-Select Action Bar (replaces bottom nav with smooth continuous transition)
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = multiSelectState.isActive,
-                        enter = GlobalScreenTransitions.BottomBarEnterTransition,
-                        exit = GlobalScreenTransitions.BottomBarExitTransition
-                    ) {
-                        ContextualMultiSelectActionBar(
-                            state = multiSelectState,
-                            areas = areas,
-                            allDisplayedIds = currentDisplayedIds,
-                            onClear = { viewModel.clearMultiSelect() },
-                            onSelectAllToggle = { viewModel.toggleSelectAll(currentDisplayedIds) },
-                            onDeleteRequest = { viewModel.bulkDeleteSelected() },
-                            onBulkToggleTasks = { viewModel.bulkToggleTasks(it) },
-                            onBulkChangeTaskPriority = { viewModel.bulkChangeTaskPriority(it) },
-                            onBulkChangeTaskArea = { viewModel.bulkChangeTaskArea(it) },
-                            onBulkCompleteReminders = { viewModel.bulkCompleteReminders() },
-                            onBulkSnoozeReminders = { viewModel.bulkSnoozeReminders(it) },
-                            onBulkToggleReminders = { viewModel.bulkToggleReminders(it) },
-                            onBulkChangeGoalStatus = { viewModel.bulkChangeGoalStatus(it) },
-                            onBulkChangeGoalArea = { viewModel.bulkChangeGoalArea(it) },
-                            onBulkToggleHabitsToday = { viewModel.bulkToggleHabitsToday() },
-                            onBulkChangeHabitArea = { viewModel.bulkChangeHabitArea(it) },
-                            onBulkChangeEventArea = { viewModel.bulkChangeEventArea(it) },
-                            onBulkToggleAreasActive = { viewModel.bulkToggleAreasActive(it) },
-                            onBulkChangeTagColor = { tags, color -> viewModel.bulkChangeTagColor(tags, color) },
-                            onBulkExportTags = { tags -> viewModel.exportSelectedTags(tags) },
-                            onBulkRenameTag = { oldTag, newTag -> viewModel.renameTag(oldTag, newTag) }
-                        )
-                    }
+                // Contextual Multi-Select Action Bar (replaces bottom nav with smooth continuous transition)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !shouldHideBottomNav && multiSelectState.isActive,
+                    enter = GlobalScreenTransitions.BottomBarEnterTransition,
+                    exit = GlobalScreenTransitions.BottomBarExitTransition
+                ) {
+                    ContextualMultiSelectActionBar(
+                        state = multiSelectState,
+                        areas = areas,
+                        allDisplayedIds = currentDisplayedIds,
+                        onClear = { viewModel.clearMultiSelect() },
+                        onSelectAllToggle = { viewModel.toggleSelectAll(currentDisplayedIds) },
+                        onDeleteRequest = { viewModel.bulkDeleteSelected() },
+                        onBulkToggleTasks = { viewModel.bulkToggleTasks(it) },
+                        onBulkChangeTaskPriority = { viewModel.bulkChangeTaskPriority(it) },
+                        onBulkChangeTaskArea = { viewModel.bulkChangeTaskArea(it) },
+                        onBulkCompleteReminders = { viewModel.bulkCompleteReminders() },
+                        onBulkSnoozeReminders = { viewModel.bulkSnoozeReminders(it) },
+                        onBulkToggleReminders = { viewModel.bulkToggleReminders(it) },
+                        onBulkChangeGoalStatus = { viewModel.bulkChangeGoalStatus(it) },
+                        onBulkChangeGoalArea = { viewModel.bulkChangeGoalArea(it) },
+                        onBulkToggleHabitsToday = { viewModel.bulkToggleHabitsToday() },
+                        onBulkChangeHabitArea = { viewModel.bulkChangeHabitArea(it) },
+                        onBulkChangeEventArea = { viewModel.bulkChangeEventArea(it) },
+                        onBulkToggleAreasActive = { viewModel.bulkToggleAreasActive(it) },
+                        onBulkChangeTagColor = { tags, color -> viewModel.bulkChangeTagColor(tags, color) },
+                        onBulkExportTags = { tags -> viewModel.exportSelectedTags(tags) },
+                        onBulkRenameTag = { oldTag, newTag -> viewModel.renameTag(oldTag, newTag) }
+                    )
                 }
             }
         }
     ) { innerPadding ->
         val navDirection by viewModel.navDirection.collectAsState()
-        val focusManager = LocalFocusManager.current
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Main content area respecting bottom navigation bar inset
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = innerPadding.calculateBottomPadding())
-                    .pointerInput(Unit) {
-                        detectTapGestures(onTap = {
-                            focusManager.clearFocus()
-                        })
-                    }
+            WorkspacePane(
+                showRail = useRail && !multiSelectState.isActive && !shouldHideBottomNav,
+                currentScreen = currentScreen,
+                onNavigate = viewModel::navigateTo,
+                onOpenCreate = { viewModel.setCreateSheetOpen(true) },
+                innerPadding = innerPadding
             ) {
                 AnimatedContent(
                     targetState = currentScreen,
@@ -622,6 +609,9 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                     targetScreen == "areas" -> {
                         AreasScreen(
                             areas = areas,
+                            tasks = tasks,
+                            habits = habits,
+                            habitLogs = habitLogs,
                             onNewArea = { viewModel.openDialog(DialogType.AreaDialog()) },
                             onEditArea = { viewModel.openDialog(DialogType.AreaDialog(it)) },
                             onToggleAreaActive = { viewModel.toggleAreaActive(it) },
@@ -705,7 +695,14 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                             onToggleReminder = { id, targetDate -> viewModel.toggleReminder(id, targetDate) },
                             onCompleteReminder = { id, targetDate, alsoTask ->
                                 val r = reminders.find { it.id == id }
-                                val isDone = r != null && com.example.util.ReminderLifecycleManager.getOccurrenceForDate(r, targetDate)?.status == "completed"
+                                val occRecord = r?.let {
+                                    com.example.util.ReminderLifecycleManager.parseOccurrences(it.occurrencesJson)[targetDate]
+                                }
+                                val isDone = r != null && (
+                                    com.example.util.ReminderLifecycleManager.getOccurrenceForDate(r, targetDate)?.status == "completed" ||
+                                        occRecord?.status.equals("completed", ignoreCase = true) ||
+                                        (r.repeat.equals("once", ignoreCase = true) && r.status.equals("completed", ignoreCase = true))
+                                )
                                 if (isDone) {
                                     viewModel.undoReminderCompletion(id, targetDate)
                                 } else {
@@ -866,10 +863,10 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                         )
                     }
                 }
-            }
+                }
             }
 
-            // Active Modal Dialogs (Seamless full-bleed occupying same area as bottom nav)
+            // Active forms cover both the content and navigation.
             val dismissReason by viewModel.dialogDismissReason.collectAsState()
             var lastNonNullDialog by remember { mutableStateOf<DialogType?>(null) }
             LaunchedEffect(activeDialog) {
@@ -1031,5 +1028,29 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
             onNavigate = { viewModel.navigateTo(it) },
             onOpenArea = { viewModel.openAreaWorkspace(it) }
         )
+    }
+}
+
+@Composable
+private fun WorkspacePane(
+    showRail: Boolean,
+    currentScreen: String,
+    onNavigate: (String) -> Unit,
+    onOpenCreate: () -> Unit,
+    innerPadding: PaddingValues,
+    content: @Composable () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val bottomPadding = maxOf(
+        innerPadding.calculateBottomPadding(),
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    )
+    Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        if (showRail) LifeMaxxingNavigationRail(currentScreen, onNavigate, onOpenCreate)
+        Box(
+            modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding)
+                .pointerInput(focusManager) { detectTapGestures(onTap = { focusManager.clearFocus() }) },
+            contentAlignment = Alignment.TopCenter
+        ) { content() }
     }
 }

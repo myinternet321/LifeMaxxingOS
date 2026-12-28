@@ -1,5 +1,8 @@
 package com.example.ui.screens.guide
 
+import com.example.ui.screens.screenCanvas
+import com.example.ui.screens.ScreenSectionTitle
+import com.example.ui.screens.ScreenTileGrid
 import androidx.activity.compose.BackHandler
 import com.example.ui.components.GlobalScreenTransitions
 import androidx.compose.animation.AnimatedContent
@@ -143,14 +146,13 @@ fun UserGuideScreen(
         }
     }
 
+    val indexState = androidx.compose.foundation.lazy.rememberLazyListState()
     val quickSearchSuggestions = listOf(
         "Snooze", "AM PM", "Dataset", "Pillars", "Streaks", "Workload", "Time-block", "Goal vs Task"
     )
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+        modifier = modifier.screenCanvas(720.dp)
     ) {
         AppTopBar(
             title = if (activeTopic != null) activeTopic.title else "Manual",
@@ -180,189 +182,175 @@ fun UserGuideScreen(
                     }
                 )
             } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp)
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = indexState,
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Universal Search Bar
-                AppSearchField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = "Search manual...",
-                    modifier = Modifier.fillMaxWidth(),
-                    testTag = "guide_search_input"
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Quick Search Suggestion Chips
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    quickSearchSuggestions.forEach { term ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .clickable {
-                                    searchQuery = term
-                                }
-                        ) {
-                            Text(
-                                text = term,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
-                                ),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    item(key = "search") {
+                        Column {
+                            // Universal Search Bar
+                            AppSearchField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = "Search manual",
+                                modifier = Modifier.fillMaxWidth(),
+                                testTag = "guide_search_input"
                             )
-                        }
-                    }
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
 
-                // Category Filter Chips
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "FILTER BY CATEGORY",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = extended.muted,
-                        letterSpacing = 1.sp
-                    )
-                    if (selectedCategoryId != "all" && selectedCategoryId != null) {
-                        Text(
-                            text = "Reset Filter",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .clickable { selectedCategoryId = "all" }
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedCategoryId == "all",
-                        onClick = { selectedCategoryId = "all" },
-                        label = { Text("All (${GuideContent.topics.size})") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-
-                    GuideCategory.values().forEach { cat ->
-                        val count = GuideContent.getTopicsByCategory(cat).size
-                        FilterChip(
-                            selected = selectedCategoryId == cat.id,
-                            onClick = { selectedCategoryId = cat.id },
-                            label = { Text("${cat.title} ($count)") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Topic List
-                if (searchResults.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.HelpOutline,
-                                contentDescription = null,
-                                tint = extended.muted,
-                                modifier = Modifier.size(54.dp)
-                            )
-                            Text(
-                                text = "No manual topics match '$searchQuery'",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
-                            Text(
-                                text = "Try searching for alternative terms like 'tasks', 'alarms', 'scores', 'weights', or 'backup'.",
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = extended.muted,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                            )
-                            Button(
-                                onClick = {
-                                    searchQuery = ""
-                                    selectedCategoryId = "all"
-                                },
-                                shape = RoundedCornerShape(10.dp)
+                            // Quick Search Suggestion Chips
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Reset Filters")
+                                quickSearchSuggestions.forEach { term ->
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .clickable {
+                                                searchQuery = term
+                                            }
+                                    ) {
+                                        Text(
+                                            text = term,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            ),
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 32.dp)
-                    ) {
-                        item {
-                            Text(
-                                text = if (searchQuery.isNotBlank()) "SEARCH RESULTS (${searchResults.size})" else "TOPICS & GUIDES (${searchResults.size})",
-                                style = MaterialTheme.typography.labelSmall.copy(
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            // Category Filter Chips
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Category",
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = extended.muted,
                                     letterSpacing = 1.sp
                                 )
-                            )
-                        }
+                                if (selectedCategoryId != "all" && selectedCategoryId != null) {
+                                    Text(
+                                        text = "Reset filter",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .clickable { selectedCategoryId = "all" }
+                                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
 
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = selectedCategoryId == "all",
+                                    onClick = { selectedCategoryId = "all" },
+                                    label = { Text("All (${GuideContent.topics.size})") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                )
+
+                                GuideCategory.values().forEach { cat ->
+                                    val count = GuideContent.getTopicsByCategory(cat).size
+                                    FilterChip(
+                                        selected = selectedCategoryId == cat.id,
+                                        onClick = { selectedCategoryId = cat.id },
+                                        label = { Text("${cat.title} ($count)") },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+                    if (searchResults.isEmpty()) {
+                        item(key = "empty") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.HelpOutline,
+                                        contentDescription = null,
+                                        tint = extended.muted,
+                                        modifier = Modifier.size(54.dp)
+                                    )
+                                    Text(
+                                        text = "No matching topics",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    )
+                                    Text(
+                                        text = "Try a different search or category.",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = extended.muted,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        )
+                                    )
+                                    Button(
+                                        onClick = {
+                                            searchQuery = ""
+                                            selectedCategoryId = "all"
+                                        },
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("Reset Filters")
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        item(key = "results-title") {
+                            ScreenSectionTitle(if (searchQuery.isNotBlank()) "Results (${searchResults.size})" else "Topics (${searchResults.size})")
+                        }
                         items(searchResults, key = { it.id }) { topic ->
-                            TopicCard(
-                                topic = topic,
-                                onClick = { topicHistory = topicHistory + topic.id }
-                            )
+                            TopicCard(topic = topic, onClick = { topicHistory = topicHistory + topic.id })
                         }
                     }
                 }
             }
         }
     }
-}
 }
 
 @Composable
@@ -411,21 +399,15 @@ private fun TopicCard(
                 ) {
                     Text(
                         text = topic.category.title,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        ),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
 
                 Text(
                     text = "•  ${topic.readTimeMinutes} min read",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp,
-                        color = extended.muted
-                    )
+                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                 )
             }
 
@@ -443,10 +425,7 @@ private fun TopicCard(
 
             Text(
                 text = topic.subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    color = extended.muted
-                ),
+                style = MaterialTheme.typography.bodySmall.copy(color = extended.muted),
                 maxLines = 2
             )
         }
@@ -566,7 +545,7 @@ private fun TopicDetailView(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "EXECUTIVE SUMMARY",
+                            text = "Summary",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -651,7 +630,7 @@ private fun TopicDetailView(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "PRACTICAL WORKFLOW EXAMPLE",
+                                text = "Example",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.primary,
@@ -723,7 +702,7 @@ private fun TopicDetailView(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "COMMON MISTAKES TO AVOID",
+                                    text = "Common mistakes",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
                                         color = extended.warn,
@@ -759,7 +738,7 @@ private fun TopicDetailView(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "RELATED TOPICS",
+                        text = "Related topics",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.ExtraBold,
                             color = extended.muted,
@@ -854,13 +833,7 @@ private fun SectionView(section: GuideSection) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = section.title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
+            ScreenSectionTitle(section.title)
 
             if (section.content.isNotBlank()) {
                 Text(
@@ -942,10 +915,7 @@ private fun SectionView(section: GuideSection) {
                                     if (!opt.defaultValue.isNullOrBlank()) {
                                         Text(
                                             text = "Default: ${opt.defaultValue}",
-                                            style = MaterialTheme.typography.labelSmall.copy(
-                                                color = extended.muted,
-                                                fontSize = 10.sp
-                                            )
+                                            style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                                         )
                                     }
                                 }
@@ -961,10 +931,7 @@ private fun SectionView(section: GuideSection) {
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = "Values: ${opt.possibleValues}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = extended.muted,
-                                            fontSize = 10.sp
-                                        )
+                                        style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
                                     )
                                 }
                             }
@@ -1056,25 +1023,17 @@ private fun ComparisonTableView(table: ComparisonTable) {
                                 )
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                            ScreenTileGrid(2, 168.dp) { index, tile ->
+                                Column(tile) {
                                     Text(
-                                        text = row.itemA,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
+                                        text = if (index == 0) table.itemAName else table.itemBName,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = row.itemB,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = extended.muted
-                                        )
+                                        text = if (index == 0) row.itemA else row.itemB,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -1082,10 +1041,7 @@ private fun ComparisonTableView(table: ComparisonTable) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Rule: ${row.recommendation}",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = extended.good,
-                                        fontSize = 10.sp
-                                    )
+                                    style = MaterialTheme.typography.labelSmall.copy(color = extended.good)
                                 )
                             }
                         }
