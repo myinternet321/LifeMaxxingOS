@@ -160,29 +160,42 @@ private fun ClickablePickerBox(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        LabelText(label)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = AppThemeTokens.Control.InputHeight)
-                .clip(AppShapes.Control)
-                .background(s.field)
-                .border(1.dp, s.border, AppShapes.Control)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val form = AppThemeTokens.Form
+    val fieldFill = if (s.isDark) s.field else s.bg
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = form.SelectorMinHeight)
+            .clip(AppShapes.Control)
+            .background(fieldFill)
+            .border(form.InputBorderWidth, s.borderStrong, AppShapes.Control)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = s.primary, modifier = Modifier.size(18.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = label,
+                style = typo.description.copy(
+                    fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    fontWeight = FontWeight.Medium
+                ),
+                color = s.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 text = value.ifBlank { placeholder },
-                style = typo.body.copy(fontWeight = FontWeight.Normal),
+                style = typo.body.copy(
+                    fontSize = androidx.compose.ui.unit.TextUnit(14.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    fontWeight = FontWeight.Medium
+                ),
                 color = if (value.isBlank()) s.muted else s.ink,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                overflow = TextOverflow.Ellipsis
             )
-            Icon(icon, contentDescription = null, tint = s.muted, modifier = Modifier.size(16.dp))
         }
     }
 }

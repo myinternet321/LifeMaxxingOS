@@ -301,6 +301,21 @@ object AppThemeTokens {
         val Fab = 48.dp
     }
 
+    /** Centralized native Android Material 3 form dimensions. */
+    object Form {
+        val InputRadius: Dp = 12.dp
+        val InputBorderWidth: Dp = 1.dp
+        val InputMinHeight: Dp = 52.dp
+        val SelectorMinHeight: Dp = 52.dp
+        val HorizontalPadding: Dp = 16.dp
+        val FieldSpacing: Dp = 10.dp
+        val PairedFieldGap: Dp = 8.dp
+        val SectionSpacing: Dp = 16.dp
+        val IconSize: Dp = 20.dp
+        val ButtonHeight: Dp = 48.dp
+        val ButtonRadius: Dp = 12.dp
+    }
+
     object State {
         const val Hover = 0.08f
         const val Pressed = 0.12f

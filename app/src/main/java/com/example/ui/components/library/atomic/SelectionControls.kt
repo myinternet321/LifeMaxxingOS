@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch as M3Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,6 +88,10 @@ fun RadioButton(
     val typo = AppThemeTypography.typography
     Row(
         modifier = modifier
+            .sizeIn(
+                minWidth = AppThemeTokens.Control.TouchTarget,
+                minHeight = AppThemeTokens.Control.TouchTarget
+            )
             .clip(AppShapes.Pill)
             .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }
@@ -97,7 +103,7 @@ fun RadioButton(
             imageVector = if (selected) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
             contentDescription = label ?: if (selected) "Selected" else "Not selected",
             tint = if (selected) s.primary else s.borderStrong,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(AppThemeTokens.Form.IconSize)
         )
         if (!label.isNullOrBlank()) {
             Text(label, style = typo.body, color = if (enabled) s.ink else s.muted)
@@ -118,8 +124,8 @@ fun Switch(
     Row(
         modifier = modifier
             .then(if (label != null) Modifier.fillMaxWidth() else Modifier)
-            .heightIn(min = 36.dp)
-            .clickable(enabled = enabled, role = Role.Switch) { onCheckedChange(!checked) }
+            .heightIn(min = AppThemeTokens.Control.TouchTarget)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             .semantics { contentDescription = label ?: "Switch" },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -127,21 +133,18 @@ fun Switch(
         if (!label.isNullOrBlank()) {
             Text(label, style = typo.body, color = if (enabled) s.ink else s.muted)
         }
-        Box(
-            modifier = Modifier
-                .size(width = 42.dp, height = 24.dp)
-                .clip(CircleShape)
-                .background(if (checked) s.primary else s.borderStrong)
-                .padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(s.onPrimary)
+        M3Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = s.onPrimary,
+                checkedTrackColor = s.primary,
+                uncheckedThumbColor = s.muted,
+                uncheckedTrackColor = s.surface2,
+                uncheckedBorderColor = s.borderStrong
             )
-        }
+        )
     }
 }
 

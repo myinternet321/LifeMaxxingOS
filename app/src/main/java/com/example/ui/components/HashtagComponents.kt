@@ -104,10 +104,10 @@ fun HashtagChip(
             .then(
                 if (onClick != null) {
                     Modifier.semantics { selected = isSelected }
-                        .clickable(role = Role.Button, onClick = onClick).minimumInteractiveComponentSize()
+                        .clickable(role = Role.Button, onClick = onClick)
                 } else Modifier
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -116,21 +116,21 @@ fun HashtagChip(
             text = display,
             modifier = if (onRemove != null) Modifier.weight(1f, fill = false) else Modifier,
             style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
-                fontSize = 12.sp
+                fontSize = 11.5.sp
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
         if (count != null && count > 0) {
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(contentColor.copy(alpha = 0.15f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
             ) {
                 Text(
                     text = "$count",
@@ -144,13 +144,19 @@ fun HashtagChip(
         }
 
         if (onRemove != null) {
-            Spacer(modifier = Modifier.width(6.dp))
-            IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "Remove $display",
                     tint = contentColor,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(13.dp)
                 )
             }
         }

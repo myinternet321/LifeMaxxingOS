@@ -32,6 +32,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.FilterList
@@ -45,7 +46,11 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -1060,7 +1065,8 @@ fun AppSearchFilterRow(
 }
 
 /**
- * Standardized 40dp minimum height text input with optional label.
+ * Native Material 3 outlined text input with integrated floating label, 12dp radius,
+ * 56dp minimum height, regular 16sp value text, and clear focus/error/disabled states.
  */
 @Composable
 fun AppTextField(
@@ -1072,51 +1078,99 @@ fun AppTextField(
     singleLine: Boolean = true,
     minLines: Int = 1,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    inputTestTag: String? = null
+    inputTestTag: String? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    errorMessage: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = label,
-            style = typo.description.copy(fontWeight = FontWeight.SemiBold),
-            color = s.ink2
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = if (singleLine) AppThemeTokens.Control.InputHeight else 76.dp)
-                .clip(AppThemeTokens.Shape.Control)
-                .background(s.field)
-                .border(1.dp, s.border, AppThemeTokens.Shape.Control)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
-        ) {
-            if (value.isEmpty() && placeholder.isNotEmpty()) {
+    val form = AppThemeTokens.Form
+    val showError = isError || !errorMessage.isNullOrBlank()
+    val helperText = if (showError && !errorMessage.isNullOrBlank()) errorMessage else supportingText
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = if (singleLine) form.InputMinHeight else 88.dp)
+            .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier),
+        enabled = enabled,
+        readOnly = readOnly,
+        singleLine = singleLine,
+        minLines = minLines,
+        keyboardOptions = keyboardOptions,
+        isError = showError,
+        shape = AppThemeTokens.Shape.Control,
+        textStyle = typo.body.copy(
+            fontSize = 16.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Normal,
+            color = if (enabled) s.ink else s.muted
+        ),
+        label = if (label.isNotEmpty()) {
+            {
                 Text(
-                    text = placeholder,
-                    style = typo.body.copy(fontWeight = FontWeight.Normal),
-                    color = s.muted
+                    text = label,
+                    style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal)
                 )
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
-                minLines = minLines,
-                keyboardOptions = keyboardOptions,
-                textStyle = typo.body.copy(fontWeight = FontWeight.Normal, color = s.ink),
-                cursorBrush = SolidColor(s.primary),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (inputTestTag != null) Modifier.testTag(inputTestTag) else Modifier)
-            )
-        }
-    }
+        } else null,
+        placeholder = if (placeholder.isNotEmpty()) {
+            {
+                Text(
+                    text = placeholder,
+                    style = typo.body.copy(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = s.muted
+                    )
+                )
+            }
+        } else null,
+        supportingText = if (!helperText.isNullOrBlank()) {
+            {
+                Text(
+                    text = helperText,
+                    style = typo.description.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                    color = if (showError) s.danger else s.muted
+                )
+            }
+        } else null,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = s.surface,
+            unfocusedContainerColor = if (s.isDark) s.field else s.bg,
+            disabledContainerColor = s.surface2,
+            errorContainerColor = s.surface,
+            focusedBorderColor = s.primary,
+            unfocusedBorderColor = s.borderStrong,
+            disabledBorderColor = s.border,
+            errorBorderColor = s.danger,
+            focusedLabelColor = s.primary,
+            unfocusedLabelColor = s.muted,
+            disabledLabelColor = s.muted.copy(alpha = 0.6f),
+            errorLabelColor = s.danger,
+            focusedLeadingIconColor = s.primary,
+            unfocusedLeadingIconColor = s.primary,
+            focusedTrailingIconColor = s.primary,
+            unfocusedTrailingIconColor = s.muted,
+            errorTrailingIconColor = s.danger,
+            cursorColor = s.primary,
+            errorCursorColor = s.danger
+        )
+    )
 }
 
 /**
- * Standardized 40dp minimum height dropdown selector.
+ * Standardized two-line inline dropdown selector (62dp min height, 12dp radius,
+ * 1dp #D5DFF0 outline, blue dropdown icon, entire surface interactive).
  */
 @Composable
 fun <T> AppDropdown(
@@ -1125,77 +1179,109 @@ fun <T> AppDropdown(
     selected: T,
     optionLabel: (T) -> String,
     onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
+    val form = AppThemeTokens.Form
     var expanded by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (label.isNotEmpty()) {
-            Text(
-                text = label,
-                style = typo.description.copy(fontWeight = FontWeight.SemiBold),
-                color = s.ink2
-            )
+    Box(modifier = modifier.fillMaxWidth()) {
+        val fieldFill = when {
+            !enabled -> s.surface2
+            expanded -> s.surface
+            s.isDark -> s.field
+            else -> s.bg
         }
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = AppThemeTokens.Control.InputHeight)
-                    .clip(AppThemeTokens.Shape.Control)
-                    .background(s.field)
-                    .border(1.dp, s.border, AppThemeTokens.Shape.Control)
-                    .clickable(role = Role.DropdownList) { expanded = true }
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = form.SelectorMinHeight)
+                .clip(AppThemeTokens.Shape.Control)
+                .background(fieldFill)
+                .border(
+                    form.InputBorderWidth,
+                    if (expanded) s.primary else s.borderStrong,
+                    AppThemeTokens.Shape.Control
+                )
+                .clickable(enabled = enabled, role = Role.DropdownList) { expanded = true }
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
+                if (label.isNotEmpty()) {
+                    Text(
+                        text = label,
+                        style = typo.description.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
+                        color = if (expanded) s.primary else s.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
                     text = optionLabel(selected),
-                    style = typo.body.copy(fontWeight = FontWeight.Normal),
-                    color = s.ink,
+                    style = typo.body.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Medium),
+                    color = if (enabled) s.ink else s.muted,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = s.muted,
-                    modifier = Modifier.size(18.dp)
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                containerColor = s.surface
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = if (enabled) s.primary else s.muted,
+                modifier = Modifier.size(form.IconSize)
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = s.surface
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selected
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = optionLabel(option),
                                 style = typo.body.copy(
-                                    fontWeight = if (option == selected) FontWeight.Bold else FontWeight.Normal
+                                    fontSize = 15.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                                 ),
-                                color = if (option == selected) s.primaryInk else s.ink
+                                color = if (isSelected) s.primaryInk else s.ink
                             )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelect(option)
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = "Selected",
+                                    tint = s.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
-                    )
-                }
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    }
+                )
             }
         }
     }
 }
 
 /**
- * Standardized switch row with 42x24dp pill toggle matching design-preview .switchrow.
+ * Standardized two-line settings row with native Material 3 Switch and subtle optional divider.
  */
 @Composable
 fun AppSwitchRow(
@@ -1203,47 +1289,61 @@ fun AppSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    showDivider: Boolean = false
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .minimumInteractiveComponentSize()
-            .clickable(role = Role.Switch) { onCheckedChange(!checked) }
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = label,
-                style = typo.body,
-                color = s.ink
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = typo.description,
-                    color = s.muted
-                )
-            }
-        }
-        Box(
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(width = 42.dp, height = 24.dp)
-                .clip(CircleShape)
-                .background(if (checked) s.primary else s.borderStrong)
-                .padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+                .fillMaxWidth()
+                .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange
+                )
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(s.onPrimary)
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = typo.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Normal),
+                    color = if (enabled) s.ink else s.muted
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = typo.description.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                        color = s.muted
+                    )
+                }
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = s.onPrimary,
+                    checkedTrackColor = s.primary,
+                    uncheckedThumbColor = s.muted,
+                    uncheckedTrackColor = s.surface2,
+                    uncheckedBorderColor = s.borderStrong
+                )
             )
+        }
+        if (showDivider) {
+            HorizontalDivider(thickness = 1.dp, color = s.border)
         }
     }
 }
@@ -1255,6 +1355,7 @@ fun AppSwitchRow(
 fun AppSurfaceCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(14.dp),
+    verticalSpacing: Dp = 10.dp,
     content: @Composable () -> Unit
 ) {
     val s = AppThemeTokens.semantic
@@ -1267,7 +1368,7 @@ fun AppSurfaceCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing)
         ) {
             content()
         }
@@ -1302,7 +1403,7 @@ fun FormActionBar(
                 onClick = onCancel,
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = AppThemeTokens.Form.ButtonHeight)
                     .testTag("dialog_cancel_button"),
                 shape = AppThemeTokens.Shape.Control,
                 colors = ButtonDefaults.buttonColors(
@@ -1313,14 +1414,19 @@ fun FormActionBar(
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(cancelLabel, style = typo.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    cancelLabel,
+                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Button(
                 onClick = onConfirm,
                 enabled = confirmEnabled,
                 modifier = Modifier
                     .weight(1f)
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = AppThemeTokens.Form.ButtonHeight)
                     .testTag("dialog_confirm_button"),
                 shape = AppThemeTokens.Shape.Control,
                 colors = ButtonDefaults.buttonColors(
@@ -1332,7 +1438,12 @@ fun FormActionBar(
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(confirmLabel, style = typo.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    confirmLabel,
+                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

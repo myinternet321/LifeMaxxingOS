@@ -130,28 +130,80 @@ internal fun PickerField(
     onOpen: () -> Unit,
     onClear: (() -> Unit)? = null
 ) {
+    val s = com.example.ui.theme.AppThemeTokens.semantic
+    val typo = com.example.ui.theme.AppThemeTypography.typography
+    val form = com.example.ui.theme.AppThemeTokens.Form
+    val isDropdown = icon == AppIcons.Dropdown
+    val fieldFill = if (s.isDark) s.field else s.bg
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
+        color = fieldFill,
+        border = BorderStroke(form.InputBorderWidth, s.borderStrong)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
-                modifier = Modifier.weight(1f).clickable(role = Role.Button, onClick = onOpen)
-                    .heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .heightIn(min = form.SelectorMinHeight)
+                    .padding(start = 12.dp, end = if (value.isNotBlank() && onClear != null) 4.dp else 12.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Column {
-                    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(value.ifBlank { "Not set" }, style = MaterialTheme.typography.bodyMedium)
+                if (!isDropdown) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = s.primary
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                ) {
+                    Text(
+                        text = label,
+                        style = typo.description.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(11.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                        ),
+                        color = s.muted,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = value.ifBlank { "Not set" },
+                        style = typo.body.copy(
+                            fontSize = androidx.compose.ui.unit.TextUnit(14.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                        ),
+                        color = if (value.isBlank()) s.muted else s.ink,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+                if (isDropdown) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(form.IconSize),
+                        tint = s.primary
+                    )
                 }
             }
             if (value.isNotBlank() && onClear != null) {
-                IconButton(onClick = onClear) {
-                    Icon(Icons.Default.Clear, contentDescription = "Clear $label", modifier = Modifier.size(18.dp))
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = "Clear $label",
+                        tint = s.muted,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
