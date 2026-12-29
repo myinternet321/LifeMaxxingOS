@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1266,7 +1268,7 @@ fun ReminderDialog(
                         title = "Alarm Sound",
                         enabled = soundEnabled,
                         onToggle = { soundEnabled = it },
-                        valueText = if (soundEnabled) (if (soundName.isNotBlank()) soundName else "Default Notification Tone") else "Disabled",
+                        valueText = soundName.ifBlank { "Default Notification Tone" },
                         onClick = { currentSubScreen = "sound" }
                     )
 
@@ -1276,7 +1278,7 @@ fun ReminderDialog(
                         title = "Vibration",
                         enabled = vibrationEnabled,
                         onToggle = { vibrationEnabled = it },
-                        valueText = if (vibrationEnabled) vibrationPattern else "Disabled",
+                        valueText = vibrationPattern,
                         onClick = { currentSubScreen = "vibration" }
                     )
 
@@ -1286,7 +1288,7 @@ fun ReminderDialog(
                         title = "Snooze",
                         enabled = snoozeEnabled,
                         onToggle = { snoozeEnabled = it },
-                        valueText = if (snoozeEnabled) "$snoozeDurationMinutes minutes" else "Disabled",
+                        valueText = "$snoozeDurationMinutes minutes",
                         onClick = { currentSubScreen = "snooze" }
                     )
 
@@ -1395,9 +1397,9 @@ private fun FormFields(content: @Composable RowScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            maxItemsInEachRow = if (maxWidth >= 400.dp * LocalDensity.current.fontScale) 2 else 1,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            maxItemsInEachRow = if (maxWidth >= 340.dp * LocalDensity.current.fontScale) 2 else 1,
+            horizontalArrangement = Arrangement.spacedBy(com.example.ui.theme.AppThemeTokens.Form.PairedFieldGap),
+            verticalArrangement = Arrangement.spacedBy(com.example.ui.theme.AppThemeTokens.Form.FieldSpacing),
             content = content
         )
     }
@@ -1445,8 +1447,11 @@ fun LifeMaxxingDialogScaffold(
                         .verticalScroll(rememberScrollState())
                 ) {
                     if (shortViewport) header()
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        AppSurfaceCard {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        AppSurfaceCard(
+                            contentPadding = PaddingValues(14.dp),
+                            verticalSpacing = 2.dp
+                        ) {
                             content()
                         }
                     }
@@ -1475,7 +1480,7 @@ fun LifeMaxxingDialogScaffold(
                                 onClick = onDismiss,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(com.example.ui.theme.AppThemeTokens.Form.ButtonHeight)
                                     .testTag("dialog_cancel_button"),
                                 shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
                                 colors = ButtonDefaults.buttonColors(
@@ -1485,7 +1490,7 @@ fun LifeMaxxingDialogScaffold(
                                 border = androidx.compose.foundation.BorderStroke(1.dp, s.border),
                                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                             ) {
-                                Text("Cancel", style = typo.body, maxLines = 1)
+                                Text("Cancel", style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
                             }
 
                             Button(
@@ -1493,7 +1498,7 @@ fun LifeMaxxingDialogScaffold(
                                 enabled = isConfirmEnabled,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .height(com.example.ui.theme.AppThemeTokens.Form.ButtonHeight)
                                     .testTag("dialog_confirm_button"),
                                 shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
                                 colors = ButtonDefaults.buttonColors(
@@ -1504,7 +1509,7 @@ fun LifeMaxxingDialogScaffold(
                                 ),
                                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
                             ) {
-                                Text(confirmText, style = typo.body, maxLines = 1)
+                                Text(confirmText, style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
                             }
                         }
                     }
@@ -1522,45 +1527,46 @@ fun AlarmOptionRow(
     valueText: String,
     onClick: () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = androidx.compose.foundation.BorderStroke(1.dp, extended.line)
-    ) {
+    val s = com.example.ui.theme.AppThemeTokens.semantic
+    val typo = com.example.ui.theme.AppThemeTypography.typography
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .heightIn(min = com.example.ui.theme.AppThemeTokens.Control.TouchTarget)
+                .clickable(onClick = onClick)
+                .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal),
+                    color = if (enabled) s.ink else s.ink.copy(alpha = com.example.ui.theme.AppThemeTokens.State.DisabledContent)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal),
+                    color = if (enabled) s.primaryInk else s.muted.copy(alpha = com.example.ui.theme.AppThemeTokens.State.DisabledContent)
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             androidx.compose.material3.Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedThumbColor = s.onPrimary,
+                    checkedTrackColor = s.primary,
+                    uncheckedThumbColor = s.muted,
+                    uncheckedTrackColor = s.surface2,
+                    uncheckedBorderColor = s.borderStrong
+                ),
                 modifier = Modifier.semantics { contentDescription = title }
                     .testTag("toggle_${title.lowercase().replace(' ', '_')}")
             )
         }
+        androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = s.border)
     }
 }
 

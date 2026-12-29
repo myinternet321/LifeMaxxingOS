@@ -7,22 +7,22 @@ import androidx.compose.ui.graphics.Color
 // ==========================================================================
 
 // Light Mode Tokens
-val LightBg = Color(0xFFF6F7FB)
+val LightBg = Color(0xFFF8F9FD)
 val LightSurface = Color(0xFFFFFFFF)
 val LightSurface2 = Color(0xFFF1F3F9)
 val LightField = Color(0xFFFFFFFF)
-val LightBorder = Color(0xFFE4E8F2)
-val LightBorderStrong = Color(0xFFD3DAE8)
-val LightInk = Color(0xFF141824)
-val LightInk2 = Color(0xFF3B4459)
-val LightMuted = Color(0xFF78829A)
+val LightBorder = Color(0xFFDFE5F0)
+val LightBorderStrong = Color(0xFFD5DFF0)
+val LightInk = Color(0xFF202536)
+val LightInk2 = Color(0xFF374151)
+val LightMuted = Color(0xFF59647E)
 
 val LightPrimary = Color(0xFF2563EB)
 val LightPrimaryHover = Color(0xFF1D4ED8)
 val LightPrimarySoft = Color(0xFFEAF1FF)
 val LightPrimaryInk = Color(0xFF2563EB)
 val LightOnPrimary = Color(0xFFFFFFFF)
-val LightDanger = Color(0xFFEF4444)
+val LightDanger = Color(0xFFB3261E)
 
 val LightCatA = Color(0xFF4F6EF7)
 val LightCatB = Color(0xFF2B86F6)

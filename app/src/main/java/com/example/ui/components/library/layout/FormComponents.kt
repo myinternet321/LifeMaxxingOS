@@ -43,9 +43,18 @@ fun FormContainer(
 fun FormSection(
     title: String,
     modifier: Modifier = Modifier,
+    showDivider: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val s = AppThemeTokens.semantic
+    val form = AppThemeTokens.Form
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(form.FieldSpacing)
+    ) {
+        if (showDivider) {
+            androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = s.border)
+        }
         SectionHeader(title)
         content()
     }
@@ -58,7 +67,7 @@ fun FormField(
     error: String? = null,
     content: @Composable () -> Unit
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LabelText(label)
         content()
         if (!error.isNullOrBlank()) ValidationMessage(error)
@@ -72,7 +81,7 @@ fun FormRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Form.PairedFieldGap),
         verticalAlignment = Alignment.Top,
         content = content
     )
