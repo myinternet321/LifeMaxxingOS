@@ -95,7 +95,7 @@ fun AppTopBar(
                             overflow = TextOverflow.Ellipsis
                         )
                         AppCircularIconButton(
-                            icon = Icons.Default.Close,
+                            icon = AppIcons.Close,
                             contentDescription = "Close selection",
                             onClick = onClearMultiSelect,
                             style = CircularButtonStyle.Neutral,

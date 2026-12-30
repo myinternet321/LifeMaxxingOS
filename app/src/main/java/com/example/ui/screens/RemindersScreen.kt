@@ -89,10 +89,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -221,42 +217,17 @@ fun RemindersScreen(
         )
 
         // View Mode Selector Tabs
-        TabRow(
-            selectedTabIndex = when (viewMode) {
-                "grouped" -> 1
-                "timeline" -> 2
-                "calendar" -> 3
-                else -> 0
-            },
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
-            indicator = { tabPositions ->
-                val tabIdx = when (viewMode) {
-                    "grouped" -> 1
-                    "timeline" -> 2
-                    "calendar" -> 3
-                    else -> 0
-                }
-                TabRowDefaults.SecondaryIndicator(
-                    modifier = Modifier.tabIndicatorOffset(tabPositions[tabIdx]),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        ) {
-            listOf("list" to "List", "grouped" to "Grouped", "timeline" to "Timeline", "calendar" to "Calendar").forEach { (mode, label) ->
-                Tab(
-                    selected = viewMode == mode,
-                    onClick = { onViewModeChange(mode) },
-                    text = {
-                        Text(
-                            text = label,
-                            fontSize = 13.sp,
-                            fontWeight = if (viewMode == mode) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                )
-            }
-        }
+        com.example.ui.components.AppSegmentedTabs(
+            tabs = listOf(
+                com.example.ui.components.AppSegmentedTabItem("list", "List"),
+                com.example.ui.components.AppSegmentedTabItem("grouped", "Grouped"),
+                com.example.ui.components.AppSegmentedTabItem("timeline", "Timeline"),
+                com.example.ui.components.AppSegmentedTabItem("calendar", "Calendar")
+            ),
+            selectedKey = viewMode,
+            onSelect = onViewModeChange,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         var isSortExpanded by remember { mutableStateOf(false) }
 
@@ -324,61 +295,73 @@ fun RemindersScreen(
         )
 
         // Filter Bottom Sheet
+        var draftStatusFilter by remember(showFilterDrawer, statusFilter) { mutableStateOf(statusFilter) }
+        var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
+        var draftPriorityFilter by remember(showFilterDrawer, priorityFilter) { mutableStateOf(priorityFilter) }
+        var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
+        var draftTimeOfDayFilter by remember(showFilterDrawer, timeOfDayFilter) { mutableStateOf(timeOfDayFilter) }
+        val hasDraftReminderFilters = draftStatusFilter != "all" ||
+            draftAreaFilter != "all" ||
+            draftPriorityFilter != "all" ||
+            draftDateFilter != "all" ||
+            draftTimeOfDayFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = activeFilterCount > 0,
+            hasActiveFilters = hasDraftReminderFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                onStatusFilterChange("all")
-                onAreaFilterChange("all")
-                onPriorityFilterChange("all")
-                onDateFilterChange("all")
-                onTimeOfDayFilterChange("all")
-                onSourceFilterChange("all")
+                draftStatusFilter = "all"
+                draftAreaFilter = "all"
+                draftPriorityFilter = "all"
+                draftDateFilter = "all"
+                draftTimeOfDayFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
-                    options = listOf(
-                        "all" to "All",
-                        "today" to "Today",
-                        "upcoming" to "Upcoming",
-                        "due" to "Due",
-                        "overdue" to "Overdue",
-                        "completed" to "Completed",
-                        "snoozed" to "Snoozed",
-                        "paused" to "Paused",
-                        "recurring" to "Recurring",
-                        "task_linked" to "Task-Linked"
-                    ),
-                    selectedKey = statusFilter,
-                    onKeySelected = onStatusFilterChange
-                )
+            onApply = {
+                onStatusFilterChange(draftStatusFilter)
+                onAreaFilterChange(draftAreaFilter)
+                onPriorityFilterChange(draftPriorityFilter)
+                onDateFilterChange(draftDateFilter)
+                onTimeOfDayFilterChange(draftTimeOfDayFilter)
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Detailed Filters",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                val statusOptions = listOf(
+                    "all" to "All status",
+                    "today" to "Today",
+                    "upcoming" to "Upcoming",
+                    "due" to "Due",
+                    "overdue" to "Overdue",
+                    "completed" to "Completed",
+                    "snoozed" to "Snoozed",
+                    "paused" to "Paused",
+                    "recurring" to "Recurring",
+                    "task_linked" to "Task-linked"
+                )
+                AppDropdownFilterButton(
+                    label = "Status",
+                    selectedValue = draftStatusFilter,
+                    options = statusOptions,
+                    onOptionSelected = { draftStatusFilter = it },
+                    isHighlighted = draftStatusFilter != "all",
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val areaOptions = listOf("all" to "All Areas") + areas.filter { it.active }.map { it.id to it.name }
+                    val areaOptions = listOf("all" to "All areas") + areas.filter { it.active }.map { it.id to it.name }
                     AppDropdownFilterButton(
                         label = "Area",
-                        selectedValue = areaFilter,
+                        selectedValue = draftAreaFilter,
                         options = areaOptions,
-                        onOptionSelected = onAreaFilterChange,
-                        isHighlighted = areaFilter != "all",
+                        onOptionSelected = { draftAreaFilter = it },
+                        isHighlighted = draftAreaFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
 
                     val priorityOptions = listOf(
-                        "all" to "All Priorities",
+                        "all" to "All priorities",
                         "Critical" to "Critical",
                         "Urgent" to "Urgent",
                         "High" to "High",
@@ -387,10 +370,10 @@ fun RemindersScreen(
                     )
                     AppDropdownFilterButton(
                         label = "Priority",
-                        selectedValue = priorityFilter,
+                        selectedValue = draftPriorityFilter,
                         options = priorityOptions,
-                        onOptionSelected = onPriorityFilterChange,
-                        isHighlighted = priorityFilter != "all",
+                        onOptionSelected = { draftPriorityFilter = it },
+                        isHighlighted = draftPriorityFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -401,25 +384,25 @@ fun RemindersScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val dateOptions = listOf(
-                        "all" to "All Dates",
+                        "all" to "Any date",
                         "today" to "Today",
                         "tomorrow" to "Tomorrow",
-                        "this_week" to "This Week",
-                        "next_week" to "Next Week",
-                        "this_month" to "This Month",
-                        "past" to "Past Due"
+                        "this_week" to "This week",
+                        "next_week" to "Next week",
+                        "this_month" to "This month",
+                        "past" to "Past due"
                     )
                     AppDropdownFilterButton(
                         label = "Date",
-                        selectedValue = dateFilter,
+                        selectedValue = draftDateFilter,
                         options = dateOptions,
-                        onOptionSelected = onDateFilterChange,
-                        isHighlighted = dateFilter != "all",
+                        onOptionSelected = { draftDateFilter = it },
+                        isHighlighted = draftDateFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
 
                     val timeOptions = listOf(
-                        "all" to "All Times",
+                        "all" to "Any time",
                         "morning" to if (is24H) "Morning (05:00–12:00)" else "Morning (5 AM–12 PM)",
                         "afternoon" to if (is24H) "Afternoon (12:00–17:00)" else "Afternoon (12 PM–5 PM)",
                         "evening" to if (is24H) "Evening (17:00–21:00)" else "Evening (5 PM–9 PM)",
@@ -427,10 +410,10 @@ fun RemindersScreen(
                     )
                     AppDropdownFilterButton(
                         label = "Time",
-                        selectedValue = timeOfDayFilter,
+                        selectedValue = draftTimeOfDayFilter,
                         options = timeOptions,
-                        onOptionSelected = onTimeOfDayFilterChange,
-                        isHighlighted = timeOfDayFilter != "all",
+                        onOptionSelected = { draftTimeOfDayFilter = it },
+                        isHighlighted = draftTimeOfDayFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1224,12 +1207,12 @@ fun ReminderItemCard(
     val typo = AppThemeTypography.typography
     val cardShape = RoundedCornerShape(12.dp)
     val cardBorder = if (isSelected) {
-        BorderStroke(1.5.dp, s.primary)
+        BorderStroke(2.dp, s.primary)
     } else {
-        BorderStroke(1.dp, s.border)
+        BorderStroke(1.dp, s.borderStrong)
     }
     val cardContainerColor = if (isSelected) {
-        s.primarySoft.copy(alpha = 0.35f)
+        if (s.isDark) s.primarySoft else androidx.compose.ui.graphics.Color(0xFFEDF4FF)
     } else {
         s.surface
     }
@@ -1275,7 +1258,7 @@ fun ReminderItemCard(
         shape = cardShape,
         color = cardContainerColor,
         border = cardBorder,
-        shadowElevation = if (s.isDark) 0.dp else 1.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(cardShape)

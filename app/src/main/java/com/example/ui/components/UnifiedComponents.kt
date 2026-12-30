@@ -1,16 +1,22 @@
 package com.example.ui.components
 
+import android.provider.Settings
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,10 +31,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -60,6 +68,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +77,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -77,6 +90,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -313,66 +327,204 @@ fun SectionHeader(
 }
 
 /**
- * Equal-width tabs with a full-cell selected surface and real 48dp touch cells.
- * Selection remains caller-owned; labels truncate rather than widening a cell.
+ * Descriptor for a tab item in [AppSegmentedTabs].
+ */
+data class AppSegmentedTabItem<K>(
+    val key: K,
+    val label: String,
+    val icon: ImageVector? = null,
+    val enabled: Boolean = true,
+    val testTag: String? = null
+)
+
+/**
+ * Custom-branded segmented tab panel for LifeMaxxing OS.
+ *
+ * - Container: #EDF2FB (Light) / semantic.field (Dark), 1dp #D5DFF0 border, 12dp radius, 50dp min height, 1dp padding
+ * - Selected tab: #FFFFFF (Light) / semantic.surface2 (Dark), 1dp #B8CDF8 border, 10dp radius, #2563EB 14sp Medium text
+ * - Unselected tab: Transparent, #475569 (Light) / semantic.ink2 (Dark) 14sp Medium text
+ * - Adapts to horizontal scroll for >4 tabs, long labels, or large font scaling.
+ * - Respects system reduced-motion settings and maintains >= 48dp touch targets.
+ */
+@Composable
+fun <K> AppSegmentedTabs(
+    tabs: List<AppSegmentedTabItem<K>>,
+    selectedKey: K,
+    onSelect: (K) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    scrollable: Boolean? = null
+) {
+    val s = AppThemeTokens.semantic
+    val context = LocalContext.current
+    val fontScale = LocalDensity.current.fontScale
+
+    val reducedMotion = remember(context) {
+        try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        } catch (_: Exception) {
+            false
+        }
+    }
+    val animDuration = if (reducedMotion) 0 else 175
+
+    val containerShape = RoundedCornerShape(12.dp)
+    val selectedTabShape = RoundedCornerShape(10.dp)
+
+    val containerBg = if (s.isDark) s.field else Color(0xFFEDF2FB)
+    val containerBorder = s.borderStrong
+    val selectedBg = if (s.isDark) s.surface2 else s.surface
+    val selectedBorder = if (s.isDark) s.primary else Color(0xFFB8CDF8)
+    val selectedTextColor = s.primaryInk
+    val unselectedTextColor = if (s.isDark) s.ink2 else Color(0xFF475569)
+
+    val maxLabelLen = remember(tabs) { tabs.maxOfOrNull { it.label.length } ?: 0 }
+    val hasIcons = remember(tabs) { tabs.any { it.icon != null } }
+    val useScrollable = scrollable ?: (
+        tabs.size > 4 ||
+            fontScale >= 1.3f ||
+            (tabs.size >= 4 && (maxLabelLen >= 10 || hasIcons)) ||
+            (tabs.size >= 3 && maxLabelLen >= 15)
+        )
+
+    val rowModifier = modifier
+        .fillMaxWidth()
+        .height(IntrinsicSize.Min)
+        .heightIn(min = 50.dp)
+        .selectableGroup()
+        .clip(containerShape)
+        .background(containerBg)
+        .border(1.dp, containerBorder, containerShape)
+        .padding(1.dp)
+        .then(if (useScrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+
+    Row(
+        modifier = rowModifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEach { tab ->
+            val isSelected = tab.key == selectedKey
+            val isEnabled = enabled && tab.enabled
+            val interactionSource = remember(tab.key) { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+
+            val tabBg by animateColorAsState(
+                targetValue = when {
+                    isSelected -> selectedBg
+                    isPressed -> if (s.isDark) s.primarySoft.copy(alpha = 0.22f) else Color(0xFFE5EDFF)
+                    else -> Color.Transparent
+                },
+                animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+                label = "segmented_tab_bg"
+            )
+            val tabBorder by animateColorAsState(
+                targetValue = if (isSelected) selectedBorder else Color.Transparent,
+                animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+                label = "segmented_tab_border"
+            )
+            val targetTextColor = when {
+                !isEnabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+                isSelected -> selectedTextColor
+                else -> unselectedTextColor
+            }
+            val tabTextColor by animateColorAsState(
+                targetValue = targetTextColor,
+                animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
+                label = "segmented_tab_text"
+            )
+
+            val cellModifier = if (useScrollable) {
+                Modifier
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
+                    .minimumInteractiveComponentSize()
+            } else {
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
+                    .minimumInteractiveComponentSize()
+            }
+
+            Box(
+                modifier = cellModifier
+                    .then(if (isSelected && !s.isDark) Modifier.shadow(1.dp, selectedTabShape, clip = false) else Modifier)
+                    .clip(selectedTabShape)
+                    .background(tabBg)
+                    .then(
+                        if (tabBorder != Color.Transparent) {
+                            Modifier.border(1.dp, tabBorder, selectedTabShape)
+                        } else Modifier
+                    )
+                    .semantics {
+                        selected = isSelected
+                        role = Role.Tab
+                    }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        enabled = isEnabled,
+                        role = Role.Tab,
+                        onClick = { onSelect(tab.key) }
+                    )
+                    .then(if (tab.testTag != null) Modifier.testTag(tab.testTag) else Modifier)
+                    .padding(horizontal = if (useScrollable) 12.dp else 8.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                ) {
+                    if (tab.icon != null) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = null,
+                            tint = tabTextColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = tabTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Convenience string-based overload of [AppSegmentedTabs] preserving full backward compatibility.
  */
 @Composable
 fun AppSegmentedTabs(
     options: List<String>,
     selected: String,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    scrollable: Boolean? = null
 ) {
-    val s = AppThemeTokens.semantic
-    val typo = AppThemeTypography.typography
-    val trackColor = if (s.isDark) s.field else s.surface2
-    val activePillColor = if (s.isDark) s.surface2 else s.surface
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .selectableGroup()
-            .clip(AppThemeTokens.Shape.Control)
-            .background(trackColor)
-            .border(1.dp, s.border, AppThemeTokens.Shape.Control)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                CompactInteractiveTarget(
-                    onClick = { onSelect(option) },
-                    modifier = Modifier.fillMaxWidth(),
-                    role = Role.Tab,
-                    selected = isSelected
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 38.dp)
-                            .then(
-                                if (isSelected && !s.isDark) {
-                                    Modifier.shadow(2.dp, AppThemeTokens.Shape.Pill, clip = false)
-                                } else Modifier
-                            )
-                            .clip(AppThemeTokens.Shape.Pill)
-                            .background(if (isSelected) activePillColor else Color.Transparent)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = option,
-                            style = typo.description.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (isSelected) s.ink else s.ink2,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
+    AppSegmentedTabs(
+        tabs = options.map { AppSegmentedTabItem(key = it, label = it) },
+        selectedKey = selected,
+        onSelect = onSelect,
+        modifier = modifier,
+        enabled = enabled,
+        scrollable = scrollable
+    )
 }
 
 /**
@@ -408,6 +560,7 @@ fun AppProgressBar(
 /**
  * Flat Category Card used identically on Home and Areas.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CategoryCard(
     name: String,
@@ -416,18 +569,28 @@ fun CategoryCard(
     progressPct: Int,
     isAlternate: Boolean = false,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    isSelected: Boolean = false
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
     val bannerColor = if (isAlternate) s.catB else s.catA
 
     Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AppThemeTokens.Shape.Card)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         shape = AppThemeTokens.Shape.Card,
         color = s.surface,
-        border = BorderStroke(1.dp, s.border),
+        border = BorderStroke(
+            if (isSelected) 2.dp else 1.dp,
+            if (isSelected) s.primary else s.border
+        ),
         shadowElevation = if (s.isDark) 0.dp else 1.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -630,17 +793,26 @@ fun UnifiedItemCard(
     completedFooterLabel: String = "Completed",
     showFooter: Boolean = true,
     isSelected: Boolean = false,
+    inSelectionMode: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    val cardBorderColor = if (isSelected) s.primary else s.border
-    val cardBg = if (isSelected) s.primarySoft.copy(alpha = 0.35f) else s.surface
+    val cardShape = RoundedCornerShape(12.dp)
+    val cardBorderColor = if (inSelectionMode && isSelected) s.primary else s.borderStrong
+    val cardBg = if (inSelectionMode && isSelected) {
+        if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
+    } else {
+        s.surface
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .semantics {
+                if (inSelectionMode) selected = isSelected
+            }
             .then(
                 if (onClick != null || onLongClick != null) {
                     Modifier.combinedClickable(
@@ -649,31 +821,41 @@ fun UnifiedItemCard(
                     )
                 } else Modifier
             ),
-        shape = AppThemeTokens.Shape.Card,
+            shape = cardShape,
         color = cardBg,
-        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, cardBorderColor),
-        shadowElevation = if (s.isDark) 0.dp else 1.dp
+            border = BorderStroke(if (inSelectionMode && isSelected) 2.dp else 1.dp, cardBorderColor),
+            shadowElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(AppThemeTokens.Grid.PanelPadding),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Top row: checkbox + title (+ optional subtitle) on left, badge on right
+                // Top row: 20dp visual control (48dp touch target in normal mode) + title + badge aligned to first title line
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    if (showCheckbox && onToggleDone != null) {
+                    if (inSelectionMode) {
+                        AppCardSelectionBadge(
+                            isSelected = isSelected,
+                            inSelectionMode = true,
+                            size = AppThemeTokens.IconSize.Selection
+                        )
+                    } else if (showCheckbox && onToggleDone != null) {
                         Box(
                             modifier = Modifier
-                                .padding(top = 1.dp)
-                                .size(AppThemeTokens.Control.Checkbox)
+                                .layout { measurable, _ ->
+                                    val touchPx = AppThemeTokens.Control.TouchTarget.roundToPx()
+                                    val visualPx = AppThemeTokens.IconSize.Selection.roundToPx()
+                                    val placeable = measurable.measure(Constraints.fixed(touchPx, touchPx))
+                                    val offset = (visualPx - touchPx) / 2
+                                    layout(visualPx, visualPx) {
+                                        placeable.place(offset, offset)
+                                    }
+                                }
                                 .toggleable(
                                     value = isDone,
                                     role = Role.Checkbox,
@@ -685,17 +867,21 @@ fun UnifiedItemCard(
                                 imageVector = if (isDone) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
                                 contentDescription = if (isDone) "Mark incomplete" else "Mark complete",
                                 tint = if (isDone) s.primary else s.borderStrong,
-                                modifier = Modifier.size(AppThemeTokens.Control.Checkbox)
+                                modifier = Modifier.size(AppThemeTokens.IconSize.Selection)
                             )
                         }
                     }
+
                     Column(
-                        modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
+                ) {
                         Text(
                             text = title,
                             style = typo.cardTitle.copy(
+                                fontSize = 16.sp,
+                                lineHeight = 22.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                             ),
                             color = if (isDone) s.muted else s.ink,
@@ -703,16 +889,16 @@ fun UnifiedItemCard(
                             overflow = TextOverflow.Ellipsis
                         )
                         if (!subtitle.isNullOrBlank()) {
-                            Text(
+                        Text(
                                 text = subtitle,
                                 style = typo.description.copy(fontWeight = FontWeight.Medium),
                                 color = s.ink2,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+
                 if (badge != null) {
                     badge()
                 }
@@ -750,27 +936,36 @@ fun UnifiedItemCard(
             if (showFooter) {
                 HorizontalDivider(thickness = 1.dp, color = s.border)
                 if (isDone && onToggleDone != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AppThemeTokens.Shape.Pill)
-                            .clickable(role = Role.Button, onClick = onToggleDone)
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckBox,
-                            contentDescription = null,
-                            tint = s.goodInk,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
+                    if (inSelectionMode) {
                         Text(
                             text = completedFooterLabel,
-                            style = typo.description.copy(fontWeight = FontWeight.SemiBold),
-                            color = s.goodInk
+                            style = typo.description.copy(fontWeight = FontWeight.Medium),
+                            color = s.goodInk,
+                            modifier = Modifier.padding(vertical = 2.dp)
                         )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(AppThemeTokens.Shape.Pill)
+                                .clickable(role = Role.Button, onClick = onToggleDone)
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckBox,
+                                contentDescription = null,
+                                tint = s.goodInk,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = completedFooterLabel,
+                                style = typo.description.copy(fontWeight = FontWeight.SemiBold),
+                                color = s.goodInk
+                            )
+                        }
                     }
                 } else {
                     Row(
@@ -787,7 +982,7 @@ fun UnifiedItemCard(
                                     imageVector = footerStatusIcon,
                                     contentDescription = null,
                                     tint = if (footerStatusLate) s.lateInk else s.primaryInk,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                                 )
                             }
                             if (!footerStatusText.isNullOrBlank()) {
@@ -813,7 +1008,7 @@ fun UnifiedItemCard(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            if (footerActionLabel != null && onFooterAction != null) {
+                            if (!inSelectionMode && footerActionLabel != null && onFooterAction != null) {
                                 AppCompactButton(
                                     label = footerActionLabel,
                                     icon = footerActionIcon,

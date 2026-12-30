@@ -203,41 +203,43 @@ fun AreasScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftStatusFilter by remember(showFilterDrawer, statusFilter) { mutableStateOf(statusFilter) }
+        var draftWeightFilter by remember(showFilterDrawer, weightFilter) { mutableStateOf(weightFilter) }
+        val hasDraftAreaFilters = draftStatusFilter != "all" || draftWeightFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = activeFilterCount > 0,
+            hasActiveFilters = hasDraftAreaFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                statusFilter = "all"
-                weightFilter = "all"
+                draftStatusFilter = "all"
+                draftWeightFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
-                    options = listOf(
-                        "all" to "All",
-                        "active" to "Active",
-                        "disabled" to "Disabled"
-                    ),
-                    selectedKey = statusFilter,
-                    onKeySelected = { statusFilter = it }
-                )
+            onApply = {
+                statusFilter = draftStatusFilter
+                weightFilter = draftWeightFilter
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Detailed Filters",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    AppDropdownFilterButton(
+                        label = "Status",
+                        selectedValue = draftStatusFilter,
+                        options = listOf(
+                            "all" to "All status",
+                            "active" to "Active",
+                            "disabled" to "Disabled"
+                        ),
+                        onOptionSelected = { draftStatusFilter = it },
+                        isHighlighted = draftStatusFilter != "all",
+                        modifier = Modifier.weight(1f)
+                    )
+
                     val weightOptions = listOf(
-                        "all" to "All Weights",
+                        "all" to "All weights",
                         "5" to "Weight 5 (Highest)",
                         "4" to "Weight 4 (High)",
                         "3" to "Weight 3 (Medium)",
@@ -246,10 +248,10 @@ fun AreasScreen(
                     )
                     AppDropdownFilterButton(
                         label = "Weight",
-                        selectedValue = weightFilter,
+                        selectedValue = draftWeightFilter,
                         options = weightOptions,
-                        onOptionSelected = { weightFilter = it },
-                        isHighlighted = weightFilter != "all",
+                        onOptionSelected = { draftWeightFilter = it },
+                        isHighlighted = draftWeightFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -312,30 +314,22 @@ fun AreasScreen(
                             val doneItems = areaTasks.count { it.done } + areaHabits.count { it.id in todayDoneHabitIds }
                             val pct = if (totalItems > 0) ((doneItems * 100) / totalItems).coerceIn(0, 100) else 0
 
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .combinedClickable(
-                                        onClick = {
-                                            if (inSelectionMode) onToggleSelection(area.id)
-                                            else onEditArea(area)
-                                        },
-                                        onLongClick = {
-                                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                            if (!inSelectionMode) onStartMultiSelect("areas", area.id)
-                                            else onToggleSelection(area.id)
-                                        }
-                                    )
-                            ) {
+                            Box(modifier = Modifier.weight(1f)) {
                                 com.example.ui.components.CategoryCard(
                                     name = area.name,
                                     itemCount = totalItems,
                                     doneCount = doneItems,
                                     progressPct = pct,
                                     isAlternate = index % 2 == 1,
+                                    isSelected = isSelected,
                                     onClick = {
                                         if (inSelectionMode) onToggleSelection(area.id)
                                         else onEditArea(area)
+                                    },
+                                    onLongClick = {
+                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                        if (!inSelectionMode) onStartMultiSelect("areas", area.id)
+                                        else onToggleSelection(area.id)
                                     }
                                 )
                                 if (inSelectionMode) {

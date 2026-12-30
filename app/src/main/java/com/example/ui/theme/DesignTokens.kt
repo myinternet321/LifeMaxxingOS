@@ -292,13 +292,26 @@ object AppThemeTokens {
         val InputHeight = 44.dp
         val IconButton = 40.dp
         val Avatar = 36.dp
-        val Icon = 20.dp
+        val Icon = 18.dp
         val SmallIcon = 16.dp
-        val Checkbox = 22.dp
+        val Checkbox = 20.dp
         val BadgeHeight = 23.dp
         val Stroke = 1.dp
         val AppBar = 56.dp
         val Fab = 48.dp
+    }
+
+    /** Standardized visual icon dimensions (touch targets remain >= 48dp). */
+    object IconSize {
+        val Chevron: Dp = 14.dp
+        val InlineMeta: Dp = 16.dp
+        val Toolbar: Dp = 18.dp
+        val NavigationBack: Dp = 18.dp
+        val SearchFilterSort: Dp = 18.dp
+        val Selection: Dp = 20.dp
+        val BottomNav: Dp = 20.dp
+        val BulkAction: Dp = 20.dp
+        val PrimaryAdd: Dp = 22.dp
     }
 
     /** Centralized native Android Material 3 form dimensions. */

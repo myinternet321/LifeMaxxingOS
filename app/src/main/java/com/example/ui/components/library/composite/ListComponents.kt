@@ -220,15 +220,32 @@ fun SettingsListItem(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    BasicListItem(
-        title = title,
-        subtitle = subtitle,
-        trailing = if (checked != null && onCheckedChange != null) {
-            { Switch(checked = checked, onCheckedChange = onCheckedChange) }
-        } else null,
-        onClick = onClick,
-        modifier = modifier
-    )
+    when {
+        checked != null && onCheckedChange != null -> {
+            SettingsSwitchRow(
+                title = title,
+                subtitle = subtitle,
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                modifier = modifier
+            )
+        }
+        onClick != null -> {
+            SettingsNavigationRow(
+                title = title,
+                subtitle = subtitle,
+                onClick = onClick,
+                modifier = modifier
+            )
+        }
+        else -> {
+            BasicListItem(
+                title = title,
+                subtitle = subtitle,
+                modifier = modifier
+            )
+        }
+    }
 }
 
 @Composable

@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.Area
 import com.example.data.model.Goal
 import com.example.data.model.Habit
@@ -622,7 +623,7 @@ object GlobalSortEngine {
 
 /**
  * Reusable Material 3 Sort Bottom Sheet (24dp top corners, drag handle, 16dp padding,
- * 18sp title, grouped Order + Sort field options, Reset, and sticky Apply button).
+ * 18sp title, two inline-label selectors for Sort by and Order, Reset, and sticky Apply sort button).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -632,7 +633,8 @@ fun <T> GlobalSortBottomSheet(
     options: List<SortFieldDefinition<T>>,
     onSortStateChange: (GlobalSortState) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String = "Sort"
 ) {
     if (!visible) return
     val s = AppThemeTokens.semantic
@@ -641,8 +643,47 @@ fun <T> GlobalSortBottomSheet(
     var draftState by remember(visible, sortState) { mutableStateOf(sortState) }
 
     val activeField = options.find { it.id == draftState.fieldId } ?: options.firstOrNull()
-    val ascLabel = activeField?.ascLabel ?: "Ascending"
-    val descLabel = activeField?.descLabel ?: "Descending"
+    val activeFieldId = activeField?.id ?: draftState.fieldId
+    val ascLabel = formatSortDirectionLabel(
+        raw = activeField?.ascLabel ?: "Ascending",
+        fieldId = activeFieldId,
+        isAscending = true
+    )
+    val descLabel = formatSortDirectionLabel(
+        raw = activeField?.descLabel ?: "Descending",
+        fieldId = activeFieldId,
+        isAscending = false
+    )
+
+    val fieldOptions = remember(options) {
+        options.map { it.id to it.label }
+    }
+    val defaultDirection = activeField?.defaultDirection ?: SortDirection.DESCENDING
+    val directionTabs = remember(ascLabel, descLabel, defaultDirection, draftState.direction) {
+        val ordered = if (defaultDirection == SortDirection.ASCENDING) {
+            listOf(
+                SortDirection.ASCENDING to ascLabel,
+                SortDirection.DESCENDING to descLabel
+            )
+        } else {
+            listOf(
+                SortDirection.DESCENDING to descLabel,
+                SortDirection.ASCENDING to ascLabel
+            )
+        }
+        ordered.map { (dir, label) ->
+            AppSegmentedTabItem(
+                key = dir,
+                label = label,
+                icon = if (draftState.direction == dir) Icons.Default.Check else null,
+                testTag = if (dir == SortDirection.ASCENDING) {
+                    "global_sort_direction_asc"
+                } else {
+                    "global_sort_direction_toggle"
+                }
+            )
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -650,134 +691,62 @@ fun <T> GlobalSortBottomSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = s.surface,
         contentColor = s.ink,
-        tonalElevation = if (s.isDark) 0.dp else 2.dp,
+        tonalElevation = 0.dp,
         dragHandle = { BottomSheetDefaults.DragHandle(color = s.borderStrong) },
-        modifier = modifier.testTag("global_sort_bar")
+        modifier = modifier.fillMaxWidth().testTag("global_sort_bar")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             AppControlSheetHeader(
-                title = "Sort by",
+                title = title,
                 showReset = !draftState.isDefault(),
                 onReset = { draftState = GlobalSortState() }
             )
-
-            HorizontalDivider(thickness = 1.dp, color = s.border)
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Direction group
+                AppDropdownFilterButton(
+                    label = "Sort by",
+                    selectedValue = activeFieldId,
+                    options = fieldOptions,
+                    onOptionSelected = { selectedId ->
+                        val selectedField = options.find { it.id == selectedId }
+                        draftState = GlobalSortState(
+                            fieldId = selectedId,
+                            direction = selectedField?.defaultDirection ?: draftState.direction
+                        )
+                    },
+                    isHighlighted = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("global_sort_field_selector")
+                )
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Order",
-                        style = typo.chip.copy(fontWeight = FontWeight.Bold),
+                        style = typo.description.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
                         color = s.muted
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val directions = listOf(
-                            Triple(SortDirection.DESCENDING, descLabel, Icons.Default.ArrowDownward),
-                            Triple(SortDirection.ASCENDING, ascLabel, Icons.Default.ArrowUpward)
-                        )
-                        directions.forEach { (dir, label, icon) ->
-                            val isSelected = draftState.direction == dir
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
-                                    .clip(AppShapes.Control)
-                                    .background(if (isSelected) s.primarySoft else s.surface2)
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) s.primary else s.border,
-                                        AppShapes.Control
-                                    )
-                                    .clickable(role = Role.RadioButton) {
-                                        draftState = draftState.copy(direction = dir)
-                                    }
-                                    .semantics { selected = isSelected }
-                                    .testTag(
-                                        if (dir == SortDirection.ASCENDING) "global_sort_direction_asc"
-                                        else "global_sort_direction_toggle"
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (isSelected) s.primaryInk else s.ink2,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = label,
-                                    style = typo.chip.copy(
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (isSelected) s.primaryInk else s.ink2,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Field group
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Field",
-                        style = typo.chip.copy(fontWeight = FontWeight.Bold),
-                        color = s.muted
+                    AppSegmentedTabs(
+                        tabs = directionTabs,
+                        selectedKey = draftState.direction,
+                        onSelect = { selectedDir ->
+                            draftState = draftState.copy(direction = selectedDir)
+                        },
+                        scrollable = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("global_sort_direction_selector")
                     )
-                    options.forEach { opt ->
-                        val isSelected = opt.id == draftState.fieldId
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = AppThemeTokens.Control.TouchTarget)
-                                .clip(AppShapes.Control)
-                                .background(if (isSelected) s.primarySoft else Color.Transparent)
-                                .clickable(role = Role.RadioButton) {
-                                    draftState = GlobalSortState(
-                                        fieldId = opt.id,
-                                        direction = opt.defaultDirection
-                                    )
-                                }
-                                .semantics { selected = isSelected }
-                                .testTag("global_sort_field_${opt.id}")
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = opt.label,
-                                style = typo.body.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = if (isSelected) s.primaryInk else s.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    tint = s.primaryInk,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -785,14 +754,38 @@ fun <T> GlobalSortBottomSheet(
                 onApply = {
                     onSortStateChange(draftState)
                     onClose()
-                }
+                },
+                applyLabel = "Apply sort",
+                showDivider = false
             )
         }
     }
 }
 
+private fun formatSortDirectionLabel(
+    raw: String,
+    fieldId: String,
+    isAscending: Boolean
+): String = when (fieldId) {
+    GlobalSortState.DEFAULT_SORT_FIELD_ID -> if (isAscending) "Oldest first" else "Newest first"
+    "scheduled_time" -> if (isAscending) "Earliest first" else "Latest first"
+    "priority" -> if (isAscending) "Lowest first" else "Highest first"
+    "title", "category", "project" -> if (isAscending) "A to Z" else "Z to A"
+    else -> when (raw) {
+        "Oldest → Newest" -> "Oldest first"
+        "Newest → Oldest" -> "Newest first"
+        "Earliest → Latest" -> "Earliest first"
+        "Latest → Earliest" -> "Latest first"
+        "A → Z" -> "A to Z"
+        "Z → A" -> "Z to A"
+        else -> raw
+    }
+}
+
 /**
  * Backward-compatible alias delegating to [GlobalSortBottomSheet].
+ * Legacy inline-drawer padding passed via [modifier] is intentionally not forwarded
+ * to the modal bottom sheet so it always spans full width like [AppFilterBottomSheet].
  */
 @Composable
 fun <T> GlobalSortDrawer(
@@ -801,7 +794,8 @@ fun <T> GlobalSortDrawer(
     options: List<SortFieldDefinition<T>>,
     onSortStateChange: (GlobalSortState) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String = "Sort"
 ) {
     GlobalSortBottomSheet(
         visible = visible,
@@ -809,7 +803,7 @@ fun <T> GlobalSortDrawer(
         options = options,
         onSortStateChange = onSortStateChange,
         onClose = onClose,
-        modifier = modifier
+        title = title
     )
 }
 

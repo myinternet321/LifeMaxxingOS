@@ -123,7 +123,7 @@ import com.example.ui.components.AppActiveFiltersSummary
 import com.example.ui.components.AppActiveSortSummary
 import com.example.ui.components.AppCardSelectionBadge
 import com.example.ui.components.AppFilterBar
-import com.example.ui.components.AppFilterChipRow
+import com.example.ui.components.AppDropdownFilterButton
 import com.example.ui.components.AppFilterDrawer
 import com.example.ui.components.AppTopBar
 import com.example.ui.components.GlobalSortDrawer
@@ -728,24 +728,32 @@ private fun JournalListingView(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = isFilterActive,
+            hasActiveFilters = draftDateFilter != "all",
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                dateFilter = "all"
+                draftDateFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
+            onApply = {
+                dateFilter = draftDateFilter
+            },
+            detailedFiltersContent = {
+                AppDropdownFilterButton(
+                    label = "Date",
+                    selectedValue = draftDateFilter,
                     options = listOf(
-                        "all" to "All Time",
+                        "all" to "All time",
                         "today" to "Today",
-                        "week" to "This Week",
-                        "month" to "This Month"
+                        "week" to "This week",
+                        "month" to "This month"
                     ),
-                    selectedKey = dateFilter,
-                    onKeySelected = { dateFilter = it }
+                    onOptionSelected = { draftDateFilter = it },
+                    isHighlighted = draftDateFilter != "all",
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         )

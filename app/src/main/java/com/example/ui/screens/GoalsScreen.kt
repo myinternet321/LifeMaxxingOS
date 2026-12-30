@@ -232,63 +232,45 @@ fun GoalsScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftAreaFilter by remember(showFilterDrawer, localAreaFilter) { mutableStateOf(localAreaFilter) }
+        var draftStatusFilter by remember(showFilterDrawer, localStatusFilter) { mutableStateOf(localStatusFilter) }
+        var draftImportanceFilter by remember(showFilterDrawer, importanceFilter) { mutableStateOf(importanceFilter) }
+        val hasDraftGoalFilters = draftAreaFilter != "all" || draftStatusFilter != "all" || draftImportanceFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = isFilterActive,
+            hasActiveFilters = hasDraftGoalFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                localAreaFilter = "all"
-                localStatusFilter = "all"
-                importanceFilter = "all"
-                localSearchQuery = ""
-                onAreaFilterChange("all")
-                onStatusFilterChange("all")
-                onSearchChange("")
+                draftAreaFilter = "all"
+                draftStatusFilter = "all"
+                draftImportanceFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
-                    options = listOf(
-                        "all" to "All Goals",
-                        "in_progress" to "In Progress",
-                        "completed" to "Completed",
-                        "behind" to "Past Deadline"
-                    ),
-                    selectedKey = localStatusFilter,
-                    onKeySelected = {
-                        localStatusFilter = it
-                        onStatusFilterChange(it)
-                    }
-                )
+            onApply = {
+                localAreaFilter = draftAreaFilter
+                localStatusFilter = draftStatusFilter
+                importanceFilter = draftImportanceFilter
+                onAreaFilterChange(draftAreaFilter)
+                onStatusFilterChange(draftStatusFilter)
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Detailed Filters",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val areaOptions = listOf("all" to "All Areas") + activeAreas.map { it.id to it.name }
+                    val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
                         label = "Area",
-                        selectedValue = localAreaFilter,
+                        selectedValue = draftAreaFilter,
                         options = areaOptions,
-                        onOptionSelected = {
-                            localAreaFilter = it
-                            onAreaFilterChange(it)
-                        },
-                        isHighlighted = localAreaFilter != "all",
+                        onOptionSelected = { draftAreaFilter = it },
+                        isHighlighted = draftAreaFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
 
                     val importanceOptions = listOf(
-                        "all" to "All Importance",
+                        "all" to "All importance",
                         "5" to "Level 5 (Crucial)",
                         "4" to "Level 4 (High)",
                         "3" to "Level 3 (Medium)",
@@ -297,13 +279,27 @@ fun GoalsScreen(
                     )
                     AppDropdownFilterButton(
                         label = "Importance",
-                        selectedValue = importanceFilter,
+                        selectedValue = draftImportanceFilter,
                         options = importanceOptions,
-                        onOptionSelected = { importanceFilter = it },
-                        isHighlighted = importanceFilter != "all",
+                        onOptionSelected = { draftImportanceFilter = it },
+                        isHighlighted = draftImportanceFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
+
+                AppDropdownFilterButton(
+                    label = "Status",
+                    selectedValue = draftStatusFilter,
+                    options = listOf(
+                        "all" to "All goals",
+                        "in_progress" to "In progress",
+                        "completed" to "Completed",
+                        "behind" to "Past deadline"
+                    ),
+                    onOptionSelected = { draftStatusFilter = it },
+                    isHighlighted = draftStatusFilter != "all",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         )
 

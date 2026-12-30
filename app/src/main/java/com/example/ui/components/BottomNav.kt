@@ -43,10 +43,10 @@ private data class Destination(val route: String, val title: String, val icon: I
 
 // Original navigation order preserved: Home -> Tasks -> (+) -> Calendar -> More
 private val destinations = listOf(
-    Destination("dashboard", "Home", Icons.Outlined.Home),
-    Destination("tasks", "Tasks", Icons.Outlined.CheckCircle),
-    Destination("calendar", "Calendar", Icons.Outlined.CalendarToday),
-    Destination("more", "More", Icons.Outlined.GridView)
+    Destination("dashboard", "Home", LucideIcons.Home),
+    Destination("tasks", "Tasks", LucideIcons.CheckCircle),
+    Destination("calendar", "Calendar", LucideIcons.Calendar),
+    Destination("more", "More", LucideIcons.LayoutGrid)
 )
 
 private fun activeDestination(screen: String) = destinations.firstOrNull { it.route == screen } ?: destinations.last()
@@ -70,7 +70,7 @@ private fun CreateButton(onClick: () -> Unit) {
                 contentColor = s.onPrimary
             )
         ) {
-            Icon(Icons.Outlined.Add, contentDescription = "Create", modifier = Modifier.size(24.dp))
+            Icon(LucideIcons.Plus, contentDescription = "Create", modifier = Modifier.size(AppThemeTokens.IconSize.PrimaryAdd))
         }
     }
 }
@@ -93,7 +93,7 @@ fun LifeMaxxingBottomNav(
                     selected = activeDestination(currentScreen) == item,
                     onClick = { onNavigate(item.route) },
                     modifier = Modifier.testTag("nav_${item.route}"),
-                    icon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    icon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(AppThemeTokens.IconSize.BottomNav)) },
                     label = {
                         Text(
                             item.title,
@@ -152,7 +152,7 @@ fun LifeMaxxingNavigationRail(
                     selected = activeDestination(currentScreen) == item,
                     onClick = { onNavigate(item.route) },
                     modifier = Modifier.testTag("nav_${item.route}"),
-                    icon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
+                    icon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(AppThemeTokens.IconSize.BottomNav)) },
                     label = {
                         Text(
                             item.title,

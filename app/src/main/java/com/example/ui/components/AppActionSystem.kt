@@ -96,49 +96,52 @@ import com.example.ui.theme.LocalExtendedColors
  */
 object AppIcons {
     // Navigation & Global Shell
-    val Home: ImageVector = Icons.Default.Home
-    val Back: ImageVector = Icons.AutoMirrored.Filled.ArrowBack
-    val Close: ImageVector = Icons.Default.Close
-    val Clear: ImageVector = Icons.Default.Close
-    val Search: ImageVector = Icons.Default.Search
-    val Filter: ImageVector = Icons.Default.FilterAlt // The single canonical Filter (funnel) icon everywhere
-    val Sort: ImageVector = Icons.AutoMirrored.Filled.Sort
-    val MoreNav: ImageVector = Icons.Default.GridView
-    val Overflow: ImageVector = Icons.Default.MoreVert
+    val Home: ImageVector = LucideIcons.Home
+    val Back: ImageVector = LucideIcons.ArrowLeft
+    val Close: ImageVector = LucideIcons.X
+    val Clear: ImageVector = LucideIcons.X
+    val Search: ImageVector = LucideIcons.Search
+    val Filter: ImageVector = LucideIcons.Filter
+    val Sort: ImageVector = LucideIcons.ArrowDownWideNarrow
+    val MoreNav: ImageVector = LucideIcons.LayoutGrid
+    val Overflow: ImageVector = LucideIcons.MoreVertical
 
     // Core Semantic Actions
-    val Add: ImageVector = Icons.Default.Add
-    val Create: ImageVector = Icons.Default.Add
-    val Edit: ImageVector = Icons.Default.Edit // The single canonical Edit action icon everywhere
-    val Delete: ImageVector = Icons.Default.Delete // The single canonical Delete action icon everywhere
-    val Save: ImageVector = Icons.Default.Check
-    val Done: ImageVector = Icons.Default.CheckCircle
+    val Add: ImageVector = LucideIcons.Plus
+    val Create: ImageVector = LucideIcons.Plus
+    val Edit: ImageVector = LucideIcons.Pencil
+    val Delete: ImageVector = LucideIcons.Trash2
+    val Save: ImageVector = LucideIcons.Check
+    val Done: ImageVector = LucideIcons.CheckCircle
+    val Open: ImageVector = LucideIcons.Circle
     val Undo: ImageVector = Icons.AutoMirrored.Filled.Undo
-    val Apply: ImageVector = Icons.Default.Check
-    val Reset: ImageVector = Icons.Default.Refresh
-    val Refresh: ImageVector = Icons.Default.Refresh
-    val Copy: ImageVector = Icons.Default.ContentCopy
-    val Duplicate: ImageVector = Icons.Default.ContentCopy
-    val Share: ImageVector = Icons.Default.Share
-    val Export: ImageVector = Icons.Default.Share
+    val Apply: ImageVector = LucideIcons.Check
+    val Reset: ImageVector = LucideIcons.RefreshCw
+    val Refresh: ImageVector = LucideIcons.RefreshCw
+    val Copy: ImageVector = LucideIcons.Copy
+    val Duplicate: ImageVector = LucideIcons.Copy
+    val Share: ImageVector = LucideIcons.Share2
+    val Export: ImageVector = LucideIcons.Share2
     val Import: ImageVector = Icons.Default.CloudDownload
     val Snooze: ImageVector = Icons.Default.Snooze
-    val Dismiss: ImageVector = Icons.Default.Close
+    val Dismiss: ImageVector = LucideIcons.X
     val Play: ImageVector = Icons.Default.PlayArrow
     val Pause: ImageVector = Icons.Default.Pause
 
     // Domain & Attribute Icons
-    val Calendar: ImageVector = Icons.Default.CalendarToday
-    val Date: ImageVector = Icons.Default.CalendarToday
-    val Time: ImageVector = Icons.Default.AccessTime
-    val Alarm: ImageVector = Icons.Default.Alarm
-    val Notification: ImageVector = Icons.Default.Notifications
+    val Calendar: ImageVector = LucideIcons.Calendar
+    val Date: ImageVector = LucideIcons.Calendar
+    val Time: ImageVector = LucideIcons.Clock
+    val Alarm: ImageVector = LucideIcons.AlarmClock
+    val Notification: ImageVector = LucideIcons.Bell
+    val Priority: ImageVector = LucideIcons.Flag
+    val Area: ImageVector = LucideIcons.Folder
     val Sound: ImageVector = Icons.Default.Audiotrack
-    val Settings: ImageVector = Icons.Default.Settings
-    val Task: ImageVector = Icons.Default.CheckCircle
+    val Settings: ImageVector = LucideIcons.Settings
+    val Task: ImageVector = LucideIcons.CheckCircle
     val Habit: ImageVector = Icons.Default.FitnessCenter
     val Goal: ImageVector = Icons.Default.TrackChanges
-    val Schedule: ImageVector = Icons.Default.Event
+    val Schedule: ImageVector = LucideIcons.Calendar
     val Journal: ImageVector = Icons.Default.EditNote
     val Analytics: ImageVector = Icons.Default.Analytics
     val Info: ImageVector = Icons.Default.Info

@@ -107,23 +107,21 @@ data class MultiSelectState(
 fun AppCardSelectionBadge(
     isSelected: Boolean,
     inSelectionMode: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = com.example.ui.theme.AppThemeTokens.IconSize.Selection
 ) {
     if (!inSelectionMode) return
 
-    val extended = LocalExtendedColors.current
+    val s = com.example.ui.theme.AppThemeTokens.semantic
     Box(
         modifier = modifier
-            .size(24.dp)
+            .size(size)
             .semantics { selected = isSelected }
             .clip(CircleShape)
-            .background(
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-            )
+            .background(if (isSelected) s.primary else s.surface)
             .border(
                 width = if (isSelected) 2.dp else 1.5.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else extended.muted.copy(alpha = 0.6f),
+                color = if (isSelected) s.primary else s.muted.copy(alpha = 0.7f),
                 shape = CircleShape
             ),
         contentAlignment = Alignment.Center
@@ -132,8 +130,8 @@ fun AppCardSelectionBadge(
             Icon(
                 imageVector = Icons.Default.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp)
+                tint = s.onPrimary,
+                modifier = Modifier.size(12.dp)
             )
         }
     }
@@ -280,7 +278,7 @@ fun ContextualMultiSelectActionBar(
                         ActionItem {
                             BulkActionButton(
                                 text = "Done",
-                                icon = Icons.Default.CheckCircle,
+                                icon = LucideIcons.CheckCircle,
                                 enabled = hasSelection,
                                 onClick = { onBulkToggleTasks?.invoke(true) }
                             )
@@ -288,7 +286,7 @@ fun ContextualMultiSelectActionBar(
                         ActionItem {
                             BulkActionButton(
                                 text = "Open",
-                                icon = Icons.Default.RadioButtonUnchecked,
+                                icon = LucideIcons.Circle,
                                 enabled = hasSelection,
                                 onClick = { onBulkToggleTasks?.invoke(false) }
                             )
@@ -297,7 +295,7 @@ fun ContextualMultiSelectActionBar(
                             Box {
                                 BulkActionButton(
                                     text = "Priority",
-                                    icon = Icons.Default.Flag,
+                                    icon = LucideIcons.Flag,
                                     enabled = hasSelection,
                                     onClick = { showPriorityMenu = true }
                                 )
@@ -322,7 +320,7 @@ fun ContextualMultiSelectActionBar(
                                 Box {
                                     BulkActionButton(
                                         text = "Area",
-                                        icon = Icons.Default.Folder,
+                                        icon = LucideIcons.Folder,
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
@@ -349,7 +347,7 @@ fun ContextualMultiSelectActionBar(
                         ActionItem {
                             BulkActionButton(
                                 text = "Done",
-                                icon = Icons.Default.CheckCircle,
+                                icon = LucideIcons.CheckCircle,
                                 enabled = hasSelection,
                                 onClick = { onBulkCompleteReminders?.invoke() }
                             )
@@ -400,7 +398,7 @@ fun ContextualMultiSelectActionBar(
                         ActionItem {
                             BulkActionButton(
                                 text = "Complete",
-                                icon = Icons.Default.CheckCircle,
+                                icon = LucideIcons.CheckCircle,
                                 enabled = hasSelection,
                                 onClick = { onBulkChangeGoalStatus?.invoke("completed") }
                             )
@@ -434,7 +432,7 @@ fun ContextualMultiSelectActionBar(
                                 Box {
                                     BulkActionButton(
                                         text = "Area",
-                                        icon = Icons.Default.Folder,
+                                        icon = LucideIcons.Folder,
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
@@ -461,7 +459,7 @@ fun ContextualMultiSelectActionBar(
                         ActionItem {
                             BulkActionButton(
                                 text = "Log Today",
-                                icon = Icons.Default.CheckCircle,
+                                icon = LucideIcons.CheckCircle,
                                 enabled = hasSelection,
                                 onClick = { onBulkToggleHabitsToday?.invoke() }
                             )
@@ -471,7 +469,7 @@ fun ContextualMultiSelectActionBar(
                                 Box {
                                     BulkActionButton(
                                         text = "Area",
-                                        icon = Icons.Default.Folder,
+                                        icon = LucideIcons.Folder,
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
@@ -500,7 +498,7 @@ fun ContextualMultiSelectActionBar(
                                 Box {
                                     BulkActionButton(
                                         text = "Area",
-                                        icon = Icons.Default.Folder,
+                                        icon = LucideIcons.Folder,
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
@@ -687,7 +685,7 @@ fun ContextualMultiSelectActionBar(
                 ActionItem {
                     BulkActionButton(
                         text = "Delete",
-                        icon = Icons.Default.Delete,
+                        icon = LucideIcons.Trash2,
                         enabled = hasSelection,
                         isDestructive = true,
                         onClick = { showDeleteConfirmDialog = true },
@@ -730,7 +728,7 @@ fun BulkActionButton(
             imageVector = icon,
             contentDescription = null,
             tint = contentColor,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.BulkAction)
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(

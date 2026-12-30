@@ -225,45 +225,52 @@ fun ScheduleScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftDateFilter by remember(showFilterDrawer, selectedDateFilter) { mutableStateOf(selectedDateFilter) }
+        var draftAreaFilter by remember(showFilterDrawer, selectedArea) { mutableStateOf(selectedArea) }
+        val hasDraftScheduleFilters = draftDateFilter != "all" || draftAreaFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = isFilterActive,
+            hasActiveFilters = hasDraftScheduleFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                selectedDateFilter = "all"
-                selectedArea = "all"
+                draftDateFilter = "all"
+                draftAreaFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
-                    options = listOf(
-                        "all" to "All Blocks",
-                        "today" to "Today",
-                        "upcoming" to "Upcoming",
-                        "past" to "Past"
-                    ),
-                    selectedKey = selectedDateFilter,
-                    onKeySelected = { selectedDateFilter = it }
-                )
+            onApply = {
+                selectedDateFilter = draftDateFilter
+                selectedArea = draftAreaFilter
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Filter by Area",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppDropdownFilterButton(
+                        label = "Date",
+                        selectedValue = draftDateFilter,
+                        options = listOf(
+                            "all" to "All blocks",
+                            "today" to "Today",
+                            "upcoming" to "Upcoming",
+                            "past" to "Past"
+                        ),
+                        onOptionSelected = { draftDateFilter = it },
+                        isHighlighted = draftDateFilter != "all",
+                        modifier = Modifier.weight(1f)
                     )
-                )
 
-                val areaOptions = listOf("all" to "All Areas") + areas.filter { it.active }.map { it.id to it.name }
-                AppDropdownFilterButton(
-                    label = "Area",
-                    selectedValue = selectedArea,
-                    options = areaOptions,
-                    onOptionSelected = { selectedArea = it },
-                    isHighlighted = selectedArea != "all",
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    val areaOptions = listOf("all" to "All areas") + areas.filter { it.active }.map { it.id to it.name }
+                    AppDropdownFilterButton(
+                        label = "Area",
+                        selectedValue = draftAreaFilter,
+                        options = areaOptions,
+                        onOptionSelected = { draftAreaFilter = it },
+                        isHighlighted = draftAreaFilter != "all",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         )
 
