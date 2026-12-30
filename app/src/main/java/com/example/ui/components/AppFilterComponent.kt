@@ -100,12 +100,7 @@ fun AppSearchField(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val fieldShape = RoundedCornerShape(12.dp)
-    val textStyle = typo.body.copy(
-        fontSize = 16.sp,
-        lineHeight = 20.sp,
-        color = s.ink,
-        fontWeight = FontWeight.Normal
-    )
+    val textStyle = typo.inputValue.copy(color = s.ink)
 
     BasicTextField(
         value = value,
@@ -147,7 +142,7 @@ fun AppSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = textStyle.copy(color = s.muted),
+                            style = typo.searchPlaceholder.copy(color = s.muted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -269,7 +264,7 @@ internal fun AppControlSheetHeader(
     ) {
         Text(
             text = title,
-            style = typo.sectionTitle.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+            style = typo.sectionHeading,
             color = s.ink,
             modifier = Modifier.semantics { heading() }
         )
@@ -283,7 +278,7 @@ internal fun AppControlSheetHeader(
             ) {
                 Text(
                     text = "Reset",
-                    style = typo.body,
+                    style = typo.buttonLabel,
                     color = if (showReset) s.primaryInk else s.muted.copy(alpha = 0.45f)
                 )
             }
@@ -328,10 +323,7 @@ internal fun AppControlSheetApplyFooter(
             ) {
                 Text(
                     text = applyLabel,
-                    style = typo.body.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    style = typo.buttonLabel
                 )
             }
         }
@@ -563,11 +555,7 @@ fun AppDropdownFilterButton(
             ) {
                 Text(
                     text = label,
-                    style = typo.description.copy(
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Normal
-                    ),
+                    style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
                     color = s.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -586,9 +574,7 @@ fun AppDropdownFilterButton(
                     }
                     Text(
                         text = displayLabel,
-                        style = typo.body.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 20.sp,
+                        style = typo.inputValue.copy(
                             fontWeight = if (isHighlighted) FontWeight.Medium else FontWeight.Normal
                         ),
                         color = s.ink,
@@ -629,8 +615,7 @@ fun AppDropdownFilterButton(
                             Text(
                                 text = title,
                                 style = typo.body.copy(
-                                    fontSize = 15.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
                                 ),
                                 color = if (isSelected) s.primaryInk else s.ink
                             )

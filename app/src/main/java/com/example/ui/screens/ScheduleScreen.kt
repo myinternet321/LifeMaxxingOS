@@ -177,12 +177,13 @@ fun ScheduleScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    com.example.ui.components.AppCircularIconButton(
+                        icon = com.example.ui.components.AppIcons.Add,
+                        contentDescription = "Add Block",
                         onClick = onNewEvent,
+                        style = com.example.ui.components.CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("add_event_button")
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Block", tint = MaterialTheme.colorScheme.primary)
-                    }
+                    )
                 }
             }
         )

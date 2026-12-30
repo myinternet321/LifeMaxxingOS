@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -129,6 +130,7 @@ import com.example.ui.components.AppTopBar
 import com.example.ui.components.GlobalSortDrawer
 import com.example.ui.components.GlobalSortEngine
 import com.example.ui.components.GlobalSortState
+import com.example.ui.components.keyboardAwareFooterInsets
 import com.example.ui.components.MultiSelectState
 import com.example.ui.theme.LocalExtendedColors
 import com.example.ui.theme.LocalIs24HourFormat
@@ -679,17 +681,13 @@ private fun JournalListingView(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (!inSelectionMode) {
-                    IconButton(
+                    com.example.ui.components.AppCircularIconButton(
+                        icon = com.example.ui.components.AppIcons.Add,
+                        contentDescription = "New Note",
                         onClick = onOpenCreate,
+                        style = com.example.ui.components.CircularButtonStyle.Tinted,
                         modifier = Modifier.testTag("create_journal_entry_header_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "New Note",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
+                    )
                 }
             }
         )
@@ -1217,44 +1215,32 @@ fun JournalNotepadEditor(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text("Discard changes?", fontWeight = FontWeight.Bold) },
-            text = { Text("You have unsaved changes in your note. Discard them?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDiscardDialog = false
-                        onClose()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Text("Discard")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { showDiscardDialog = false }) {
-                    Text("Keep Editing")
-                }
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Discard changes?",
+            message = "Your unsaved edits to this note will be lost.",
+            dismissLabel = "Keep editing",
+            confirmLabel = "Discard",
+            isDestructive = true,
+            onDismiss = { showDiscardDialog = false },
+            onConfirm = {
+                showDiscardDialog = false
+                onClose()
             }
         )
     }
-
-    // Smooth WindowInsets & IME handling with zero gap between toolbar and keyboard
-    val bottomInsets = WindowInsets.ime
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
     ) {
-        // TOP HEADER BAR: Back, Date, Save button (WindowInsets statusBar background filled cleanly)
+        // TOP HEADER BAR: Back, Date, Save button (consistent with AppTopBar)
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp,
+            color = com.example.ui.theme.AppThemeTokens.semantic.surface,
+            tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
@@ -1262,7 +1248,8 @@ fun JournalNotepadEditor(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                        .heightIn(min = com.example.ui.theme.AppThemeTokens.Control.AppBar)
+                        .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1277,12 +1264,16 @@ fun JournalNotepadEditor(
                             } else {
                                 onClose()
                             }
-                        }
+                        },
+                        modifier = Modifier
+                            .size(com.example.ui.theme.AppThemeTokens.Control.TouchTarget)
+                            .testTag("top_bar_back_button")
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = com.example.ui.components.AppIcons.Back,
                             contentDescription = "Back",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = com.example.ui.theme.AppThemeTokens.semantic.ink2,
+                            modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.NavigationBack)
                         )
                     }
 
@@ -1351,6 +1342,7 @@ fun JournalNotepadEditor(
                     }
                 }
             }
+            HorizontalDivider(thickness = 1.dp, color = com.example.ui.theme.AppThemeTokens.semantic.border)
         }
     }
 
@@ -1489,7 +1481,7 @@ fun JournalNotepadEditor(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
+                    .keyboardAwareFooterInsets()
             ) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 val scrollState = rememberScrollState()

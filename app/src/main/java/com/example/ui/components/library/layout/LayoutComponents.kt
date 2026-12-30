@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import com.example.ui.components.keyboardAwareFooterInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -177,7 +178,12 @@ fun StickyBottomContainer(
     val s = AppThemeTokens.semantic
     Column(modifier = modifier.fillMaxWidth().background(s.surface)) {
         Divider()
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .keyboardAwareFooterInsets()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
+        ) {
             content()
         }
     }

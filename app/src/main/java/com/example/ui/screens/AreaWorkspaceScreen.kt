@@ -77,12 +77,13 @@ fun AreaWorkspaceScreen(
             title = "${area.name} Workspace",
             onBack = onBack,
             actions = {
-                IconButton(
+                com.example.ui.components.AppCircularIconButton(
+                    icon = com.example.ui.components.AppIcons.Add,
+                    contentDescription = "Add Task",
                     onClick = { onNewTaskInArea(area.id) },
+                    style = com.example.ui.components.CircularButtonStyle.Tinted,
                     modifier = Modifier.testTag("add_task_in_area_button")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Task", tint = MaterialTheme.colorScheme.primary)
-                }
+                )
             }
         )
 

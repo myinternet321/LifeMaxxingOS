@@ -227,30 +227,30 @@ fun CalendarScreen(
                 }
 
                 // Search toggle (Independent of filters)
-                IconButton(
+                com.example.ui.components.AppCircularIconButton(
+                    icon = AppIcons.Search,
+                    contentDescription = "Search",
                     onClick = { isSearchBarOpen = !isSearchBarOpen },
+                    style = if (isSearchBarOpen || filterState.searchQuery.isNotEmpty()) {
+                        com.example.ui.components.CircularButtonStyle.Selected
+                    } else {
+                        com.example.ui.components.CircularButtonStyle.Neutral
+                    },
                     modifier = Modifier.testTag("calendar_search_toggle_button")
-                ) {
-                    Icon(
-                        AppIcons.Search,
-                        contentDescription = "Search",
-                        tint = if (isSearchBarOpen || filterState.searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.SearchFilterSort)
-                    )
-                }
+                )
 
                 // Filter toggle (Independent of search)
-                IconButton(
+                com.example.ui.components.AppCircularIconButton(
+                    icon = AppIcons.Filter,
+                    contentDescription = "Filter",
                     onClick = { isFilterBarOpen = !isFilterBarOpen },
+                    style = if (isFilterBarOpen) {
+                        com.example.ui.components.CircularButtonStyle.Selected
+                    } else {
+                        com.example.ui.components.CircularButtonStyle.Neutral
+                    },
                     modifier = Modifier.testTag("calendar_filter_button")
-                ) {
-                    Icon(
-                        AppIcons.Filter,
-                        contentDescription = "Filter",
-                        tint = if (isFilterBarOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.SearchFilterSort)
-                    )
-                }
+                )
             }
         )
 

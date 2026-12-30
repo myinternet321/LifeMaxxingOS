@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -394,7 +396,8 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                 currentScreen = currentScreen,
                 onNavigate = viewModel::navigateTo,
                 onOpenCreate = { viewModel.setCreateSheetOpen(true) },
-                innerPadding = innerPadding
+                innerPadding = innerPadding,
+                isEdgeToEdgeContent = currentScreen == "journal" && isJournalEditing
             ) {
                 AnimatedContent(
                     targetState = currentScreen,
@@ -1038,17 +1041,25 @@ private fun WorkspacePane(
     onNavigate: (String) -> Unit,
     onOpenCreate: () -> Unit,
     innerPadding: PaddingValues,
+    isEdgeToEdgeContent: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val focusManager = LocalFocusManager.current
-    val bottomPadding = maxOf(
-        innerPadding.calculateBottomPadding(),
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    )
+    val bottomPadding = if (isEdgeToEdgeContent) {
+        0.dp
+    } else {
+        maxOf(
+            innerPadding.calculateBottomPadding(),
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        )
+    }
     Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         if (showRail) LifeMaxxingNavigationRail(currentScreen, onNavigate, onOpenCreate)
         Box(
-            modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = bottomPadding)
+                .consumeWindowInsets(PaddingValues(bottom = bottomPadding))
                 .pointerInput(focusManager) { detectTapGestures(onTap = { focusManager.clearFocus() }) },
             contentAlignment = Alignment.TopCenter
         ) { content() }

@@ -212,19 +212,19 @@ fun AnalyticsScreen(
             subtitle = "${selectedTab.label} • ${selectedWindow.label}",
             onBack = handleAnalyticsBack,
             actions = {
-                IconButton(
+                com.example.ui.components.AppCircularIconButton(
+                    icon = Icons.Default.TableChart,
+                    contentDescription = "Data Explorer",
                     onClick = {
                         selectedTab = AnalyticsTab.DEEP_DIVE
                         selectedDeepDiveSection = DeepDiveSection.RECORDS
                     },
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.TableChart,
-                        contentDescription = "Data Explorer",
-                        tint = if (selectedTab == AnalyticsTab.DEEP_DIVE) MaterialTheme.colorScheme.primary else extended.muted
-                    )
-                }
+                    style = if (selectedTab == AnalyticsTab.DEEP_DIVE) {
+                        com.example.ui.components.CircularButtonStyle.Selected
+                    } else {
+                        com.example.ui.components.CircularButtonStyle.Neutral
+                    }
+                )
             }
         )
 

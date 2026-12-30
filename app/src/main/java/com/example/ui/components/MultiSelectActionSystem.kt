@@ -191,47 +191,20 @@ fun ContextualMultiSelectActionBar(
         } else {
             "${state.count} item${if (state.count > 1) "s" else ""}"
         }
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmDialog = false },
-            title = {
-                Text(
-                    text = "Delete $countText?",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Delete $countText?",
+            message = if (isHashtags) {
+                "Items with these tags will be kept."
+            } else {
+                "This cannot be undone."
             },
-            text = {
-                Text(
-                    text = if (isHashtags) {
-                        "Items with these tags will be kept."
-                    } else {
-                        "This cannot be undone."
-                    },
-                    fontSize = 14.sp
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showDeleteConfirmDialog = false
-                        onDeleteRequest()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Delete", style = MaterialTheme.typography.labelLarge)
-                }
-            },
-            dismissButton = {
-                OutlinedButton(
-                    onClick = { showDeleteConfirmDialog = false },
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Cancel", fontWeight = FontWeight.SemiBold)
-                }
+            dismissLabel = "Cancel",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            onDismiss = { showDeleteConfirmDialog = false },
+            onConfirm = {
+                showDeleteConfirmDialog = false
+                onDeleteRequest()
             }
         )
     }
@@ -753,43 +726,15 @@ fun BulkDeleteConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Delete $count $entityName?",
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        text = {
-            Text(
-                text = "This cannot be undone.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = RoundedCornerShape(10.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                modifier = Modifier.testTag("confirm_bulk_delete_button")
-            ) {
-                Text("Delete", style = MaterialTheme.typography.labelLarge)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.testTag("cancel_bulk_delete_button")
-            ) {
-                Text("Cancel")
-            }
-        }
+    com.example.ui.components.library.composite.AppAlertDialog(
+        title = "Delete $count $entityName?",
+        message = "This cannot be undone.",
+        dismissLabel = "Cancel",
+        confirmLabel = "Delete",
+        isDestructive = true,
+        confirmTestTag = "confirm_bulk_delete_button",
+        dismissTestTag = "cancel_bulk_delete_button",
+        onDismiss = onDismiss,
+        onConfirm = onConfirm
     )
 }

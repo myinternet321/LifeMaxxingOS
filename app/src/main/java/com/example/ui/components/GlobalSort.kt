@@ -730,10 +730,7 @@ fun <T> GlobalSortBottomSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Order",
-                        style = typo.description.copy(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
+                        style = typo.sectionLabel,
                         color = s.muted
                     )
                     AppSegmentedTabs(

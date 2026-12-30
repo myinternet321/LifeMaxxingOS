@@ -1425,7 +1425,7 @@ fun LifeMaxxingDialogScaffold(
     ) {
         BoxWithConstraints(
             Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom))
+                .keyboardAwareFooterInsets()
         ) {
             val shortViewport = maxHeight < 260.dp * LocalDensity.current.fontScale
             val header: @Composable () -> Unit = {
