@@ -20,7 +20,7 @@ import com.example.R
 // Variations require API 26. Below that, declare only the bundled default (400) face:
 // synthesis is an approximation, not exact 500/600/700/800 static-weight rendering.
 @OptIn(ExperimentalTextApi::class)
-val PlusJakartaSansFontFamily = if (Build.VERSION.SDK_INT >= 26) {
+val PlusJakartaSansFontFamily: FontFamily = if (Build.VERSION.SDK_INT >= 26) {
     FontFamily(
         Font(
             resId = R.font.plus_jakarta_sans,
@@ -52,11 +52,12 @@ val PlusJakartaSansFontFamily = if (Build.VERSION.SDK_INT >= 26) {
     FontFamily(Font(resId = R.font.plus_jakarta_sans, weight = FontWeight.Normal))
 }
 
-// Backward-compatible alias
-val InterFontFamily = PlusJakartaSansFontFamily
+// Primary application font family & backward-compatible alias
+val AppFontFamily: FontFamily = PlusJakartaSansFontFamily
+val InterFontFamily: FontFamily = PlusJakartaSansFontFamily
 
 private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float = 0f) = TextStyle(
-    fontFamily = PlusJakartaSansFontFamily,
+    fontFamily = AppFontFamily,
     fontSize = size.sp,
     lineHeight = leading.sp,
     fontWeight = weight,
@@ -64,32 +65,44 @@ private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float
     letterSpacing = trackingEm.em
 )
 
-// Android role sizes are deliberate sp values, not a scale factor over the browser preview.
-// Material and extended roles share this readable hierarchy in both Light and Dark.
+// Centralized Material 3 typography scale (Roboto, compact native Android hierarchy).
 val Typography = Typography(
-    displayLarge = style(30, 36, FontWeight.Bold, -0.025f),
-    displayMedium = style(24, 30, FontWeight.Bold, -0.025f),
-    displaySmall = style(21, 27, FontWeight.Bold, -0.025f),
-    headlineLarge = style(22, 28, FontWeight.Bold, -0.025f),   // h1 / stat value
-    headlineMedium = style(21, 27, FontWeight.Bold, -0.02f),   // screen title
-    headlineSmall = style(18, 24, FontWeight.Bold, -0.015f),
-    titleLarge = style(21, 27, FontWeight.Bold, -0.02f),       // screen title
-    titleMedium = style(16, 22, FontWeight.Bold, -0.015f),     // section title
-    titleSmall = style(15, 21, FontWeight.Bold, 0f),           // compact card title
-    bodyLarge = style(15, 22, FontWeight.Medium, 0f),
-    bodyMedium = style(14, 20, FontWeight.Medium, 0f),         // body
-    bodySmall = style(13, 18, FontWeight.Normal, 0f),          // secondary text
-    labelLarge = style(14, 20, FontWeight.SemiBold, 0f),       // button labels
-    labelMedium = style(12, 16, FontWeight.SemiBold, 0f),      // tab text / chips / field labels
-    labelSmall = style(11, 14, FontWeight.SemiBold, 0f)        // compact metadata / dock
+    displayLarge = style(28, 36, FontWeight.SemiBold, -0.02f),
+    displayMedium = style(24, 32, FontWeight.SemiBold, -0.02f),
+    displaySmall = style(20, 28, FontWeight.SemiBold, -0.015f),
+    headlineLarge = style(20, 28, FontWeight.SemiBold, -0.015f),  // screen title / stat value
+    headlineMedium = style(20, 28, FontWeight.SemiBold, -0.015f), // screen title
+    headlineSmall = style(16, 22, FontWeight.SemiBold, -0.01f),   // section heading
+    titleLarge = style(20, 28, FontWeight.SemiBold, -0.015f),     // ScreenTitle
+    titleMedium = style(16, 22, FontWeight.SemiBold, -0.01f),     // SectionHeading
+    titleSmall = style(15, 21, FontWeight.SemiBold, 0f),          // SubsectionHeading
+    bodyLarge = style(14, 20, FontWeight.Normal, 0f),             // Body / InputValue
+    bodyMedium = style(14, 20, FontWeight.Normal, 0f),            // Body
+    bodySmall = style(13, 18, FontWeight.Normal, 0f),             // SupportingText
+    labelLarge = style(14, 20, FontWeight.Medium, 0f),            // ButtonLabel
+    labelMedium = style(12, 16, FontWeight.Medium, 0f),           // BadgeLabel / NavigationLabel
+    labelSmall = style(12, 16, FontWeight.Medium, 0f)             // NavigationLabel / SectionLabel
 )
 
 @Immutable
 data class ExtendedTypography(
+    // Canonical semantic typography tokens
+    val screenTitle: TextStyle,
+    val sectionHeading: TextStyle,
+    val subsectionHeading: TextStyle,
+    val cardTitle: TextStyle,
+    val settingsRowTitle: TextStyle,
+    val body: TextStyle,
+    val inputValue: TextStyle,
+    val searchPlaceholder: TextStyle,
+    val supportingText: TextStyle,
+    val sectionLabel: TextStyle,
+    val buttonLabel: TextStyle,
+    val navigationLabel: TextStyle,
+    val badgeLabel: TextStyle,
+    // Backward-compatible semantic aliases
     val headTitle: TextStyle,
     val sectionTitle: TextStyle,
-    val cardTitle: TextStyle,
-    val body: TextStyle,
     val description: TextStyle,
     val chip: TextStyle,
     val eyebrow: TextStyle,
@@ -106,15 +119,40 @@ data class ExtendedTypography(
     val labelExtraSmall: TextStyle
 )
 
+private val CanonicalScreenTitle = style(20, 28, FontWeight.SemiBold, -0.015f)
+private val CanonicalSectionHeading = style(16, 22, FontWeight.SemiBold, -0.01f)
+private val CanonicalSubsectionHeading = style(15, 21, FontWeight.SemiBold, 0f)
+private val CanonicalCardTitle = style(14, 20, FontWeight.Medium, 0f)
+private val CanonicalSettingsRowTitle = style(14, 20, FontWeight.Medium, 0f)
+private val CanonicalBody = style(14, 20, FontWeight.Normal, 0f)
+private val CanonicalInputValue = style(14, 20, FontWeight.Normal, 0f)
+private val CanonicalSearchPlaceholder = style(14, 20, FontWeight.Normal, 0f)
+private val CanonicalSupportingText = style(13, 18, FontWeight.Normal, 0f)
+private val CanonicalSectionLabel = style(12, 16, FontWeight.SemiBold, 0.04f)
+private val CanonicalButtonLabel = style(14, 20, FontWeight.Medium, 0f)
+private val CanonicalNavigationLabel = style(12, 16, FontWeight.Medium, 0f)
+private val CanonicalBadgeLabel = style(12, 16, FontWeight.Medium, 0f)
+
 val AppTypographyTokens = ExtendedTypography(
-    headTitle = Typography.titleLarge,
-    sectionTitle = Typography.titleMedium,
-    cardTitle = style(16, 22, FontWeight.Bold, 0f),
-    body = Typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-    description = Typography.bodySmall,
-    chip = style(11, 15, FontWeight.SemiBold, 0f),
-    eyebrow = style(11, 14, FontWeight.Bold, 0.08f),
-    dockLabel = Typography.labelSmall,
+    screenTitle = CanonicalScreenTitle,
+    sectionHeading = CanonicalSectionHeading,
+    subsectionHeading = CanonicalSubsectionHeading,
+    cardTitle = CanonicalCardTitle,
+    settingsRowTitle = CanonicalSettingsRowTitle,
+    body = CanonicalBody,
+    inputValue = CanonicalInputValue,
+    searchPlaceholder = CanonicalSearchPlaceholder,
+    supportingText = CanonicalSupportingText,
+    sectionLabel = CanonicalSectionLabel,
+    buttonLabel = CanonicalButtonLabel,
+    navigationLabel = CanonicalNavigationLabel,
+    badgeLabel = CanonicalBadgeLabel,
+    headTitle = CanonicalScreenTitle,
+    sectionTitle = CanonicalSectionHeading,
+    description = CanonicalSupportingText,
+    chip = CanonicalBadgeLabel,
+    eyebrow = CanonicalSectionLabel,
+    dockLabel = CanonicalNavigationLabel,
     headlineLarge = Typography.headlineLarge,
     headlineMedium = Typography.headlineMedium,
     headlineSmall = Typography.headlineSmall,

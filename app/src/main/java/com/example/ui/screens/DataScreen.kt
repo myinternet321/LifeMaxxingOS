@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -1092,7 +1093,8 @@ fun DataScreen(
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .imePadding(),
                         contentPadding = PaddingValues(
                             start = AppThemeTokens.Spacing.SpaceLG,
                             end = AppThemeTokens.Spacing.SpaceLG,
@@ -1577,41 +1579,34 @@ fun DataScreen(
 
     // Modal Dialog: New Dataset
     if (showNewDatasetDialog) {
-        AlertDialog(
-            onDismissRequest = { showNewDatasetDialog = false },
-            title = { Text("Create New Dataset") },
-            text = {
-                Column {
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "New dataset",
+            dismissLabel = "Cancel",
+            confirmLabel = "Create",
+            confirmEnabled = newDatasetName.isNotBlank(),
+            onDismiss = { showNewDatasetDialog = false },
+            onConfirm = {
+                if (newDatasetName.isNotBlank()) {
+                    onCreateDataset(newDatasetName.trim(), newDatasetDesc.trim())
+                    showNewDatasetDialog = false
+                }
+            },
+            body = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = newDatasetName,
                         onValueChange = { newDatasetName = it },
-                        label = { Text("Dataset Name (e.g. Q4 Sprint, Fitness)") },
+                        label = { Text("Dataset name") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = newDatasetDesc,
                         onValueChange = { newDatasetDesc = it },
-                        label = { Text("Description (Optional)") },
+                        label = { Text("Description (optional)") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (newDatasetName.isNotBlank()) {
-                            onCreateDataset(newDatasetName.trim(), newDatasetDesc.trim())
-                            showNewDatasetDialog = false
-                        }
-                    }
-                ) {
-                    Text("Create & Activate")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showNewDatasetDialog = false }) {
-                    Text("Cancel")
                 }
             }
         )
@@ -1619,41 +1614,34 @@ fun DataScreen(
 
     // Modal Dialog: Rename Dataset
     renameTargetDataset?.let { ds ->
-        AlertDialog(
-            onDismissRequest = { renameTargetDataset = null },
-            title = { Text("Rename Dataset") },
-            text = {
-                Column {
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Rename dataset",
+            dismissLabel = "Cancel",
+            confirmLabel = "Save",
+            confirmEnabled = renameInputName.isNotBlank(),
+            onDismiss = { renameTargetDataset = null },
+            onConfirm = {
+                if (renameInputName.isNotBlank()) {
+                    onRenameDataset(ds.id, renameInputName.trim(), renameInputDesc.trim())
+                    renameTargetDataset = null
+                }
+            },
+            body = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = renameInputName,
                         onValueChange = { renameInputName = it },
-                        label = { Text("Dataset Name") },
+                        label = { Text("Dataset name") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = renameInputDesc,
                         onValueChange = { renameInputDesc = it },
                         label = { Text("Description") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (renameInputName.isNotBlank()) {
-                            onRenameDataset(ds.id, renameInputName.trim(), renameInputDesc.trim())
-                            renameTargetDataset = null
-                        }
-                    }
-                ) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { renameTargetDataset = null }) {
-                    Text("Cancel")
                 }
             }
         )
@@ -1661,91 +1649,59 @@ fun DataScreen(
 
     // Modal Dialog: Duplicate Dataset
     duplicateTargetDataset?.let { ds ->
-        AlertDialog(
-            onDismissRequest = { duplicateTargetDataset = null },
-            title = { Text("Duplicate Dataset") },
-            text = {
-                Column {
-                    Text("This creates a deep clone of '${ds.name}' including all tasks, habits, goals, events, and alarms.")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = duplicateInputName,
-                        onValueChange = { duplicateInputName = it },
-                        label = { Text("New Dataset Name") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Duplicate dataset",
+            message = "Creates a copy of '${ds.name}' with all tasks, habits, goals, events, and alarms.",
+            dismissLabel = "Cancel",
+            confirmLabel = "Duplicate",
+            confirmEnabled = duplicateInputName.isNotBlank(),
+            onDismiss = { duplicateTargetDataset = null },
+            onConfirm = {
+                if (duplicateInputName.isNotBlank()) {
+                    onDuplicateDataset(ds.id, duplicateInputName.trim())
+                    duplicateTargetDataset = null
                 }
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        if (duplicateInputName.isNotBlank()) {
-                            onDuplicateDataset(ds.id, duplicateInputName.trim())
-                            duplicateTargetDataset = null
-                        }
-                    }
-                ) {
-                    Text("Duplicate")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { duplicateTargetDataset = null }) {
-                    Text("Cancel")
-                }
+            body = {
+                OutlinedTextField(
+                    value = duplicateInputName,
+                    onValueChange = { duplicateInputName = it },
+                    label = { Text("New dataset name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         )
     }
 
     // Modal Dialog: Delete Dataset Confirmation
     deleteTargetDataset?.let { ds ->
-        AlertDialog(
-            onDismissRequest = { deleteTargetDataset = null },
-            title = { Text("Delete Dataset?") },
-            text = {
-                Text("Are you sure you want to delete '${ds.name}'? All data within this workspace and any scheduled alarms will be removed.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDeleteDataset(ds.id)
-                        deleteTargetDataset = null
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = extended.bad)
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteTargetDataset = null }) {
-                    Text("Cancel")
-                }
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Delete dataset?",
+            message = "All data and scheduled alarms in '${ds.name}' will be removed.",
+            dismissLabel = "Cancel",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            onDismiss = { deleteTargetDataset = null },
+            onConfirm = {
+                onDeleteDataset(ds.id)
+                deleteTargetDataset = null
             }
         )
     }
 
     // Modal Dialog: Reset Confirmation
     if (showResetConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetConfirmDialog = false },
-            title = { Text("Clear Entire Workspace?") },
-            text = {
-                Text("This will remove all tasks, habits, goals, and schedule events from the active dataset. Default categories will remain.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onResetAll()
-                        showResetConfirmDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = extended.bad)
-                ) {
-                    Text("Clear All Data")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetConfirmDialog = false }) {
-                    Text("Cancel")
-                }
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Clear workspace?",
+            message = "All tasks, habits, goals, and events in the active dataset will be removed. Default areas will remain.",
+            dismissLabel = "Cancel",
+            confirmLabel = "Clear all",
+            isDestructive = true,
+            onDismiss = { showResetConfirmDialog = false },
+            onConfirm = {
+                onResetAll()
+                showResetConfirmDialog = false
             }
         )
     }

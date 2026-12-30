@@ -270,61 +270,41 @@ fun HashtagsScreen(
             keyboardController?.show()
         }
 
-        AlertDialog(
-            onDismissRequest = {
+        com.example.ui.components.library.composite.AppAlertDialog(
+            title = "Add tag",
+            message = "Enter tag name (e.g. work, health, urgent):",
+            dismissLabel = "Cancel",
+            confirmLabel = "Add",
+            confirmEnabled = isInputValid,
+            confirmTestTag = "confirm_add_tag_button",
+            dismissTestTag = "cancel_add_tag_button",
+            onDismiss = {
                 showAddTagDialog = false
                 newTagInput = ""
             },
-            title = { Text("Add New Tag", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Enter tag name (e.g. work, health, urgent):",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = newTagInput,
-                        onValueChange = { newTagInput = it },
-                        singleLine = true,
-                        placeholder = { Text("tag name") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester)
-                            .testTag("tag_input_field"),
-                        isError = newTagInput.isNotBlank() && isDuplicate,
-                        supportingText = if (newTagInput.isNotBlank() && isDuplicate) {
-                            { Text("Tag already exists", color = MaterialTheme.colorScheme.error) }
-                        } else null
-                    )
+            onConfirm = {
+                val norm = HashtagUtils.normalize(newTagInput)
+                if (norm.isNotBlank()) {
+                    onAddCustomTag?.invoke(norm)
                 }
+                newTagInput = ""
+                showAddTagDialog = false
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val norm = HashtagUtils.normalize(newTagInput)
-                        if (norm.isNotBlank()) {
-                            onAddCustomTag?.invoke(norm)
-                        }
-                        newTagInput = ""
-                        showAddTagDialog = false
-                    },
-                    enabled = isInputValid,
-                    modifier = Modifier.testTag("confirm_add_tag_button")
-                ) {
-                    Text("Add")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        showAddTagDialog = false
-                        newTagInput = ""
-                    },
-                    modifier = Modifier.testTag("cancel_add_tag_button")
-                ) {
-                    Text("Cancel")
-                }
+            body = {
+                OutlinedTextField(
+                    value = newTagInput,
+                    onValueChange = { newTagInput = it },
+                    singleLine = true,
+                    placeholder = { Text("Tag name") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .testTag("tag_input_field"),
+                    isError = newTagInput.isNotBlank() && isDuplicate,
+                    supportingText = if (newTagInput.isNotBlank() && isDuplicate) {
+                        { Text("Tag already exists", color = MaterialTheme.colorScheme.error) }
+                    } else null
+                )
             }
         )
     }
@@ -423,18 +403,13 @@ fun HashtagsScreen(
             onClearMultiSelect = onClearMultiSelect,
             actions = {
                 if (selectedTagForDetail == null && multiSelectState.isActive != true) {
-                    IconButton(
+                    com.example.ui.components.AppCircularIconButton(
+                        icon = com.example.ui.components.AppIcons.Add,
+                        contentDescription = "Add Tag",
                         onClick = { showAddTagDialog = true },
-                        modifier = Modifier
-                            .size(36.dp)
-                            .testTag("add_tag_header_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add Tag",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                        style = com.example.ui.components.CircularButtonStyle.Tinted,
+                        modifier = Modifier.testTag("add_tag_header_button")
+                    )
                 }
             }
         )

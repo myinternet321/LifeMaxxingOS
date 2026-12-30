@@ -56,57 +56,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.AppShapes
 import com.example.ui.theme.AppThemeTokens
+import com.example.ui.theme.AppTypographyTokens
 import com.example.ui.theme.LifeMaxxingTheme
-import com.example.ui.theme.PlusJakartaSansFontFamily
 
 /**
  * Reusable flat Material 3 Settings UI components.
  *
- * Design language:
- * - Screen title: 22sp Medium
- * - Section heading: 18sp SemiBold
- * - Setting title: 16sp Medium
- * - Supporting text: 14sp Regular
- * - Horizontal padding: 16dp, row min height: 56-64dp, touch targets >= 48x48dp
- * - Primary blue for setting icons, active controls, and selected states;
- *   dark gray (`semantic.ink2`) for the back navigation icon.
+ * Delegates directly to centralized [AppTypographyTokens]:
+ * - Screen title: 20sp SemiBold
+ * - Section heading: 16sp SemiBold
+ * - Setting title: 14sp Medium
+ * - Supporting text: 13sp Regular
+ * - Segment / button label: 14sp Medium
  */
 object SettingsTypography {
-    val screenTitle = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        fontWeight = FontWeight.Bold
-    )
-    val sectionHeading = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        fontWeight = FontWeight.SemiBold
-    )
-    val settingTitle = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        fontWeight = FontWeight.Medium
-    )
-    val supportingText = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.Normal
-    )
-    val segmentLabel = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        fontWeight = FontWeight.Medium
-    )
+    val screenTitle: TextStyle get() = AppTypographyTokens.screenTitle
+    val sectionHeading: TextStyle get() = AppTypographyTokens.sectionHeading
+    val settingTitle: TextStyle get() = AppTypographyTokens.settingsRowTitle
+    val supportingText: TextStyle get() = AppTypographyTokens.supportingText
+    val segmentLabel: TextStyle get() = AppTypographyTokens.buttonLabel
 }
 
 /**
- * Flat top bar for Settings screens with a dark gray back icon (`semantic.ink2`)
- * and 22sp Medium screen title.
+ * Delegates directly to the single shared [com.example.ui.components.AppTopBar]
+ * so Settings, Datasets, and all sub-pages share identical surface, back button,
+ * typography, and bottom border styling across the app.
  */
 @Composable
 fun SettingsTopBar(
@@ -115,60 +89,12 @@ fun SettingsTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val s = AppThemeTokens.semantic
-    Surface(
-        color = s.bg,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .heightIn(min = AppThemeTokens.Control.AppBar)
-                .padding(
-                    start = if (onBack != null) 4.dp else AppThemeTokens.Spacing.SpaceLG,
-                    end = AppThemeTokens.Spacing.SpaceLG,
-                    top = 4.dp,
-                    bottom = 4.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .sizeIn(
-                            minWidth = AppThemeTokens.Control.TouchTarget,
-                            minHeight = AppThemeTokens.Control.TouchTarget
-                        )
-                        .testTag("top_bar_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = s.ink2,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-            Text(
-                text = title,
-                style = SettingsTypography.screenTitle,
-                color = s.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() }
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                content = actions
-            )
-        }
-    }
+    com.example.ui.components.AppTopBar(
+        title = title,
+        modifier = modifier,
+        onBack = onBack,
+        actions = actions
+    )
 }
 
 /**

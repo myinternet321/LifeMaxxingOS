@@ -86,11 +86,8 @@ fun MoreScreen(
                 Column(modifier = Modifier.padding(horizontal = AppThemeTokens.Spacing.Gutter)) {
                     Text(
                         text = "CORE MODULES",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = s.muted,
-                            letterSpacing = 1.sp
-                        ),
+                        style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
+                        color = s.muted,
                         modifier = Modifier.semantics { heading() }
                     )
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
@@ -193,11 +190,8 @@ fun MoreScreen(
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                     Text(
                         text = "LIFE AREAS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = s.muted,
-                            letterSpacing = 1.sp
-                        ),
+                        style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
+                        color = s.muted,
                         modifier = Modifier.semantics { heading() }
                     )
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
@@ -231,11 +225,8 @@ fun MoreScreen(
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                     Text(
                         text = "CONFIGURATIONS & SETTINGS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            color = s.muted,
-                            letterSpacing = 1.sp
-                        ),
+                        style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
+                        color = s.muted,
                         modifier = Modifier
                             .padding(horizontal = AppThemeTokens.Spacing.Gutter)
                             .semantics { heading() }
@@ -316,13 +307,8 @@ private fun MoreLifeAreaCard(
             }
             Text(
                 text = area.name,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = PlusJakartaSansFontFamily,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = s.ink
-                ),
+                style = com.example.ui.theme.AppThemeTypography.typography.cardTitle,
+                color = s.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)

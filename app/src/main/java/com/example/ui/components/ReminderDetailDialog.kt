@@ -244,21 +244,13 @@ fun ReminderDetailDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = reminder.title,
-                        style = typo.sectionTitle.copy(
-                            fontSize = 18.sp,
-                            lineHeight = 24.sp,
-                            fontWeight = FontWeight.SemiBold
-                        ),
+                        style = typo.sectionHeading,
                         color = s.ink
                     )
                     if (metadataLine.isNotBlank()) {
                         Text(
                             text = metadataLine,
-                            style = typo.description.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.Normal
-                            ),
+                            style = typo.supportingText,
                             color = s.muted
                         )
                     }
@@ -444,7 +436,7 @@ fun ReminderDetailDialog(
                         ) {
                             Text(
                                 text = "Resume",
-                                style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                                style = typo.buttonLabel,
                                 maxLines = 1
                             )
                         }
@@ -527,7 +519,7 @@ fun ReminderDetailDialog(
                                 ) {
                                     Text(
                                         text = "Done",
-                                        style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                                        style = typo.buttonLabel,
                                         maxLines = 1
                                     )
                                 }

@@ -20,17 +20,24 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -490,11 +497,7 @@ fun <K> AppSegmentedTabs(
                     }
                     Text(
                         text = tab.label,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
+                        style = AppThemeTypography.typography.buttonLabel,
                         color = tabTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -878,10 +881,7 @@ fun UnifiedItemCard(
                 ) {
                         Text(
                             text = title,
-                            style = typo.cardTitle.copy(
-                                fontSize = 16.sp,
-                                lineHeight = 22.sp,
-                                fontWeight = FontWeight.SemiBold,
+                            style = typo.subsectionHeading.copy(
                                 textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                             ),
                             color = if (isDone) s.muted else s.ink,
@@ -1127,7 +1127,7 @@ fun ToolTile(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = typo.body,
+                    style = typo.cardTitle,
                     color = s.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1135,7 +1135,7 @@ fun ToolTile(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = typo.chip.copy(fontWeight = FontWeight.Medium),
+                        style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
                         color = s.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1302,17 +1302,14 @@ fun AppTextField(
         keyboardOptions = keyboardOptions,
         isError = showError,
         shape = AppThemeTokens.Shape.Control,
-        textStyle = typo.body.copy(
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.Normal,
+        textStyle = typo.inputValue.copy(
             color = if (enabled) s.ink else s.muted
         ),
         label = if (label.isNotEmpty()) {
             {
                 Text(
                     text = label,
-                    style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal)
+                    style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp)
                 )
             }
         } else null,
@@ -1320,11 +1317,7 @@ fun AppTextField(
             {
                 Text(
                     text = placeholder,
-                    style = typo.body.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = s.muted
-                    )
+                    style = typo.inputValue.copy(color = s.muted)
                 )
             }
         } else null,
@@ -1332,7 +1325,7 @@ fun AppTextField(
             {
                 Text(
                     text = helperText,
-                    style = typo.description.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                    style = typo.supportingText,
                     color = if (showError) s.danger else s.muted
                 )
             }
@@ -1412,7 +1405,7 @@ fun <T> AppDropdown(
                 if (label.isNotEmpty()) {
                     Text(
                         text = label,
-                        style = typo.description.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
+                        style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
                         color = if (expanded) s.primary else s.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1420,7 +1413,7 @@ fun <T> AppDropdown(
                 }
                 Text(
                     text = optionLabel(selected),
-                    style = typo.body.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Medium),
+                    style = typo.inputValue,
                     color = if (enabled) s.ink else s.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1450,8 +1443,7 @@ fun <T> AppDropdown(
                             Text(
                                 text = optionLabel(option),
                                 style = typo.body.copy(
-                                    fontSize = 15.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
                                 ),
                                 color = if (isSelected) s.primaryInk else s.ink
                             )
@@ -1513,13 +1505,13 @@ fun AppSwitchRow(
             ) {
                 Text(
                     text = label,
-                    style = typo.body.copy(fontSize = 16.sp, fontWeight = FontWeight.Normal),
+                    style = typo.settingsRowTitle,
                     color = if (enabled) s.ink else s.muted
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = typo.description.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                        style = typo.supportingText,
                         color = s.muted
                     )
                 }
@@ -1571,6 +1563,23 @@ fun AppSurfaceCard(
 }
 
 /**
+ * Single-source-of-truth WindowInsets modifier for bottom-aligned toolbars,
+ * sticky form action bars, and keyboard-aware footers.
+ *
+ * Uses `WindowInsets.ime.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)`
+ * so the footer sits flush against the top edge of the keyboard when open (frame-synced
+ * with Android's native IME animation) and respects navigation/gesture insets when closed,
+ * without adding duplicate bottom padding or landscape horizontal insets.
+ */
+@Composable
+fun Modifier.keyboardAwareFooterInsets(): Modifier =
+    this.windowInsetsPadding(
+        WindowInsets.ime
+            .union(WindowInsets.navigationBars)
+            .only(WindowInsetsSides.Bottom)
+    )
+
+/**
  * 2-column sticky bottom action bar for Create/Edit forms.
  * Preserves 48dp minimum touch targets and dialog_cancel_button / dialog_confirm_button testTags.
  */
@@ -1590,7 +1599,7 @@ fun FormActionBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                .keyboardAwareFooterInsets()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1611,7 +1620,7 @@ fun FormActionBar(
             ) {
                 Text(
                     cancelLabel,
-                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    style = typo.buttonLabel,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1635,7 +1644,7 @@ fun FormActionBar(
             ) {
                 Text(
                     confirmLabel,
-                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    style = typo.buttonLabel,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

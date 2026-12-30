@@ -14,9 +14,13 @@ import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -65,9 +69,14 @@ fun AppTopBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = AppThemeTokens.Control.AppBar)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(
+                            start = if (!selection && onBack != null) 4.dp else 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 4.dp
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(if (!selection && onBack != null) 4.dp else 10.dp)
                 ) {
                     if (selection && multiSelectState != null && onSelectAllToggle != null && onClearMultiSelect != null) {
                         val checked = when {
@@ -104,14 +113,22 @@ fun AppTopBar(
                         )
                     } else {
                         if (onBack != null) {
-                            AppCircularIconButton(
-                                icon = AppIcons.Back,
-                                contentDescription = "Back",
+                            IconButton(
                                 onClick = onBack,
-                                style = CircularButtonStyle.Neutral,
-                                shape = IconButtonShape.RoundedSquare,
-                                modifier = Modifier.testTag("top_bar_back_button")
-                            )
+                                modifier = Modifier
+                                    .sizeIn(
+                                        minWidth = AppThemeTokens.Control.TouchTarget,
+                                        minHeight = AppThemeTokens.Control.TouchTarget
+                                    )
+                                    .testTag("top_bar_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = AppIcons.Back,
+                                    contentDescription = "Back",
+                                    tint = s.ink2,
+                                    modifier = Modifier.size(AppThemeTokens.IconSize.NavigationBack)
+                                )
+                            }
                         }
                         Column(Modifier.weight(1f)) {
                             Text(
