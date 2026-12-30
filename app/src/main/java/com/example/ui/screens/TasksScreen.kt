@@ -258,7 +258,7 @@ fun TasksScreen(
                     }
                 )
             },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
         // Removable applied-filter chips (shown only when filters are active)
@@ -272,62 +272,44 @@ fun TasksScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
+        var draftPriorityFilter by remember(showFilterDrawer, priorityFilter) { mutableStateOf(priorityFilter) }
+        var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
+        val hasDraftFilters = draftAreaFilter != "all" || draftPriorityFilter != "all" || draftDateFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = isFilterActive,
+            hasActiveFilters = hasDraftFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                onStatusFilterChange("all")
-                onAreaFilterChange("all")
-                onPriorityFilterChange("all")
-                onDateFilterChange("all")
+                draftAreaFilter = "all"
+                draftPriorityFilter = "all"
+                draftDateFilter = "all"
             },
-            primaryFilterContent = {
-                val statusOptions = listOf("All Tasks", "Open", "Done")
-                val selectedIndex = when (statusFilter) {
-                    "open" -> 1
-                    "done" -> 2
-                    else -> 0
-                }
-                SlidingPillTabControl(
-                    options = statusOptions,
-                    selectedIndex = selectedIndex,
-                    onOptionSelected = { idx ->
-                        when (idx) {
-                            1 -> onStatusFilterChange("open")
-                            2 -> onStatusFilterChange("done")
-                            else -> onStatusFilterChange("all")
-                        }
-                    }
-                )
+            onApply = {
+                onAreaFilterChange(draftAreaFilter)
+                onPriorityFilterChange(draftPriorityFilter)
+                onDateFilterChange(draftDateFilter)
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Detailed Filters",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
-                // Row 1: Area & Priority
+                // Row 1: Area & Priority side by side
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val areaOptions = listOf("all" to "All Areas") + activeAreas.map { it.id to it.name }
+                    val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
                         label = "Area",
-                        selectedValue = areaFilter,
+                        selectedValue = draftAreaFilter,
                         options = areaOptions,
-                        onOptionSelected = onAreaFilterChange,
-                        isHighlighted = areaFilter != "all",
+                        onOptionSelected = { draftAreaFilter = it },
+                        isHighlighted = draftAreaFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
 
                     val priorityOptions = listOf(
-                        "all" to "All Priorities",
+                        "all" to "All priorities",
                         "Critical" to "Critical",
                         "High" to "High",
                         "Medium" to "Medium",
@@ -335,29 +317,29 @@ fun TasksScreen(
                     )
                     AppDropdownFilterButton(
                         label = "Priority",
-                        selectedValue = priorityFilter,
+                        selectedValue = draftPriorityFilter,
                         options = priorityOptions,
-                        onOptionSelected = onPriorityFilterChange,
-                        isHighlighted = priorityFilter != "all",
+                        onOptionSelected = { draftPriorityFilter = it },
+                        isHighlighted = draftPriorityFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                // Row 2: Date
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val dateOptions = listOf("all" to "All Dates", "today" to "Today", "upcoming" to "Upcoming", "overdue" to "Overdue")
-                    AppDropdownFilterButton(
-                        label = "Date",
-                        selectedValue = dateFilter,
-                        options = dateOptions,
-                        onOptionSelected = onDateFilterChange,
-                        isHighlighted = dateFilter != "all",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                // Row 2: Date full width
+                val dateOptions = listOf(
+                    "all" to "Any date",
+                    "today" to "Today",
+                    "upcoming" to "Upcoming",
+                    "overdue" to "Overdue"
+                )
+                AppDropdownFilterButton(
+                    label = "Date",
+                    selectedValue = draftDateFilter,
+                    options = dateOptions,
+                    onOptionSelected = { draftDateFilter = it },
+                    isHighlighted = draftDateFilter != "all",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         )
 
@@ -368,6 +350,7 @@ fun TasksScreen(
             options = sortOptions,
             onSortStateChange = onSortStateChange,
             onClose = { isSortExpanded = false },
+            title = "Sort tasks",
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
         )
 
@@ -509,6 +492,7 @@ fun TasksScreen(
                         onToggleDone = {
                             if (inSelectionMode) onToggleSelection(task.id) else onToggleTask(task.id)
                         },
+                        inSelectionMode = inSelectionMode,
                         badge = {
                             com.example.ui.components.priorityKindFor(task.priority)?.let {
                                 com.example.ui.components.PriorityBadge(it)
@@ -517,11 +501,11 @@ fun TasksScreen(
                         tags = tagList,
                         footerStatusText = statusLabel,
                         footerStatusKind = com.example.ui.components.statusKindFor(statusLabel),
-                        footerStatusIcon = Icons.Default.Alarm,
+                        footerStatusIcon = com.example.ui.components.LucideIcons.AlarmClock,
                         footerStatusLate = isOverdue,
                         footerRightText = dueText.takeIf { it.isNotBlank() },
                         footerActionLabel = if (taskReminders.isNotEmpty()) "Alert" else "Remind",
-                        footerActionIcon = if (taskReminders.isNotEmpty()) Icons.Default.NotificationsActive else Icons.Default.Alarm,
+                        footerActionIcon = if (taskReminders.isNotEmpty()) com.example.ui.components.LucideIcons.Bell else com.example.ui.components.LucideIcons.AlarmClock,
                         onFooterAction = {
                             if (taskReminders.isNotEmpty()) onOpenReminder(taskReminders.first())
                             else onAddReminderForTask(task)

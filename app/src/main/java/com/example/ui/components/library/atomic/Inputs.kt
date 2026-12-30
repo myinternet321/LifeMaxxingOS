@@ -81,34 +81,12 @@ fun SearchField(
     modifier: Modifier = Modifier,
     placeholder: String = "Search"
 ) {
-    val s = AppThemeTokens.semantic
-    val typo = AppThemeTypography.typography
-    Row(
+    com.example.ui.components.AppSearchField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = placeholder,
         modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = AppThemeTokens.Control.InputHeight)
-            .clip(AppShapes.Control)
-            .background(s.field)
-            .border(1.dp, s.border, AppShapes.Control)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = s.muted, modifier = Modifier.size(16.dp))
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) {
-                Text(placeholder, style = typo.body.copy(fontWeight = FontWeight.Normal), color = s.muted, maxLines = 1)
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = typo.body.copy(fontWeight = FontWeight.Normal, color = s.ink),
-                cursorBrush = SolidColor(s.primary),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
+    )
 }
 
 @Composable

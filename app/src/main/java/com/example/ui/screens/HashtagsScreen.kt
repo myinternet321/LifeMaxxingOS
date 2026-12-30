@@ -494,54 +494,57 @@ fun HashtagsScreen(
                 }
             )
 
+            var draftEntityTypeFilter by remember(showFilterDrawer, entityTypeFilter) { mutableStateOf(entityTypeFilter) }
+            var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
+            var draftUsageFilter by remember(showFilterDrawer, usageFilter) { mutableStateOf(usageFilter) }
+            val hasDraftTagFilters = draftEntityTypeFilter != "all" || draftAreaFilter != "all" || draftUsageFilter != "all"
+
             AppFilterDrawer(
                 visible = showFilterDrawer,
-                hasActiveFilters = isFilterActive,
+                hasActiveFilters = hasDraftTagFilters,
                 onDismiss = { showFilterDrawer = false },
                 onResetAll = {
-                    entityTypeFilter = "all"
-                    areaFilter = "all"
-                    usageFilter = "all"
-                    searchQuery = ""
+                    draftEntityTypeFilter = "all"
+                    draftAreaFilter = "all"
+                    draftUsageFilter = "all"
                 },
-                primaryFilterContent = {
-                    AppFilterChipRow(
-                        options = entityTypeOptions,
-                        selectedKey = entityTypeFilter,
-                        onKeySelected = { entityTypeFilter = it }
-                    )
+                onApply = {
+                    entityTypeFilter = draftEntityTypeFilter
+                    areaFilter = draftAreaFilter
+                    usageFilter = draftUsageFilter
                 },
                 detailedFiltersContent = {
-                    Text(
-                        text = "Filters",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppDropdownFilterButton(
                             label = "Area",
-                            selectedValue = areaFilter,
+                            selectedValue = draftAreaFilter,
                             options = areaOptions,
-                            onOptionSelected = { areaFilter = it },
-                            isHighlighted = areaFilter != "all",
+                            onOptionSelected = { draftAreaFilter = it },
+                            isHighlighted = draftAreaFilter != "all",
                             modifier = Modifier.weight(1f)
                         )
 
                         AppDropdownFilterButton(
                             label = "Usage",
-                            selectedValue = usageFilter,
+                            selectedValue = draftUsageFilter,
                             options = usageFilterOptions,
-                            onOptionSelected = { usageFilter = it },
-                            isHighlighted = usageFilter != "all",
+                            onOptionSelected = { draftUsageFilter = it },
+                            isHighlighted = draftUsageFilter != "all",
                             modifier = Modifier.weight(1f)
                         )
                     }
+
+                    AppDropdownFilterButton(
+                        label = "Type",
+                        selectedValue = draftEntityTypeFilter,
+                        options = entityTypeOptions,
+                        onOptionSelected = { draftEntityTypeFilter = it },
+                        isHighlighted = draftEntityTypeFilter != "all",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             )
 
@@ -873,54 +876,57 @@ fun HashtagsScreen(
                 }
             )
 
+            var draftDetailTypeFilter by remember(showDetailFilterDrawer, detailTypeFilter) { mutableStateOf(detailTypeFilter) }
+            var draftDetailAreaFilter by remember(showDetailFilterDrawer, detailAreaFilter) { mutableStateOf(detailAreaFilter) }
+            var draftDetailStatusFilter by remember(showDetailFilterDrawer, detailStatusFilter) { mutableStateOf(detailStatusFilter) }
+            val hasDraftDetailTagFilters = draftDetailTypeFilter != "all" || draftDetailAreaFilter != "all" || draftDetailStatusFilter != "all"
+
             AppFilterDrawer(
                 visible = showDetailFilterDrawer,
-                hasActiveFilters = isDetailFilterActive,
+                hasActiveFilters = hasDraftDetailTagFilters,
                 onDismiss = { showDetailFilterDrawer = false },
                 onResetAll = {
-                    detailTypeFilter = "all"
-                    detailAreaFilter = "all"
-                    detailStatusFilter = "all"
-                    detailSearchQuery = ""
+                    draftDetailTypeFilter = "all"
+                    draftDetailAreaFilter = "all"
+                    draftDetailStatusFilter = "all"
                 },
-                primaryFilterContent = {
-                    AppFilterChipRow(
-                        options = entityTypeOptions,
-                        selectedKey = detailTypeFilter,
-                        onKeySelected = { detailTypeFilter = it }
-                    )
+                onApply = {
+                    detailTypeFilter = draftDetailTypeFilter
+                    detailAreaFilter = draftDetailAreaFilter
+                    detailStatusFilter = draftDetailStatusFilter
                 },
                 detailedFiltersContent = {
-                    Text(
-                        text = "Filters",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppDropdownFilterButton(
                             label = "Area",
-                            selectedValue = detailAreaFilter,
+                            selectedValue = draftDetailAreaFilter,
                             options = areaOptions,
-                            onOptionSelected = { detailAreaFilter = it },
-                            isHighlighted = detailAreaFilter != "all",
+                            onOptionSelected = { draftDetailAreaFilter = it },
+                            isHighlighted = draftDetailAreaFilter != "all",
                             modifier = Modifier.weight(1f)
                         )
 
                         AppDropdownFilterButton(
                             label = "Status",
-                            selectedValue = detailStatusFilter,
+                            selectedValue = draftDetailStatusFilter,
                             options = detailStatusOptions,
-                            onOptionSelected = { detailStatusFilter = it },
-                            isHighlighted = detailStatusFilter != "all",
+                            onOptionSelected = { draftDetailStatusFilter = it },
+                            isHighlighted = draftDetailStatusFilter != "all",
                             modifier = Modifier.weight(1f)
                         )
                     }
+
+                    AppDropdownFilterButton(
+                        label = "Type",
+                        selectedValue = draftDetailTypeFilter,
+                        options = entityTypeOptions,
+                        onOptionSelected = { draftDetailTypeFilter = it },
+                        isHighlighted = draftDetailTypeFilter != "all",
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             )
 

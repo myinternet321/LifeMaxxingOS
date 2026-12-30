@@ -221,8 +221,8 @@ fun CalendarScreen(
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier = Modifier.height(34.dp).testTag("calendar_today_button")
                 ) {
-                    Icon(Icons.Default.Today, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(AppIcons.Calendar, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text("Today", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
@@ -234,7 +234,8 @@ fun CalendarScreen(
                     Icon(
                         AppIcons.Search,
                         contentDescription = "Search",
-                        tint = if (isSearchBarOpen || filterState.searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        tint = if (isSearchBarOpen || filterState.searchQuery.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.SearchFilterSort)
                     )
                 }
 
@@ -246,43 +247,22 @@ fun CalendarScreen(
                     Icon(
                         AppIcons.Filter,
                         contentDescription = "Filter",
-                        tint = if (isFilterBarOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        tint = if (isFilterBarOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.SearchFilterSort)
                     )
                 }
             }
         )
 
         // 2. View Mode Selector Bar (Month is default)
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .border(0.5.dp, extended.line)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(CalendarViewMode.values()) { mode ->
-                val isSelected = currentViewMode == mode
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .minimumInteractiveComponentSize().clickable { currentViewMode = mode }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = mode.label,
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+        com.example.ui.components.AppSegmentedTabs(
+            tabs = CalendarViewMode.values().map { mode ->
+                com.example.ui.components.AppSegmentedTabItem(key = mode, label = mode.label)
+            },
+            selectedKey = currentViewMode,
+            onSelect = { currentViewMode = it },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         // 3. Independent Search Bar (Closing Filters does NOT hide Search)
         androidx.compose.animation.AnimatedVisibility(
@@ -359,65 +339,68 @@ fun CalendarScreen(
             }
         )
 
-        // Filter Bottom Sheet (Closing Filters preserves Search)
+        // Filter Bottom Sheet (draft state committed only on Apply filters; closing preserves Search)
+        var draftFilterState by remember(isFilterBarOpen, filterState) { mutableStateOf(filterState) }
+        val hasDraftCalendarFilters = draftFilterState.timeRange != TimeRangePreset.THIS_MONTH ||
+            draftFilterState.typeFilter != ActivityTypeFilter.ALL ||
+            draftFilterState.statusFilter != StatusFilter.ALL
+
         com.example.ui.components.AppFilterBottomSheet(
             visible = isFilterBarOpen,
             onDismiss = { isFilterBarOpen = false },
-            hasActiveFilters = hasCalendarFilters,
+            hasActiveFilters = hasDraftCalendarFilters,
             onResetAll = {
-                filterState = filterState.copy(
+                draftFilterState = draftFilterState.copy(
                     timeRange = TimeRangePreset.THIS_MONTH,
                     typeFilter = ActivityTypeFilter.ALL,
                     statusFilter = StatusFilter.ALL
                 )
             },
-            primaryFilterContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Time Range",
-                        style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
-                        color = com.example.ui.theme.AppThemeTokens.semantic.muted
-                    )
-                    com.example.ui.components.AppFilterChipRow(
-                        options = TimeRangePreset.values().map { it.name to it.label },
-                        selectedKey = filterState.timeRange.name,
-                        onKeySelected = { key ->
-                            filterState = filterState.copy(timeRange = TimeRangePreset.valueOf(key))
-                        }
-                    )
-                }
+            onApply = {
+                filterState = filterState.copy(
+                    timeRange = draftFilterState.timeRange,
+                    typeFilter = draftFilterState.typeFilter,
+                    statusFilter = draftFilterState.statusFilter
+                )
             },
             detailedFiltersContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Activity Type",
-                            style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
-                            color = com.example.ui.theme.AppThemeTokens.semantic.muted
-                        )
-                        com.example.ui.components.AppFilterChipRow(
-                            options = ActivityTypeFilter.values().map { it.name to it.label },
-                            selectedKey = filterState.typeFilter.name,
-                            onKeySelected = { key ->
-                                filterState = filterState.copy(typeFilter = ActivityTypeFilter.valueOf(key))
-                            }
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = "Status",
-                            style = com.example.ui.theme.AppThemeTypography.typography.chip.copy(fontWeight = FontWeight.Bold),
-                            color = com.example.ui.theme.AppThemeTokens.semantic.muted
-                        )
-                        com.example.ui.components.AppFilterChipRow(
-                            options = StatusFilter.values().map { it.name to it.label },
-                            selectedKey = filterState.statusFilter.name,
-                            onKeySelected = { key ->
-                                filterState = filterState.copy(statusFilter = StatusFilter.valueOf(key))
-                            }
-                        )
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    com.example.ui.components.AppDropdownFilterButton(
+                        label = "Time range",
+                        selectedValue = draftFilterState.timeRange.name,
+                        options = TimeRangePreset.values().map { it.name to it.label },
+                        onOptionSelected = { key ->
+                            draftFilterState = draftFilterState.copy(timeRange = TimeRangePreset.valueOf(key))
+                        },
+                        isHighlighted = draftFilterState.timeRange != TimeRangePreset.THIS_MONTH,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    com.example.ui.components.AppDropdownFilterButton(
+                        label = "Activity type",
+                        selectedValue = draftFilterState.typeFilter.name,
+                        options = ActivityTypeFilter.values().map { it.name to it.label },
+                        onOptionSelected = { key ->
+                            draftFilterState = draftFilterState.copy(typeFilter = ActivityTypeFilter.valueOf(key))
+                        },
+                        isHighlighted = draftFilterState.typeFilter != ActivityTypeFilter.ALL,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
+
+                com.example.ui.components.AppDropdownFilterButton(
+                    label = "Status",
+                    selectedValue = draftFilterState.statusFilter.name,
+                    options = StatusFilter.values().map { it.name to it.label },
+                    onOptionSelected = { key ->
+                        draftFilterState = draftFilterState.copy(statusFilter = StatusFilter.valueOf(key))
+                    },
+                    isHighlighted = draftFilterState.statusFilter != StatusFilter.ALL,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         )
 

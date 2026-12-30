@@ -837,55 +837,26 @@ private fun DashboardSelectorBar(
     onSelectTab: (AnalyticsTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalExtendedColors.current
-    val scrollState = rememberScrollState()
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .border(width = 0.5.dp, color = extended.line)
-            .horizontalScroll(scrollState)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        AnalyticsTab.values().forEach { tab ->
-            val isSelected = tab == selectedTab
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelectTab(tab) },
-                label = {
-                    Text(
-                        text = tab.label,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                },
-                leadingIcon = {
-                    val icon = when (tab) {
-                        AnalyticsTab.PULSE -> Icons.Default.AutoAwesome
-                        AnalyticsTab.GOALS -> Icons.Default.Flag
-                        AnalyticsTab.EXECUTION -> Icons.Default.Speed
-                        AnalyticsTab.ALLOCATION -> Icons.Default.PieChart
-                        AnalyticsTab.BEHAVIOR -> Icons.Default.Psychology
-                        AnalyticsTab.DEEP_DIVE -> Icons.Default.TableChart
-                    }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp)
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.primary
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.minimumInteractiveComponentSize()
+    com.example.ui.components.AppSegmentedTabs(
+        tabs = AnalyticsTab.values().map { tab ->
+            val icon = when (tab) {
+                AnalyticsTab.PULSE -> Icons.Default.AutoAwesome
+                AnalyticsTab.GOALS -> Icons.Default.Flag
+                AnalyticsTab.EXECUTION -> Icons.Default.Speed
+                AnalyticsTab.ALLOCATION -> Icons.Default.PieChart
+                AnalyticsTab.BEHAVIOR -> Icons.Default.Psychology
+                AnalyticsTab.DEEP_DIVE -> Icons.Default.TableChart
+            }
+            com.example.ui.components.AppSegmentedTabItem(
+                key = tab,
+                label = tab.label,
+                icon = icon
             )
-        }
-    }
+        },
+        selectedKey = selectedTab,
+        onSelect = onSelectTab,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 }
 
 /**

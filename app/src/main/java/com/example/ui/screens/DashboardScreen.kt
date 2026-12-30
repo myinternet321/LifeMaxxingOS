@@ -209,25 +209,25 @@ fun DashboardScreen(
                     ) {
                         QuickButton(
                             label = "Add task",
-                            icon = Icons.Default.CheckCircle,
+                            icon = com.example.ui.components.LucideIcons.CirclePlus,
                             modifier = Modifier.weight(1f)
                         ) { onNewTask() }
 
                         QuickButton(
                             label = "Reminder",
-                            icon = Icons.Default.Notifications,
+                            icon = com.example.ui.components.LucideIcons.Bell,
                             modifier = Modifier.weight(1f)
                         ) { onNewReminder() }
 
                         QuickButton(
                             label = "Plan day",
-                            icon = Icons.Default.CalendarToday,
+                            icon = com.example.ui.components.LucideIcons.Calendar,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("schedule") }
 
                         QuickButton(
                             label = "Optimize",
-                            icon = Icons.Default.AutoAwesome,
+                            icon = com.example.ui.components.LucideIcons.Sparkles,
                             modifier = Modifier.weight(1f)
                         ) { onNavigate("coach") }
                     }
@@ -832,7 +832,7 @@ private fun QuickButton(
             imageVector = icon,
             contentDescription = label,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.Toolbar)
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

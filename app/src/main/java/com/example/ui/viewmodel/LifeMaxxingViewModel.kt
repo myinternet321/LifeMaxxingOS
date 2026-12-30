@@ -252,7 +252,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
         _multiSelectState.value = MultiSelectState(
             isActive = true,
             entityType = entityType,
-            selectedIds = setOf(initialId)
+            selectedIds = initialId.takeIf { it.isNotBlank() }?.let(::setOf).orEmpty()
         )
     }
 

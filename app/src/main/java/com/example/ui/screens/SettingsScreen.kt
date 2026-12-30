@@ -1,80 +1,67 @@
 package com.example.ui.screens
 
 import android.content.Intent
-import android.media.RingtoneManager
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.VolumeUp
-import com.example.ui.components.AppIcons
-import com.example.ui.components.AppCardDeleteButton
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.PaddingValues
-import com.example.ui.components.AppTopBar
-import com.example.ui.theme.LocalExtendedColors
-
+import com.example.ui.components.GlobalScreenTransitions
+import com.example.ui.components.library.atomic.PrimaryButton
+import com.example.ui.components.library.atomic.Slider
+import com.example.ui.components.library.composite.SettingsActionIconButton
+import com.example.ui.components.library.composite.SettingsDivider
+import com.example.ui.components.library.composite.SettingsNavigationRow
+import com.example.ui.components.library.composite.SettingsRadioRow
+import com.example.ui.components.library.composite.SettingsSectionHeader
+import com.example.ui.components.library.composite.SettingsSegmentedControl
+import com.example.ui.components.library.composite.SettingsSwitchRow
+import com.example.ui.components.library.composite.SettingsTopBar
+import com.example.ui.components.library.composite.SettingsTypography
+import com.example.ui.theme.AppThemeTokens
+import com.example.util.AudioPlaybackState
 import com.example.util.CustomSound
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.Pause
+
+private enum class SettingsSubPage {
+    MAIN,
+    VOLUME,
+    CUSTOM_SOUNDS,
+    ALARM_DURATION
+}
 
 @Composable
 fun SettingsScreen(
@@ -105,7 +92,7 @@ fun SettingsScreen(
     onTestNotificationNow: () -> Unit,
     isPlayingSound: Boolean = false,
     onStopSound: () -> Unit = {},
-    audioPlaybackState: com.example.util.AudioPlaybackState = com.example.util.AudioPlaybackState.STOPPED,
+    audioPlaybackState: AudioPlaybackState = AudioPlaybackState.STOPPED,
     audioPlaybackUri: String? = null,
     customSounds: List<CustomSound> = emptyList(),
     onSelectCustomSound: (CustomSound) -> Unit = {},
@@ -114,16 +101,20 @@ fun SettingsScreen(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalExtendedColors.current
+    val s = AppThemeTokens.semantic
     val context = LocalContext.current
 
-    // Audio file picker launcher (OpenDocument to persist permission safely)
+    var activeSubPage by remember { mutableStateOf(SettingsSubPage.MAIN) }
+
+    BackHandler(enabled = activeSubPage != SettingsSubPage.MAIN) {
+        activeSubPage = SettingsSubPage.MAIN
+    }
+
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
             try {
-                // Take persistable URI permission if possible
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -138,532 +129,421 @@ fun SettingsScreen(
         }
     }
 
-    Column(
+    val themeOptions = remember {
+        listOf(
+            "system" to "System",
+            "light" to "Light",
+            "dark" to "Dark"
+        )
+    }
+
+    val soundProfiles = remember {
+        listOf(
+            "default" to "Standard chime",
+            "alarm" to "Alarm melody",
+            "ringtone" to "Musical Ringtone"
+        )
+    }
+
+    val durationOptions = remember {
+        listOf(
+            "10s" to "10 seconds",
+            "30s" to "30 seconds",
+            "1m" to "1 minute",
+            "5m" to "5 minutes",
+            "loop" to "Loop"
+        )
+    }
+
+    val volumeSummary = if (volumeMode == "custom") {
+        "Custom ($customVolume%)"
+    } else {
+        "System volume"
+    }
+
+    val activeCustomSound = customSounds.firstOrNull { it.filePath == customSoundUri }
+    val customSoundsSummary = when {
+        customSounds.isEmpty() -> "None saved"
+        activeCustomSound != null -> activeCustomSound.name
+        else -> "${customSounds.size} saved"
+    }
+
+    val durationSummary = durationOptions.firstOrNull { it.first == soundDuration }?.second ?: soundDuration
+
+    AnimatedContent(
+        targetState = activeSubPage,
+        transitionSpec = {
+            GlobalScreenTransitions.subScreenTransitionSpec(
+                isForward = targetState != SettingsSubPage.MAIN
+            )
+        },
+        label = "settings_sub_page",
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Sticky Header
-        AppTopBar(
-            title = "Settings",
-            onBack = onBack
-        )
-
-        // Scrollable List
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Section 2: Appearance & Theme & Time Format
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                    modifier = Modifier.fillMaxWidth()
+            .background(s.bg)
+    ) { page ->
+        when (page) {
+            SettingsSubPage.MAIN -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(s.bg)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.ColorLens,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "Appearance",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            )
-                        }
+                    SettingsTopBar(
+                        title = "Settings",
+                        onBack = onBack
+                    )
 
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "APP THEME",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = extended.muted,
-                            letterSpacing = 1.sp
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = AppThemeTokens.Spacing.SpaceLG,
+                            end = AppThemeTokens.Spacing.SpaceLG,
+                            top = AppThemeTokens.Spacing.SpaceMD,
+                            bottom = AppThemeTokens.Grid.DockClearance
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                "system" to "System",
-                                "light" to "Light",
-                                "dark" to "Dark"
-                            ).forEach { (mode, label) ->
-                                val isSelected = themeMode == mode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (isSelected) MaterialTheme.colorScheme.primary else extended.line,
-                                            RoundedCornerShape(10.dp)
-                                        )
-                                        .minimumInteractiveComponentSize().clickable { onSetThemeMode(mode) }
-                                        .padding(vertical = 10.dp, horizontal = 4.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Divider(color = extended.line, thickness = 1.dp)
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Time Format Setting
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "24-Hour Time Format",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 15.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (is24HourFormat) "Using 24-hour notation (e.g., 14:30)" else "Using 12-hour notation (e.g., 2:30 PM)",
-                                    fontSize = 12.sp,
-                                    color = extended.muted
-                                )
-                            }
-                            Switch(
+                    ) {
+                        // Section 1: Appearance
+                        item {
+                            SettingsSectionHeader(
+                                icon = Icons.Default.Palette,
+                                title = "Appearance"
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Text(
+                                text = "App theme",
+                                style = SettingsTypography.settingTitle,
+                                color = s.ink
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            SettingsSegmentedControl(
+                                options = themeOptions,
+                                selected = themeOptions.firstOrNull { it.first == themeMode } ?: themeOptions.first(),
+                                optionLabel = { it.second },
+                                onSelect = { onSetThemeMode(it.first) },
+                                modifier = Modifier.testTag("settings_theme_segmented")
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            SettingsDivider()
+                            SettingsSwitchRow(
+                                title = "24-hour time",
+                                subtitle = if (is24HourFormat) "Preview: 14:30" else "Preview: 2:30 PM",
                                 checked = is24HourFormat,
                                 onCheckedChange = onToggle24HourFormat,
                                 modifier = Modifier.testTag("settings_24hr_switch")
                             )
                         }
-                    }
-                }
-            }
 
-            // Section 3: Custom Notification Sound & Alerts
-            item {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Audiotrack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
+                        // Section 2: Audio & sounds
+                        item {
+                            Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXL))
+                            SettingsSectionHeader(
+                                icon = Icons.Default.MusicNote,
+                                title = "Audio & sounds"
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            SettingsNavigationRow(
+                                title = "Volume",
+                                subtitle = volumeSummary,
+                                onClick = { activeSubPage = SettingsSubPage.VOLUME },
+                                modifier = Modifier.testTag("settings_volume_row")
+                            )
+
+                            SettingsDivider()
+                            Spacer(modifier = Modifier.height(14.dp))
+
                             Text(
-                                text = "Audio & Sounds",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                                text = "Sound profile",
+                                style = SettingsTypography.settingTitle,
+                                color = s.ink
                             )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "VOLUME",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = extended.muted,
-                            letterSpacing = 1.sp
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                "system" to "System Volume",
-                                "custom" to "Custom Volume"
-                            ).forEach { (mode, label) ->
-                                val isSelected = volumeMode == mode
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                        )
-                                        .border(
-                                            1.dp,
-                                            if (isSelected) MaterialTheme.colorScheme.primary else extended.line,
-                                            RoundedCornerShape(10.dp)
-                                        )
-                                        .minimumInteractiveComponentSize()
-                                        .clickable { onSetVolumeMode(mode) }
-                                        .padding(vertical = 10.dp, horizontal = 8.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
-
-                        if (volumeMode == "custom") {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.VolumeUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Volume Level", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                }
-                                Text("$customVolume%", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            }
-                            Slider(
-                                value = customVolume.toFloat(),
-                                onValueChange = { onSetCustomVolume(it.toInt()) },
-                                valueRange = 5f..100f,
-                                modifier = Modifier.fillMaxWidth().testTag("custom_volume_slider")
-                            )
-                        } else {
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Audio follows device system volume.",
-                                fontSize = 11.sp,
-                                color = extended.muted
-                            )
-                        }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Text(
-                            text = "SOUND PROFILES",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = extended.muted,
-                            letterSpacing = 1.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        val soundProfiles = listOf(
-                            Triple("default", "Standard chime", "Default system notification tone"),
-                            Triple("alarm", "Alarm melody", "High priority alert for critical reminders"),
-                            Triple("ringtone", "Musical Ringtone", "Standard ringtone melody")
-                        )
-
-                        soundProfiles.forEach { (id, title, desc) ->
-                            val isSelected = selectedSound == id && customSoundUri.isBlank()
-                            val isThisSoundPlaying = (audioPlaybackUri == id || (id == "default" && audioPlaybackUri == null && isPlayingSound)) &&
-                                audioPlaybackState == com.example.util.AudioPlaybackState.PLAYING
-
-                            Row(
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) MaterialTheme.colorScheme.primary else extended.line,
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .selectableGroup()
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
+                                soundProfiles.forEach { (id, title) ->
+                                    val isSelected = selectedSound == id && customSoundUri.isBlank()
+                                    val isThisSoundPlaying = (audioPlaybackUri == id || (id == "default" && audioPlaybackUri == null && isPlayingSound)) &&
+                                        audioPlaybackState == AudioPlaybackState.PLAYING
+
+                                    SettingsRadioRow(
+                                        title = title,
+                                        selected = isSelected,
+                                        onSelect = {
                                             onClearCustomSound()
                                             onSelectSound(id)
                                         },
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = if (isSelected) Icons.Default.Check else Icons.Default.MusicNote,
-                                        contentDescription = null,
-                                        tint = if (isSelected) MaterialTheme.colorScheme.primary else extended.muted,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = title,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                            fontSize = 14.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(text = desc, fontSize = 11.sp, color = extended.muted)
-                                    }
-                                }
-
-                                // Dedicated Preview Button
-                                IconButton(
-                                    onClick = { onTestSoundPath(id) },
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isThisSoundPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
-                                        contentDescription = "Preview $title",
-                                        tint = if (isThisSoundPlaying) com.example.ui.theme.AppThemeTokens.semantic.danger else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.testTag("settings_sound_profile_$id"),
+                                        trailingAction = {
+                                            SettingsActionIconButton(
+                                                icon = if (isThisSoundPlaying) Icons.Default.Stop else Icons.Outlined.PlayArrow,
+                                                contentDescription = if (isThisSoundPlaying) "Stop $title" else "Preview $title",
+                                                tint = if (isThisSoundPlaying) s.danger else s.primary,
+                                                onClick = { onTestSoundPath(id) },
+                                                modifier = Modifier.testTag("settings_sound_preview_$id")
+                                            )
+                                        }
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                            SettingsDivider()
+
+                            SettingsNavigationRow(
+                                title = "Custom sounds",
+                                subtitle = customSoundsSummary,
+                                onClick = { activeSubPage = SettingsSubPage.CUSTOM_SOUNDS },
+                                modifier = Modifier.testTag("settings_custom_sounds_row")
+                            )
+
+                            SettingsDivider()
+
+                            SettingsNavigationRow(
+                                title = "Alarm duration",
+                                subtitle = durationSummary,
+                                onClick = { activeSubPage = SettingsSubPage.ALARM_DURATION },
+                                modifier = Modifier.testTag("settings_duration_row")
+                            )
+
+                            SettingsDivider()
+
+                            SettingsSwitchRow(
+                                title = "Vibration",
+                                subtitle = "Vibrate on alerts",
+                                checked = vibrationEnabled,
+                                onCheckedChange = onToggleVibration,
+                                modifier = Modifier.testTag("settings_vibration_switch")
+                            )
+
+                            SettingsDivider()
+
+                            SettingsNavigationRow(
+                                title = "Test notification",
+                                subtitle = "Send a sample alert",
+                                onClick = onTestNotificationNow,
+                                trailingIcon = Icons.Default.NotificationsActive,
+                                trailingTint = s.primary,
+                                modifier = Modifier.testTag("test_instant_notification_button")
+                            )
                         }
+                    }
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = "SAVED CUSTOM SOUNDS",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = extended.muted,
-                        letterSpacing = 1.sp
+            SettingsSubPage.VOLUME -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(s.bg)
+                ) {
+                    SettingsTopBar(
+                        title = "Volume",
+                        onBack = { activeSubPage = SettingsSubPage.MAIN }
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
 
-                    if (customSounds.isEmpty()) {
-                        Text(
-                            text = "No custom audio files uploaded yet.",
-                            fontSize = 12.sp,
-                            color = extended.muted,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = AppThemeTokens.Spacing.SpaceLG,
+                            end = AppThemeTokens.Spacing.SpaceLG,
+                            top = AppThemeTokens.Spacing.SpaceSM,
+                            bottom = AppThemeTokens.Grid.DockClearance
                         )
-                    } else {
-                        customSounds.forEach { cs ->
-                            val isActive = customSoundUri == cs.filePath
-                            Row(
+                    ) {
+                        item {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (isActive) extended.good.copy(alpha = 0.12f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isActive) extended.good else extended.line,
-                                        RoundedCornerShape(12.dp)
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .selectableGroup()
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.MusicNote,
-                                    contentDescription = null,
-                                    tint = if (isActive) extended.good else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
+                                SettingsRadioRow(
+                                    title = "System volume",
+                                    subtitle = "Follow device volume",
+                                    selected = volumeMode == "system",
+                                    onSelect = { onSetVolumeMode("system") }
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = cs.name,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = if (isActive) "Active default" else "Saved locally",
-                                        fontSize = 11.sp,
-                                        color = if (isActive) extended.good else extended.muted
-                                    )
-                                }
+                                SettingsDivider()
+                                SettingsRadioRow(
+                                    title = "Custom volume",
+                                    subtitle = "Use a fixed alert level",
+                                    selected = volumeMode == "custom",
+                                    onSelect = { onSetVolumeMode("custom") }
+                                )
+                            }
 
-                                // Play preview button
-                                val isThisSoundPlaying = audioPlaybackUri == cs.filePath && audioPlaybackState == com.example.util.AudioPlaybackState.PLAYING
-                                val isThisSoundPaused = audioPlaybackUri == cs.filePath && audioPlaybackState == com.example.util.AudioPlaybackState.PAUSED
-                                IconButton(
-                                    onClick = { onTestSoundPath(cs.filePath) },
-                                    modifier = Modifier.size(32.dp)
+                            if (volumeMode == "custom") {
+                                SettingsDivider()
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = if (isThisSoundPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                        contentDescription = "Test",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
+                                    Text(
+                                        text = "Volume level",
+                                        style = SettingsTypography.settingTitle,
+                                        color = s.ink
+                                    )
+                                    Text(
+                                        text = "$customVolume%",
+                                        style = SettingsTypography.settingTitle.copy(fontWeight = FontWeight.SemiBold),
+                                        color = s.primary
                                     )
                                 }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Slider(
+                                    value = customVolume.toFloat(),
+                                    onValueChange = { onSetCustomVolume(it.toInt()) },
+                                    valueRange = 5f..100f,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { contentDescription = "Volume level" }
+                                        .testTag("custom_volume_slider")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
-                                // Select as default
-                                if (!isActive) {
-                                    IconButton(
-                                        onClick = { onSelectCustomSound(cs) },
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = "Use as default",
-                                            tint = extended.muted,
-                                            modifier = Modifier.size(18.dp)
+            SettingsSubPage.CUSTOM_SOUNDS -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(s.bg)
+                ) {
+                    SettingsTopBar(
+                        title = "Custom sounds",
+                        onBack = { activeSubPage = SettingsSubPage.MAIN }
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = AppThemeTokens.Spacing.SpaceLG,
+                            end = AppThemeTokens.Spacing.SpaceLG,
+                            top = AppThemeTokens.Spacing.SpaceSM,
+                            bottom = AppThemeTokens.Grid.DockClearance
+                        )
+                    ) {
+                        item {
+                            if (customSounds.isEmpty()) {
+                                Text(
+                                    text = "No custom sounds saved",
+                                    style = SettingsTypography.supportingText,
+                                    color = s.muted
+                                )
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectableGroup()
+                                ) {
+                                    customSounds.forEachIndexed { index, cs ->
+                                        val isActive = customSoundUri == cs.filePath
+                                        val isThisSoundPlaying = audioPlaybackUri == cs.filePath &&
+                                            audioPlaybackState == AudioPlaybackState.PLAYING
+
+                                        SettingsRadioRow(
+                                            title = cs.name,
+                                            subtitle = if (isActive) "Active" else null,
+                                            selected = isActive,
+                                            onSelect = { onSelectCustomSound(cs) },
+                                            trailingAction = {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    SettingsActionIconButton(
+                                                        icon = if (isThisSoundPlaying) Icons.Default.Pause else Icons.Outlined.PlayArrow,
+                                                        contentDescription = if (isThisSoundPlaying) "Pause ${cs.name}" else "Preview ${cs.name}",
+                                                        tint = s.primary,
+                                                        onClick = { onTestSoundPath(cs.filePath) }
+                                                    )
+                                                    SettingsActionIconButton(
+                                                        icon = Icons.Default.Delete,
+                                                        contentDescription = "Delete ${cs.name}",
+                                                        tint = s.danger,
+                                                        onClick = { onDeleteCustomSound(cs.id) }
+                                                    )
+                                                }
+                                            }
                                         )
+                                        if (index < customSounds.lastIndex) {
+                                            SettingsDivider()
+                                        }
                                     }
                                 }
-
-                                // Delete sound
-                                AppCardDeleteButton(
-                                    onClick = { onDeleteCustomSound(cs.id) },
-                                    contentDescription = "Delete custom sound"
-                                )
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                        }
-                    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(20.dp))
 
-                    // Upload new sound button
-                    Button(
-                        onClick = {
-                            audioPickerLauncher.launch(arrayOf("audio/*"))
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("upload_sound_button")
-                    ) {
-                        Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Upload custom audio file", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Sound Duration setting
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Alarm Duration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                            Text("How long alarms ring", fontSize = 11.sp, color = extended.muted)
-                        }
-                    }
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf(
-                            "10s" to "10s",
-                            "30s" to "30s",
-                            "1m" to "1m",
-                            "5m" to "5m",
-                            "loop" to "Loop"
-                        ).forEach { (value, label) ->
-                            val isSelected = soundDuration == value
-                            Box(
+                            PrimaryButton(
+                                text = "Choose audio file",
+                                leadingIcon = Icons.Default.CloudUpload,
+                                onClick = { audioPickerLauncher.launch(arrayOf("audio/*")) },
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isSelected) MaterialTheme.colorScheme.primary else extended.line,
-                                        RoundedCornerShape(8.dp)
-                                    )
-                                    .minimumInteractiveComponentSize().clickable { onSetSoundDuration(value) }
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                                    .fillMaxWidth()
+                                    .testTag("upload_sound_button")
+                            )
                         }
                     }
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+            SettingsSubPage.ALARM_DURATION -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(s.bg)
+                ) {
+                    SettingsTopBar(
+                        title = "Alarm duration",
+                        onBack = { activeSubPage = SettingsSubPage.MAIN }
+                    )
 
-                    // Vibration Toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Vibration, contentDescription = null, tint = extended.muted, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text("Vibration", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                                Text("Vibrate when alert triggers", fontSize = 11.sp, color = extended.muted)
-                            }
-                        }
-                        Switch(
-                            checked = vibrationEnabled,
-                            onCheckedChange = onToggleVibration,
-                            modifier = Modifier.testTag("settings_vibration_switch")
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = AppThemeTokens.Spacing.SpaceLG,
+                            end = AppThemeTokens.Spacing.SpaceLG,
+                            top = AppThemeTokens.Spacing.SpaceSM,
+                            bottom = AppThemeTokens.Grid.DockClearance
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Test Immediate System Notification
-                    OutlinedButton(
-                        onClick = onTestNotificationNow,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("test_instant_notification_button")
                     ) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Send test notification", fontWeight = FontWeight.SemiBold)
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectableGroup()
+                            ) {
+                                durationOptions.forEachIndexed { index, (value, label) ->
+                                    SettingsRadioRow(
+                                        title = label,
+                                        selected = soundDuration == value,
+                                        onSelect = { onSetSoundDuration(value) }
+                                    )
+                                    if (index < durationOptions.lastIndex) {
+                                        SettingsDivider()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
-
-        item {
-            Spacer(modifier = Modifier.height(60.dp))
-        }
     }
 }
-}
+
 

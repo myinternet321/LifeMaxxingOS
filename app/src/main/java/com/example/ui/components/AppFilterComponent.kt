@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.SolidColor
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,9 +95,17 @@ fun AppSearchField(
     modifier: Modifier = Modifier,
     testTag: String = "filter_search_input"
 ) {
-    val s = com.example.ui.theme.AppThemeTokens.semantic
-    val typo = com.example.ui.theme.AppThemeTypography.typography
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
     val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val fieldShape = RoundedCornerShape(12.dp)
+    val textStyle = typo.body.copy(
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+        color = s.ink,
+        fontWeight = FontWeight.Normal
+    )
 
     BasicTextField(
         value = value,
@@ -103,34 +113,31 @@ fun AppSearchField(
         modifier = modifier
             .testTag(testTag)
             .semantics { contentDescription = placeholder }
-            .heightIn(min = com.example.ui.theme.AppThemeTokens.Control.InputHeight),
+            .heightIn(min = AppThemeTokens.Control.TouchTarget),
         singleLine = true,
-        textStyle = typo.body.copy(
-            color = s.ink,
-            fontWeight = FontWeight.Normal
-        ),
+        textStyle = textStyle,
         cursorBrush = SolidColor(s.primary),
         interactionSource = interactionSource,
         decorationBox = { innerTextField ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = com.example.ui.theme.AppThemeTokens.Control.InputHeight)
-                    .clip(com.example.ui.theme.AppShapes.Control)
+                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                    .clip(fieldShape)
                     .background(s.field)
                     .border(
                         width = 1.dp,
-                        color = if (value.isNotBlank()) s.primary else s.border,
-                        shape = com.example.ui.theme.AppShapes.Control
+                        color = if (isFocused) s.primary else s.borderStrong,
+                        shape = fieldShape
                     )
-                    .padding(start = 12.dp, end = if (value.isNotBlank()) 0.dp else 12.dp, top = 0.dp, bottom = 0.dp),
+                    .padding(start = 12.dp, end = if (value.isNotEmpty()) 0.dp else 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = AppIcons.Search,
                     contentDescription = null,
-                    tint = if (value.isNotBlank()) s.primaryInk else s.muted,
-                    modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.Control.Icon)
+                    tint = s.muted,
+                    modifier = Modifier.size(AppThemeTokens.IconSize.SearchFilterSort)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Box(
@@ -140,25 +147,31 @@ fun AppSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = typo.body.copy(
-                                color = s.muted,
-                                fontWeight = FontWeight.Normal
-                            ),
+                            style = textStyle.copy(color = s.muted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     innerTextField()
                 }
-                if (value.isNotBlank()) {
-                    AppCircularIconButton(
-                        icon = AppIcons.Clear,
-                        contentDescription = "Clear search",
-                        onClick = { onValueChange("") },
-                        style = CircularButtonStyle.Neutral,
-                        size = 32.dp,
-                        shape = IconButtonShape.Circle
-                    )
+                if (value.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(AppThemeTokens.Control.TouchTarget)
+                            .semantics { contentDescription = "Clear search" }
+                            .clickable(
+                                role = Role.Button,
+                                onClick = { onValueChange("") }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = AppIcons.Clear,
+                            contentDescription = null,
+                            tint = s.muted,
+                            modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                        )
+                    }
                 }
             }
         }
@@ -285,21 +298,24 @@ internal fun AppControlSheetHeader(
 internal fun AppControlSheetApplyFooter(
     onApply: () -> Unit,
     applyLabel: String = "Apply",
+    showDivider: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
     Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 1.dp, color = s.border)
+        if (showDivider) {
+            HorizontalDivider(thickness = 1.dp, color = s.border)
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
                 .navigationBarsPadding()
         ) {
             Button(
                 onClick = onApply,
-                shape = AppShapes.Control,
+                shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = s.primary,
                     contentColor = s.onPrimary
@@ -307,12 +323,15 @@ internal fun AppControlSheetApplyFooter(
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                    .heightIn(min = 50.dp)
                     .testTag("sheet_apply_button")
             ) {
                 Text(
                     text = applyLabel,
-                    style = typo.body.copy(fontWeight = FontWeight.SemiBold)
+                    style = typo.body.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 )
             }
         }
@@ -420,6 +439,7 @@ fun AppFilterBottomSheet(
     title: String = "Filters",
     hasActiveFilters: Boolean = false,
     onResetAll: (() -> Unit)? = null,
+    onApply: (() -> Unit)? = null,
     primaryFilterContent: (@Composable () -> Unit)? = null,
     detailedFiltersContent: (@Composable () -> Unit)? = null
 ) {
@@ -433,7 +453,7 @@ fun AppFilterBottomSheet(
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         containerColor = s.surface,
         contentColor = s.ink,
-        tonalElevation = if (s.isDark) 0.dp else 2.dp,
+        tonalElevation = 0.dp,
         dragHandle = { BottomSheetDefaults.DragHandle(color = s.borderStrong) },
         modifier = modifier.testTag("app_filter_bottom_sheet")
     ) {
@@ -444,21 +464,25 @@ fun AppFilterBottomSheet(
                 onReset = onResetAll
             )
 
-            HorizontalDivider(thickness = 1.dp, color = s.border)
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 primaryFilterContent?.invoke()
                 detailedFiltersContent?.invoke()
             }
 
-            AppControlSheetApplyFooter(onApply = onDismiss)
+            AppControlSheetApplyFooter(
+                onApply = {
+                    onApply?.invoke()
+                    onDismiss()
+                },
+                applyLabel = "Apply filters"
+            )
         }
     }
 }
@@ -472,6 +496,7 @@ fun AppFilterDrawer(
     modifier: Modifier = Modifier,
     hasActiveFilters: Boolean = false,
     onResetAll: (() -> Unit)? = null,
+    onApply: (() -> Unit)? = null,
     onDismiss: () -> Unit = {},
     primaryFilterContent: (@Composable () -> Unit)? = null,
     detailedFiltersContent: (@Composable () -> Unit)? = null
@@ -482,13 +507,14 @@ fun AppFilterDrawer(
         modifier = modifier,
         hasActiveFilters = hasActiveFilters,
         onResetAll = onResetAll,
+        onApply = onApply,
         primaryFilterContent = primaryFilterContent,
         detailedFiltersContent = detailedFiltersContent
     )
 }
 
 /**
- * Standardized High-Contrast Dropdown Filter Button.
+ * Standardized two-line inline-label dropdown selector for Filter Bottom Sheets.
  */
 @Composable
 fun AppDropdownFilterButton(
@@ -500,71 +526,89 @@ fun AppDropdownFilterButton(
     icon: ImageVector? = null,
     isHighlighted: Boolean = false
 ) {
-    val extended = LocalExtendedColors.current
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
     var menuExpanded by remember { mutableStateOf(false) }
 
     val displayLabel = options.find { it.first.equals(selectedValue, ignoreCase = true) }?.second
         ?: selectedValue
+    val fieldShape = RoundedCornerShape(12.dp)
+    val containerColor = if (isHighlighted) {
+        if (s.isDark) s.primarySoft.copy(alpha = 0.5f) else s.primarySoft.copy(alpha = 0.35f)
+    } else {
+        s.surface
+    }
+    val borderColor = if (isHighlighted) s.primary else s.borderStrong
 
     Box(modifier = modifier) {
-        OutlinedButton(
-            onClick = { menuExpanded = true },
-            shape = RoundedCornerShape(10.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = if (isHighlighted)
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                contentColor = if (isHighlighted)
-                    MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface
-            ),
-            border = BorderStroke(
-                1.dp,
-                if (isHighlighted) MaterialTheme.colorScheme.primary else extended.line
-            ),
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .tactileBounce()
+                .heightIn(min = 56.dp)
+                .clip(fieldShape)
+                .background(containerColor)
+                .border(1.dp, borderColor, fieldShape)
+                .semantics { contentDescription = "$label, $displayLabel" }
+                .clickable(
+                    role = Role.DropdownList,
+                    onClick = { menuExpanded = true }
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
+                Text(
+                    text = label,
+                    style = typo.description.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Normal
+                    ),
+                    color = s.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (icon != null) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            modifier = Modifier.size(14.dp)
+                            tint = if (isHighlighted) s.primaryInk else s.muted,
+                            modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                         )
                     }
                     Text(
-                        text = "$label: $displayLabel",
-                        style = com.example.ui.theme.AppThemeTypography.typography.chip,
-                        fontWeight = if (isHighlighted) FontWeight.Bold else FontWeight.Medium,
+                        text = displayLabel,
+                        style = typo.body.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = if (isHighlighted) FontWeight.Medium else FontWeight.Normal
+                        ),
+                        color = s.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Icon(
-                    imageVector = Icons.Default.ArrowDropDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
             }
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = s.primaryInk,
+                modifier = Modifier.size(AppThemeTokens.IconSize.Chevron)
+            )
         }
 
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+            modifier = Modifier.background(s.surface)
         ) {
             options.forEach { (code, title) ->
                 val isSelected = code.equals(selectedValue, ignoreCase = true)
@@ -578,15 +622,17 @@ fun AppDropdownFilterButton(
                                 Icon(
                                     imageVector = Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = s.primaryInk,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
                             Text(
                                 text = title,
-                                style = com.example.ui.theme.AppThemeTypography.typography.description,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                style = typo.body.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                ),
+                                color = if (isSelected) s.primaryInk else s.ink
                             )
                         }
                     },

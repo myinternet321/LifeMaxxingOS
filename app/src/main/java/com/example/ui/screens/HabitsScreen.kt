@@ -258,71 +258,66 @@ fun HabitsScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        var draftStatusFilter by remember(showFilterDrawer, localStatusFilter) { mutableStateOf(localStatusFilter) }
+        var draftAreaFilter by remember(showFilterDrawer, localAreaFilter) { mutableStateOf(localAreaFilter) }
+        var draftCadenceFilter by remember(showFilterDrawer, cadenceFilter) { mutableStateOf(cadenceFilter) }
+        val hasDraftHabitFilters = draftStatusFilter != "all" || draftAreaFilter != "all" || draftCadenceFilter != "all"
+
         AppFilterDrawer(
             visible = showFilterDrawer,
-            hasActiveFilters = isFilterActive,
+            hasActiveFilters = hasDraftHabitFilters,
             onDismiss = { showFilterDrawer = false },
             onResetAll = {
-                localStatusFilter = "all"
-                localAreaFilter = "all"
-                cadenceFilter = "all"
-                localSearchQuery = ""
-                onStatusFilterChange("all")
-                onAreaFilterChange("all")
-                onDateFilterChange("all")
-                onSearchChange("")
+                draftStatusFilter = "all"
+                draftAreaFilter = "all"
+                draftCadenceFilter = "all"
             },
-            primaryFilterContent = {
-                AppFilterChipRow(
-                    options = listOf(
-                        "all" to "All Habits",
-                        "due_today" to "Due Today",
-                        "done_today" to "Completed Today",
-                        "active" to "Active Only"
-                    ),
-                    selectedKey = localStatusFilter,
-                    onKeySelected = {
-                        localStatusFilter = it
-                        onStatusFilterChange(it)
-                    }
-                )
+            onApply = {
+                localStatusFilter = draftStatusFilter
+                localAreaFilter = draftAreaFilter
+                cadenceFilter = draftCadenceFilter
+                onStatusFilterChange(draftStatusFilter)
+                onAreaFilterChange(draftAreaFilter)
             },
             detailedFiltersContent = {
-                Text(
-                    text = "Detailed Filters",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val areaOptions = listOf("all" to "All Areas") + activeAreas.map { it.id to it.name }
+                    val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
                         label = "Area",
-                        selectedValue = localAreaFilter,
+                        selectedValue = draftAreaFilter,
                         options = areaOptions,
-                        onOptionSelected = {
-                            localAreaFilter = it
-                            onAreaFilterChange(it)
-                        },
-                        isHighlighted = localAreaFilter != "all",
+                        onOptionSelected = { draftAreaFilter = it },
+                        isHighlighted = draftAreaFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
 
                     AppDropdownFilterButton(
                         label = "Target",
-                        selectedValue = cadenceFilter,
+                        selectedValue = draftCadenceFilter,
                         options = cadenceOptions,
-                        onOptionSelected = { cadenceFilter = it },
-                        isHighlighted = cadenceFilter != "all",
+                        onOptionSelected = { draftCadenceFilter = it },
+                        isHighlighted = draftCadenceFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
+
+                AppDropdownFilterButton(
+                    label = "Status",
+                    selectedValue = draftStatusFilter,
+                    options = listOf(
+                        "all" to "All habits",
+                        "due_today" to "Due today",
+                        "done_today" to "Completed today",
+                        "active" to "Active only"
+                    ),
+                    onOptionSelected = { draftStatusFilter = it },
+                    isHighlighted = draftStatusFilter != "all",
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         )
 

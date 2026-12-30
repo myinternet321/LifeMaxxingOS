@@ -1,13 +1,21 @@
 package com.example
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.example.util.CustomSound
 import com.example.data.local.DateUtils
 import com.example.data.model.Area
 import com.example.data.model.Goal
@@ -389,6 +397,85 @@ class FunctionalRegressionTests {
 
     @Test
     fun settingsScreenPreservesThemeAndSoundControls() {
+        var themeMode by mutableStateOf("light")
+        var is24Hour by mutableStateOf(false)
+        var selectedSound by mutableStateOf("default")
+        var clearedCustomSound = 0
+        var previewedPath = ""
+        var backClicks = 0
+
+        ui.setContent {
+            LifeMaxxingTheme {
+                SettingsScreen(
+                    isDarkTheme = themeMode == "dark",
+                    onToggleTheme = {},
+                    themeMode = themeMode,
+                    onSetThemeMode = { themeMode = it },
+                    is24HourFormat = is24Hour,
+                    onToggle24HourFormat = { is24Hour = it },
+                    selectedSound = selectedSound,
+                    onSelectSound = { selectedSound = it },
+                    customSoundUri = "",
+                    customSoundName = "",
+                    onSetCustomSound = { _, _ -> },
+                    onClearCustomSound = { clearedCustomSound++ },
+                    vibrationEnabled = true,
+                    onToggleVibration = {},
+                    notificationVolume = 80,
+                    onVolumeChange = {},
+                    onTestSelectedSound = {},
+                    onNavigate = {},
+                    onTestNotificationNow = {},
+                    onTestSoundPath = { previewedPath = it },
+                    onBack = { backClicks++ }
+                )
+            }
+        }
+
+        ui.onNodeWithText("Settings").assertIsDisplayed()
+        ui.onNodeWithText("Appearance").assertIsDisplayed()
+        ui.onNodeWithText("Light").assertIsSelected()
+        ui.onNodeWithText("Dark").performClick()
+        ui.runOnIdle { assertEquals("dark", themeMode) }
+        ui.onNodeWithText("Dark").assertIsSelected()
+
+        ui.onNodeWithText("Preview: 2:30 PM").assertIsDisplayed()
+        ui.onNodeWithTag("settings_24hr_switch").assertIsOff().performClick()
+        ui.runOnIdle { assertTrue(is24Hour) }
+        ui.onNodeWithTag("settings_24hr_switch").assertIsOn()
+        ui.onNodeWithText("Preview: 14:30").assertIsDisplayed()
+
+        // Selecting a sound profile must NOT trigger preview
+        ui.onNodeWithText("Alarm melody").performClick()
+        ui.runOnIdle {
+            assertEquals("alarm", selectedSound)
+            assertEquals(1, clearedCustomSound)
+            assertEquals("", previewedPath)
+        }
+
+        // Previewing another sound profile must NOT change selection
+        ui.onNodeWithTag("settings_sound_preview_ringtone").performClick()
+        ui.runOnIdle {
+            assertEquals("ringtone", previewedPath)
+            assertEquals("alarm", selectedSound)
+        }
+
+        ui.onNodeWithTag("top_bar_back_button").performClick()
+        ui.runOnIdle { assertEquals(1, backClicks) }
+    }
+
+    @Test
+    fun settingsScreenVolumeCustomSoundsAndDurationSheetsWork() {
+        var volumeMode by mutableStateOf("system")
+        var customVolume by mutableStateOf(80)
+        var soundDuration by mutableStateOf("30s")
+        var vibrationEnabled by mutableStateOf(true)
+        var testNotifications = 0
+        var selectedCustom: CustomSound? = null
+        var deletedCustomId = ""
+        var previewedPath = ""
+        val savedSounds = listOf(CustomSound(id = "cs1", name = "Morning Bell", filePath = "/tmp/bell.mp3", dateAdded = 0L))
+
         ui.setContent {
             LifeMaxxingTheme {
                 SettingsScreen(
@@ -400,18 +487,62 @@ class FunctionalRegressionTests {
                     onSelectSound = {},
                     customSoundUri = "",
                     customSoundName = "",
+                    soundDuration = soundDuration,
+                    onSetSoundDuration = { soundDuration = it },
                     onSetCustomSound = { _, _ -> },
                     onClearCustomSound = {},
-                    vibrationEnabled = true,
-                    onToggleVibration = {},
+                    vibrationEnabled = vibrationEnabled,
+                    onToggleVibration = { vibrationEnabled = it },
                     notificationVolume = 80,
                     onVolumeChange = {},
+                    volumeMode = volumeMode,
+                    onSetVolumeMode = { volumeMode = it },
+                    customVolume = customVolume,
+                    onSetCustomVolume = { customVolume = it },
                     onTestSelectedSound = {},
                     onNavigate = {},
-                    onTestNotificationNow = {}
+                    onTestNotificationNow = { testNotifications++ },
+                    customSounds = savedSounds,
+                    onSelectCustomSound = { selectedCustom = it },
+                    onDeleteCustomSound = { deletedCustomId = it },
+                    onTestSoundPath = { previewedPath = it }
                 )
             }
         }
-        ui.onNodeWithText("Settings").assertIsDisplayed()
+
+        // Volume sub-page
+        ui.onNodeWithText("System volume").assertIsDisplayed()
+        ui.onNodeWithTag("settings_volume_row").performClick()
+        ui.onNodeWithText("Custom volume").performClick()
+        ui.onNodeWithTag("custom_volume_slider").assertIsDisplayed()
+        ui.onNodeWithTag("top_bar_back_button").performClick()
+        ui.runOnIdle { assertEquals("custom", volumeMode) }
+        ui.onNodeWithText("Custom (80%)").assertIsDisplayed()
+
+        // Custom sounds sub-page
+        ui.onNodeWithText("1 saved").assertIsDisplayed()
+        ui.onNodeWithTag("settings_custom_sounds_row").performClick()
+        ui.onNodeWithText("Morning Bell").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Preview Morning Bell").performClick()
+        ui.onNodeWithContentDescription("Delete Morning Bell").performClick()
+        ui.onNodeWithTag("upload_sound_button").assertIsDisplayed()
+        ui.onNodeWithTag("top_bar_back_button").performClick()
+        ui.runOnIdle {
+            assertEquals("cs1", selectedCustom?.id)
+            assertEquals("/tmp/bell.mp3", previewedPath)
+            assertEquals("cs1", deletedCustomId)
+        }
+
+        // Duration sub-page, vibration, and test notification
+        ui.onNodeWithTag("settings_duration_row").performScrollTo().performClick()
+        ui.onNodeWithText("1 minute").performClick()
+        ui.onNodeWithTag("top_bar_back_button").performClick()
+        ui.runOnIdle { assertEquals("1m", soundDuration) }
+
+        ui.onNodeWithTag("settings_vibration_switch").performScrollTo().assertIsOn().performClick()
+        ui.runOnIdle { assertEquals(false, vibrationEnabled) }
+
+        ui.onNodeWithTag("test_instant_notification_button").performScrollTo().performClick()
+        ui.runOnIdle { assertEquals(1, testNotifications) }
     }
 }
