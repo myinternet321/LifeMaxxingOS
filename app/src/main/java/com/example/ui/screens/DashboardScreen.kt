@@ -230,10 +230,10 @@ fun DashboardScreen(
                         ) { onNavigate("schedule") }
 
                         QuickButton(
-                            label = "Optimize",
-                            icon = com.example.ui.components.LucideIcons.Sparkles,
+                            label = "Analytics",
+                            icon = Icons.Default.TrendingUp,
                             modifier = Modifier.weight(1f)
-                        ) { onNavigate("coach") }
+                        ) { onNavigate("analytics") }
                     }
                 }
             }

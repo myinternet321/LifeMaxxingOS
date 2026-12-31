@@ -51,7 +51,7 @@ private val destinations = listOf(
 )
 
 private val moreSubRoutes = setOf(
-    "habits", "goals", "schedule", "analytics", "coach",
+    "habits", "goals", "schedule", "analytics",
     "journal", "hashtags", "settings", "data", "areas", "guide"
 )
 
@@ -110,7 +110,7 @@ fun LifeMaxxingBottomNav(
                         Text(
                             item.title,
                             style = typo.dockLabel.copy(
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
                             ),
                             textAlign = TextAlign.Center,
                             maxLines = 1

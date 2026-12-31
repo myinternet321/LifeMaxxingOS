@@ -68,7 +68,6 @@ import com.example.ui.screens.AnalyticsScreen
 import com.example.ui.screens.AreaWorkspaceScreen
 import com.example.ui.screens.AreasScreen
 import com.example.ui.screens.CalendarScreen
-import com.example.ui.screens.CoachScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.DataScreen
 import com.example.ui.screens.GoalsScreen
@@ -299,6 +298,76 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pendingJournalDownloadBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val journalSingleSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri ->
+        val bytes = pendingJournalDownloadBytes
+        if (uri != null && bytes != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                viewModel.showToast("Note downloaded")
+                viewModel.clearMultiSelect()
+            } catch (_: Exception) {
+                viewModel.showToast("Failed to save note")
+            }
+        }
+        pendingJournalDownloadBytes = null
+    }
+    val journalZipSaveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        val bytes = pendingJournalDownloadBytes
+        if (uri != null && bytes != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                viewModel.showToast("Notes exported as ZIP")
+                viewModel.clearMultiSelect()
+            } catch (_: Exception) {
+                viewModel.showToast("Failed to save ZIP")
+            }
+        }
+        pendingJournalDownloadBytes = null
+    }
+
+    fun formatJournalNoteMarkdown(entry: com.example.data.model.JournalEntry): String {
+        val cleanBody = com.example.ui.screens.getCleanPreviewText(entry.text)
+        val safeTitle = entry.title.ifBlank { "Journal Note (${entry.date})" }
+        return buildString {
+            append("# ").append(safeTitle).append("\n\n")
+            append("Date: ").append(entry.date).append("\n\n")
+            append(cleanBody).append("\n")
+        }
+    }
+
+    fun safeNoteFileName(entry: com.example.data.model.JournalEntry, index: Int): String {
+        val base = entry.title.ifBlank { "note_${entry.date}" }
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('_')
+            .take(48)
+            .ifBlank { "note_${index + 1}" }
+        return "${base}_${entry.date}.md"
+    }
+
+    fun buildJournalZipBytes(entries: List<com.example.data.model.JournalEntry>): ByteArray {
+        val baos = java.io.ByteArrayOutputStream()
+        java.util.zip.ZipOutputStream(baos).use { zos ->
+            val usedNames = mutableSetOf<String>()
+            entries.forEachIndexed { idx, entry ->
+                var name = safeNoteFileName(entry, idx)
+                if (!usedNames.add(name)) {
+                    name = name.removeSuffix(".md") + "_${idx + 1}.md"
+                    usedNames.add(name)
+                }
+                zos.putNextEntry(java.util.zip.ZipEntry(name))
+                zos.write(formatJournalNoteMarkdown(entry).toByteArray(Charsets.UTF_8))
+                zos.closeEntry()
+            }
+        }
+        return baos.toByteArray()
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Request notification permission on Android 13+
@@ -395,7 +464,47 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                         onBulkToggleAreasActive = { viewModel.bulkToggleAreasActive(it) },
                         onBulkChangeTagColor = { tags, color -> viewModel.bulkChangeTagColor(tags, color) },
                         onBulkExportTags = { tags -> viewModel.exportSelectedTags(tags) },
-                        onBulkRenameTag = { oldTag, newTag -> viewModel.renameTag(oldTag, newTag) }
+                        onBulkRenameTag = { oldTag, newTag -> viewModel.renameTag(oldTag, newTag) },
+                        onBulkDownloadJournal = { selectedIds ->
+                            val selectedNotes = journal.filter { it.id in selectedIds }
+                            if (selectedNotes.size == 1) {
+                                val note = selectedNotes.first()
+                                pendingJournalDownloadBytes = formatJournalNoteMarkdown(note).toByteArray(Charsets.UTF_8)
+                                journalSingleSaveLauncher.launch(safeNoteFileName(note, 0))
+                            } else if (selectedNotes.size > 1) {
+                                pendingJournalDownloadBytes = buildJournalZipBytes(selectedNotes)
+                                journalZipSaveLauncher.launch("journal_notes_${com.example.data.local.DateUtils.today()}.zip")
+                            }
+                        },
+                        onBulkShareJournal = { selectedIds ->
+                            val selectedNotes = journal.filter { it.id in selectedIds }
+                            if (selectedNotes.size == 1) {
+                                val note = selectedNotes.first()
+                                viewModel.shareFile(safeNoteFileName(note, 0), formatJournalNoteMarkdown(note))
+                                viewModel.clearMultiSelect()
+                            } else if (selectedNotes.size > 1) {
+                                try {
+                                    val cacheDir = java.io.File(context.cacheDir, "shared_plans").apply { mkdirs() }
+                                    val zipName = "journal_notes_${com.example.data.local.DateUtils.today()}.zip"
+                                    val zipFile = java.io.File(cacheDir, zipName)
+                                    zipFile.writeBytes(buildJournalZipBytes(selectedNotes))
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        zipFile
+                                    )
+                                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "application/zip"
+                                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(android.content.Intent.createChooser(shareIntent, "Share notes"))
+                                    viewModel.clearMultiSelect()
+                                } catch (_: Exception) {
+                                    viewModel.showToast("Failed to share notes")
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -611,18 +720,6 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                         )
                     }
 
-                    targetScreen == "coach" -> {
-                        CoachScreen(
-                            areas = areas,
-                            lifeScore = lifeScore,
-                            balanceScore = balanceScore,
-                            nextBestAction = nextBestAction,
-                            insights = insights,
-                            areaScoreCalculator = areaScoreCalculator,
-                            onBack = { viewModel.navigateBack() }
-                        )
-                    }
-
                     targetScreen == "areas" -> {
                         AreasScreen(
                             areas = areas,
@@ -655,7 +752,14 @@ fun LifeMaxxingApp(viewModel: LifeMaxxingViewModel) {
                             onBack = { viewModel.navigateBack() },
                             onNewTaskInArea = { viewModel.openDialog(DialogType.TaskDialog(defaultAreaId = it, defaultDate = contextualDate)) },
                             onToggleTask = { viewModel.toggleTask(it) },
-                            onToggleHabitToday = { viewModel.toggleHabitToday(it) }
+                            onToggleHabitToday = { viewModel.toggleHabitToday(it) },
+                            reminders = reminders,
+                            events = events,
+                            onNavigate = { viewModel.navigateTo(it) },
+                            onOpenTask = { viewModel.openDialog(DialogType.TaskDialog(it)) },
+                            onOpenHabit = { viewModel.openDialog(DialogType.HabitDialog(it)) },
+                            onOpenGoal = { viewModel.openDialog(DialogType.GoalDialog(it)) },
+                            onOpenReminder = { viewModel.openDialog(DialogType.ReminderDetailDialog(it)) }
                         )
                     }
 

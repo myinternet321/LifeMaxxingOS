@@ -46,7 +46,7 @@ enum class GuideCategory(
     REVIEW_AND_INTELLIGENCE(
         id = "review_and_intelligence",
         title = "Review & Intelligence",
-        description = "Analytics, Life Coach, Diagnostics, and Journaling",
+        description = "Analytics, Diagnostics, and Journaling",
         iconName = "analytics"
     ),
     DATA_AND_SYSTEM(

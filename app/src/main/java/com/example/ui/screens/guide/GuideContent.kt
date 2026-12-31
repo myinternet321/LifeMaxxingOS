@@ -464,33 +464,6 @@ object GuideContent {
             ),
 
             // -------------------------------------------------------------
-            // 12. LIFE COACH & HELPFUL SUGGESTIONS
-            // -------------------------------------------------------------
-            GuideTopic(
-                id = "coach_guide",
-                title = "Life Coach & Helpful Suggestions",
-                subtitle = "Automatic tips, life balance alerts, and next best action guidance",
-                category = GuideCategory.REVIEW_AND_INTELLIGENCE,
-                difficulty = GuideDifficulty.BEGINNER,
-                readTimeMinutes = 4,
-                keywords = listOf("coach", "life coach", "insights", "suggestions", "gaps", "next best action", "burnout", "balance alert"),
-                summary = "The Life Coach continuously looks at your tasks and habits to detect neglected areas, paused goals, overdue items, and helpful next steps.",
-                whatItIs = "A helpful guide that reviews your activity in real-time, offering clear warnings, positive streak highlights, and actionable tips.",
-                whyItExists = "To act as an impartial personal guide that highlights blind spots before they turn into major setbacks.",
-                whenToUse = "Check the Life Coach tab during your morning plan and weekly review.",
-                sections = listOf(
-                    GuideSection(
-                        id = "diagnostic_rules",
-                        title = "Standard Guidance & Alerts",
-                        content = "• Neglected Area Alert: Triggered when an active Life Area has had zero task or habit check-ins in the past 7 days.\n• Paused Goal Alert: Triggered when a high-priority goal has no scheduled time blocks or active tasks.\n• Habit Consistency Warning: Triggered when a habit's check-in rate drops noticeably compared to its usual average.\n• Overdue Task Alert: Triggered when multiple open tasks have passed their due dates.\n• High Life Balance: Positive tip shown when all active areas are receiving their intended focus.",
-                        calloutType = "rule",
-                        calloutText = "Guidance alerts update dynamically as you complete tasks and check in habits."
-                    )
-                ),
-                relatedTopicIds = listOf("analytics_guide", "goals_guide", "areas_guide")
-            ),
-
-            // -------------------------------------------------------------
             // 13. ANALYTICS & LIFE INSIGHTS
             // -------------------------------------------------------------
             GuideTopic(

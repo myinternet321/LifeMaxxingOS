@@ -36,23 +36,23 @@ private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float
     letterSpacing = trackingEm.em
 )
 
-// Centralized Material 3 typography scale (Poppins, LIFE OS Master hierarchy).
+// Centralized Material 3 typography scale (Poppins, lightweight 400/500/600 hierarchy).
 val Typography = Typography(
     displayLarge = style(28, 34, FontWeight.SemiBold, -0.01f),
-    displayMedium = style(26, 32, FontWeight.SemiBold, -0.01f),
-    displaySmall = style(22, 28, FontWeight.SemiBold, -0.01f),
-    headlineLarge = style(26, 32, FontWeight.SemiBold, -0.01f),   // main tab title / hero stat
-    headlineMedium = style(22, 28, FontWeight.SemiBold, -0.01f),  // sheet / form title
-    headlineSmall = style(18, 24, FontWeight.SemiBold, -0.01f),   // section heading
-    titleLarge = style(20, 26, FontWeight.SemiBold, -0.01f),      // ScreenTitle
-    titleMedium = style(16, 22, FontWeight.SemiBold, -0.005f),    // SectionHeading
-    titleSmall = style(15, 21, FontWeight.SemiBold, 0f),          // SubsectionHeading
-    bodyLarge = style(15, 22, FontWeight.Normal, 0f),             // Primary row / body
-    bodyMedium = style(14, 21, FontWeight.Normal, 0f),            // Body / InputValue
-    bodySmall = style(12, 17, FontWeight.Normal, 0f),             // SupportingText / Meta
-    labelLarge = style(15, 20, FontWeight.SemiBold, 0f),          // Action ButtonLabel
-    labelMedium = style(12, 16, FontWeight.Medium, 0f),           // NavigationLabel / Chip
-    labelSmall = style(11, 15, FontWeight.SemiBold, 0.04f)        // BadgeLabel / Eyebrow
+    displayMedium = style(24, 32, FontWeight.SemiBold, -0.01f),
+    displaySmall = style(20, 28, FontWeight.SemiBold, -0.01f),
+    headlineLarge = style(24, 32, FontWeight.SemiBold, -0.01f),   // hero metric / greeting
+    headlineMedium = style(20, 28, FontWeight.SemiBold, -0.01f),  // screen / sheet title
+    headlineSmall = style(18, 26, FontWeight.SemiBold, 0f),       // metric value
+    titleLarge = style(20, 28, FontWeight.SemiBold, -0.01f),      // ScreenTitle
+    titleMedium = style(15, 22, FontWeight.SemiBold, 0f),         // SectionHeading
+    titleSmall = style(14, 21, FontWeight.Medium, 0f),            // DateHeading / Subsection
+    bodyLarge = style(14, 22, FontWeight.Normal, 0f),             // Body / Primary item
+    bodyMedium = style(14, 21, FontWeight.Normal, 0f),            // ItemTitle / InputValue
+    bodySmall = style(12, 18, FontWeight.Normal, 0f),             // SupportingText / Meta
+    labelLarge = style(14, 20, FontWeight.Medium, 0f),            // ButtonLabel
+    labelMedium = style(12, 18, FontWeight.Medium, 0f),           // ActionLabel / Badge
+    labelSmall = style(11, 16, FontWeight.Normal, 0f)             // NavigationLabel
 )
 
 @Immutable
@@ -90,19 +90,19 @@ data class ExtendedTypography(
     val labelExtraSmall: TextStyle
 )
 
-private val CanonicalScreenTitle = style(20, 26, FontWeight.SemiBold, -0.01f)
-private val CanonicalSectionHeading = style(18, 24, FontWeight.SemiBold, -0.01f)
-private val CanonicalSubsectionHeading = style(15, 21, FontWeight.SemiBold, 0f)
-private val CanonicalCardTitle = style(15, 21, FontWeight.Medium, 0f)
-private val CanonicalSettingsRowTitle = style(15, 21, FontWeight.Medium, 0f)
-private val CanonicalBody = style(14, 21, FontWeight.Normal, 0f)
-private val CanonicalInputValue = style(14, 20, FontWeight.Normal, 0f)
-private val CanonicalSearchPlaceholder = style(14, 20, FontWeight.Normal, 0f)
-private val CanonicalSupportingText = style(12, 17, FontWeight.Normal, 0f)
-private val CanonicalSectionLabel = style(12, 16, FontWeight.SemiBold, 0.08f)
-private val CanonicalButtonLabel = style(15, 20, FontWeight.SemiBold, 0f)
-private val CanonicalNavigationLabel = style(12, 16, FontWeight.Medium, 0f)
-private val CanonicalBadgeLabel = style(11, 15, FontWeight.SemiBold, 0f)
+private val CanonicalScreenTitle = style(20, 28, FontWeight.SemiBold, -0.01f)
+private val CanonicalSectionHeading = style(15, 22, FontWeight.SemiBold, 0f)
+private val CanonicalSubsectionHeading = style(14, 21, FontWeight.Medium, 0f)
+private val CanonicalCardTitle = style(14, 21, FontWeight.Normal, 0f)
+private val CanonicalSettingsRowTitle = style(14, 21, FontWeight.Medium, 0f)
+private val CanonicalBody = style(14, 22, FontWeight.Normal, 0f)
+private val CanonicalInputValue = style(14, 21, FontWeight.Normal, 0f)
+private val CanonicalSearchPlaceholder = style(14, 21, FontWeight.Normal, 0f)
+private val CanonicalSupportingText = style(12, 18, FontWeight.Normal, 0f)
+private val CanonicalSectionLabel = style(12, 18, FontWeight.Medium, 0.06f)
+private val CanonicalButtonLabel = style(14, 20, FontWeight.Medium, 0f)
+private val CanonicalNavigationLabel = style(11, 16, FontWeight.Normal, 0f)
+private val CanonicalBadgeLabel = style(12, 18, FontWeight.Medium, 0f)
 
 val AppTypographyTokens = ExtendedTypography(
     screenTitle = CanonicalScreenTitle,

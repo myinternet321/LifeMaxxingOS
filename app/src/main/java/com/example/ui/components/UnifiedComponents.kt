@@ -568,7 +568,7 @@ fun <K> AppSegmentedTabs(
                         style = AppThemeTypography.typography.buttonLabel.copy(
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
                         ),
                         color = tabTextColor,
                         maxLines = 1,
@@ -1247,7 +1247,7 @@ fun ToolTile(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = typo.cardTitle,
+                    style = typo.settingsRowTitle,
                     color = s.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

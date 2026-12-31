@@ -499,34 +499,30 @@ LifeMaxxingDialogScaffold(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         FormFields {
-            OutlinedTextField(
+            AppOpenTextField(
                 value = progress.toString(),
                 onValueChange = { progress = it.toIntOrNull() ?: 0 },
-                label = { Text("Progress % (0-100)") },
+                label = "Progress % (0-100)",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
                 singleLine = true
             )
-            OutlinedTextField(
+            AppOpenTextField(
                 value = importance.toString(),
                 onValueChange = { importance = it.toIntOrNull() ?: 3 },
-                label = { Text("Importance (1-5)") },
+                label = "Importance (1-5)",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
                 singleLine = true
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         FormFields {
-            OutlinedTextField(
+            AppOpenTextField(
                 value = weeklyHours.toString(),
                 onValueChange = { weeklyHours = it.toDoubleOrNull() ?: 0.0 },
-                label = { Text("Weekly Hours") },
+                label = "Weekly hours",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
                 singleLine = true
@@ -539,10 +535,8 @@ LifeMaxxingDialogScaffold(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Status", status, AppIcons.Dropdown, onOpen = { statusExpanded = true })
+            PickerField("Status", status.replaceFirstChar { it.uppercase() }, AppIcons.Dropdown, onOpen = { statusExpanded = true })
             AppSelectionMenu(
                 expanded = statusExpanded,
                 onDismissRequest = { statusExpanded = false },
@@ -554,17 +548,14 @@ LifeMaxxingDialogScaffold(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
+        AppOpenTextField(
             value = notes,
             onValueChange = { notes = it },
-            label = { Text("Notes") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3
+            label = "Notes",
+            placeholder = "Add notes...",
+            singleLine = false,
+            minLines = 2
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         HashtagPickerField(
             selectedHashtags = hashtags,
@@ -676,8 +667,6 @@ LifeMaxxingDialogScaffold(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         DatePickerField(
             value = date,
             onValueChange = { date = it },
@@ -685,34 +674,29 @@ LifeMaxxingDialogScaffold(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         FormFields {
             TimePickerField(
                 value = start,
                 onValueChange = { start = it },
-                label = "Start Time",
+                label = "Start time",
                 modifier = Modifier.weight(1f)
             )
             TimePickerField(
                 value = end,
                 onValueChange = { end = it },
-                label = "End Time",
+                label = "End time",
                 modifier = Modifier.weight(1f)
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
+        AppOpenTextField(
             value = notes,
             onValueChange = { notes = it },
-            label = { Text("Notes") },
-            modifier = Modifier.fillMaxWidth(),
+            label = "Notes",
+            placeholder = "Add notes...",
+            singleLine = false,
             minLines = 2
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         HashtagPickerField(
             selectedHashtags = hashtags,
@@ -791,8 +775,6 @@ fun AreaDialog(
             inputModifier = Modifier.focusRequester(focusRequester).testTag("area_name_input")
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerField("Icon", icon, getAreaIcon(icon), onOpen = { iconExpanded = true })
             AppSelectionMenu(
@@ -810,23 +792,18 @@ fun AreaDialog(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
+        AppOpenTextField(
             value = weightStr,
             onValueChange = { input ->
                 if (input.all { it.isDigit() }) {
                     weightStr = input
                 }
             },
-            label = { Text("Weight (0-20)") },
-            placeholder = { Text("e.g. 1") },
+            label = "Weight (0-20)",
+            placeholder = "e.g. 1",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerField("Status", if (active) "Active" else "Disabled", AppIcons.Dropdown, onOpen = { statusExpanded = true })

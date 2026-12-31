@@ -115,8 +115,10 @@ fun MonthCalendarView(
             weekdays.forEach { dayLetter ->
                 Text(
                     text = dayLetter,
-                    style = MaterialTheme.typography.labelMedium.copy(color = extended.muted,
-                        fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = extended.muted,
+                        fontWeight = FontWeight.Medium
+                    ),
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
@@ -198,7 +200,7 @@ fun MonthCalendarView(
                             Text(
                                 text = cellDisplayNum.toString(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (isSelected || isToday) FontWeight.Medium else FontWeight.Normal,
                                 color = textColor
                             )
 
@@ -301,14 +303,14 @@ fun WeekCalendarView(
                 ) {
                     Text(
                         text = DateUtils.getDayOfWeek(dateStr, short = true).take(3).uppercase(),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Normal,
                         color = textColor.copy(alpha = 0.8f)
                     )
                     Text(
                         text = DateUtils.getDayOfMonth(dateStr).toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Medium,
                         color = textColor
                     )
                     Box(
@@ -393,13 +395,13 @@ fun DayDetailHistoryView(
                     Column {
                         Text(
                             text = DateUtils.formatDateTime(dateStr),
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         )
                         Text(
-                            text = if (dateStr == today) "Today's Live Record" else if (dateStr < today) "Historical Record" else "Planned Horizon",
+                            text = if (dateStr == today) "Today" else if (dateStr < today) "Past record" else "Planned",
                             style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
                         )
                     }
@@ -407,14 +409,14 @@ fun DayDetailHistoryView(
                     // Productivity Score Badge
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "${summary.productivityScore}% Score",
+                            text = "${summary.productivityScore}%",
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -514,7 +516,7 @@ fun DayDetailHistoryView(
                                 Text(
                                     text = habit.name,
                                     style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Normal,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
                                     )
@@ -528,9 +530,9 @@ fun DayDetailHistoryView(
 
                         Text(
                             text = if (isChecked) "Completed" else "Check in",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
                                 color = if (isChecked) extended.good else MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Medium
                             )
                         )
                     }
@@ -555,7 +557,7 @@ fun DayDetailHistoryView(
                             Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = r.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                                Text(text = r.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal))
                                 Text(text = "${com.example.ui.theme.formatTime(r.time)} · ${r.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
                             }
                         }
@@ -577,8 +579,8 @@ fun DayDetailHistoryView(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Notes & Reflections",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     )
@@ -643,6 +645,99 @@ fun DayDetailHistoryView(
 }
 
 @Composable
+fun WeekAgendaOverview(
+    anchorDate: String,
+    items: List<UnifiedCalendarItem>,
+    onToggleTask: (String) -> Unit,
+    onItemClick: (UnifiedCalendarItem) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val weekStart = remember(anchorDate) { DateUtils.startOfWeek(anchorDate) }
+    val weekEnd = remember(anchorDate) { DateUtils.endOfWeek(anchorDate) }
+    val weekItems = remember(items, weekStart, weekEnd) {
+        items.filter { it.date in weekStart..weekEnd }.sortedWith(compareBy({ it.date }, { it.time.ifBlank { "23:59" } }))
+    }
+    AgendaListView(
+        items = weekItems,
+        onToggleTask = onToggleTask,
+        onItemClick = onItemClick,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun AgendaDateCard(
+    date: String,
+    dateItems: List<UnifiedCalendarItem>,
+    onToggleTask: (String) -> Unit,
+    onItemClick: (UnifiedCalendarItem) -> Unit,
+    isHighlighted: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val extended = LocalExtendedColors.current
+    val s = com.example.ui.theme.AppThemeTokens.semantic
+    val countLabel = if (dateItems.size == 1) "1 item" else "${dateItems.size} items"
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (isHighlighted) 1.5.dp else 1.dp,
+            color = if (isHighlighted) s.primary else s.border
+        ),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = DateUtils.formatDateTime(date),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                    color = if (isHighlighted) s.primary else s.ink
+                )
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
+                )
+            }
+
+            if (dateItems.isEmpty()) {
+                Text(
+                    text = "No items",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extended.muted
+                )
+            } else {
+                dateItems.forEach { item ->
+                    when (item.type) {
+                        ActivityTypeFilter.TASKS -> {
+                            TaskCheckRow(item = item, onToggle = { onToggleTask(item.id) }, onClick = { onItemClick(item) })
+                        }
+                        ActivityTypeFilter.SCHEDULE -> {
+                            EventTimeBlockRow(event = item, onClick = { onItemClick(item) })
+                        }
+                        ActivityTypeFilter.JOURNAL -> {
+                            val raw = (item.originalObject as? JournalEntry)?.text ?: item.notes
+                            CalendarNotePreviewCard(
+                                title = item.title,
+                                rawText = raw,
+                                date = item.date,
+                                onExpand = { onItemClick(item) }
+                            )
+                        }
+                        else -> {
+                            GenericActivityRow(item = item, onClick = { onItemClick(item) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun AgendaListView(
     items: List<UnifiedCalendarItem>,
     onToggleTask: (String) -> Unit,
@@ -657,57 +752,17 @@ fun AgendaListView(
             modifier = modifier.fillMaxWidth().padding(32.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("No items found matching the selected timeline criteria.", color = extended.muted)
+            Text("No items in this range", color = extended.muted)
         }
     } else {
-        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             grouped.forEach { (date, dateItems) ->
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = DateUtils.formatDateTime(date),
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = "${dateItems.size} items",
-                                style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
-                            )
-                        }
-
-                        dateItems.forEach { item ->
-                            when (item.type) {
-                                ActivityTypeFilter.TASKS -> {
-                                    TaskCheckRow(item = item, onToggle = { onToggleTask(item.id) }, onClick = { onItemClick(item) })
-                                }
-                                ActivityTypeFilter.SCHEDULE -> {
-                                    EventTimeBlockRow(event = item, onClick = { onItemClick(item) })
-                                }
-                                ActivityTypeFilter.JOURNAL -> {
-                                    val raw = (item.originalObject as? JournalEntry)?.text ?: item.notes
-                                    CalendarNotePreviewCard(
-                                        title = item.title,
-                                        rawText = raw,
-                                        date = item.date,
-                                        onExpand = { onItemClick(item) }
-                                    )
-                                }
-                                else -> {
-                                    GenericActivityRow(item = item, onClick = { onItemClick(item) })
-                                }
-                            }
-                        }
-                    }
-                }
+                AgendaDateCard(
+                    date = date,
+                    dateItems = dateItems,
+                    onToggleTask = onToggleTask,
+                    onItemClick = onItemClick
+                )
             }
         }
     }
@@ -726,7 +781,12 @@ fun TimelineVerticalView(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (dayItems.isEmpty()) {
-            Text("No activities registered on the timeline for this day.", color = extended.muted, modifier = Modifier.padding(16.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No items for this day", color = extended.muted)
+            }
         } else {
             dayItems.forEach { item ->
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -734,7 +794,7 @@ fun TimelineVerticalView(
                     Box(modifier = Modifier.width(60.dp), contentAlignment = Alignment.CenterEnd) {
                         Text(
                             text = if (item.time.isNotBlank()) com.example.ui.theme.formatTime(item.time) else "All day",
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, color = extended.muted)
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium, color = extended.muted)
                         )
                     }
 
@@ -1070,7 +1130,7 @@ private fun CalendarSectionCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
                 if (onAdd != null) {
                     IconButton(onClick = onAdd, modifier = Modifier.size(28.dp)) {
@@ -1114,7 +1174,7 @@ fun CalendarNotePreviewCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title.ifBlank { "Daily Reflection" },
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1180,20 +1240,20 @@ private fun TaskCheckRow(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Normal,
                         textDecoration = if (item.isCompleted) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (item.time.isNotBlank()) {
-                    Text(text = com.example.ui.theme.formatTime(item.time), style = MaterialTheme.typography.labelMedium, color = extended.muted)
+                    Text(text = com.example.ui.theme.formatTime(item.time), style = MaterialTheme.typography.bodySmall, color = extended.muted)
                 }
             }
         }
 
         if (item.isOverdue) {
-            Text("Overdue", color = extended.bad, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text("Overdue", color = extended.bad, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -1223,7 +1283,7 @@ private fun EventTimeBlockRow(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column {
-                Text(text = event.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                Text(text = event.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal))
                 val timeStr = if (event.endTime.isNotBlank()) "${com.example.ui.theme.formatTime(event.time)} – ${com.example.ui.theme.formatTime(event.endTime)}" else com.example.ui.theme.formatTime(event.time)
                 Text(text = "$timeStr (${event.durationHours}h)", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
             }
@@ -1247,7 +1307,7 @@ private fun GenericActivityRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = item.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+            Text(text = item.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal))
             Text(text = "${item.type.label} · ${item.notes}", style = MaterialTheme.typography.bodySmall.copy(color = extended.muted))
         }
     }
@@ -1263,14 +1323,14 @@ fun StatPill(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.ExtraBold,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.SemiBold,
                 color = if (isAlert) extended.bad else MaterialTheme.colorScheme.onSurface
             )
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(color = extended.muted)
+            style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
         )
     }
 }

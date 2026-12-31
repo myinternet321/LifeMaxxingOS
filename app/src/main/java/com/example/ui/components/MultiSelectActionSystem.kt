@@ -49,7 +49,9 @@ import kotlinx.coroutines.delay
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SelectAll
@@ -173,6 +175,9 @@ fun ContextualMultiSelectActionBar(
     onBulkChangeTagColor: ((Set<String>, Long) -> Unit)? = null,
     onBulkExportTags: ((Set<String>) -> Unit)? = null,
     onBulkRenameTag: ((String, String) -> Unit)? = null,
+    // Journal actions (single note -> .md, multiple notes -> .zip)
+    onBulkDownloadJournal: ((Set<String>) -> Unit)? = null,
+    onBulkShareJournal: ((Set<String>) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val extended = LocalExtendedColors.current
@@ -477,6 +482,25 @@ fun ContextualMultiSelectActionBar(
                                 icon = Icons.Default.Close,
                                 enabled = hasSelection,
                                 onClick = { onBulkToggleAreasActive?.invoke(false) }
+                            )
+                        }
+                    }
+
+                    "journal" -> {
+                        ActionItem {
+                            BulkActionButton(
+                                text = if (state.count > 1) "Download ZIP" else "Download",
+                                icon = Icons.Default.Download,
+                                enabled = hasSelection,
+                                onClick = { onBulkDownloadJournal?.invoke(state.selectedIds) }
+                            )
+                        }
+                        ActionItem {
+                            BulkActionButton(
+                                text = "Share",
+                                icon = Icons.Default.Share,
+                                enabled = hasSelection,
+                                onClick = { onBulkShareJournal?.invoke(state.selectedIds) }
                             )
                         }
                     }

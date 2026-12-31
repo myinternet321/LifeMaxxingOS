@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -82,6 +86,7 @@ import com.example.data.model.ScheduleEvent
 import com.example.data.model.Task
 import com.example.ui.components.AppTopBar
 import com.example.ui.screens.calendar.ActivityTypeFilter
+import com.example.ui.screens.calendar.AgendaDateCard
 import com.example.ui.screens.calendar.AgendaListView
 import com.example.ui.screens.calendar.CalendarAnalysisView
 import com.example.ui.screens.calendar.CalendarCalculator
@@ -95,6 +100,7 @@ import com.example.ui.screens.calendar.StatusFilter
 import com.example.ui.screens.calendar.TimeRangePreset
 import com.example.ui.screens.calendar.TimelineVerticalView
 import com.example.ui.screens.calendar.UnifiedCalendarItem
+import com.example.ui.screens.calendar.WeekAgendaOverview
 import com.example.ui.screens.calendar.WeekCalendarView
 import com.example.ui.screens.calendar.YearConsistencyView
 import com.example.ui.theme.LocalExtendedColors
@@ -177,13 +183,6 @@ fun CalendarScreen(
         CalendarCalculator.filterItems(allUnifiedItems, filterState, selectedDate)
     }
 
-    // Analysis calculation (computed on demand when Analysis tab is selected)
-    val analysisData = remember(filteredItems, areas, goals, currentViewMode) {
-        if (currentViewMode == CalendarViewMode.ANALYSIS) {
-            CalendarCalculator.calculateAnalysisMetrics(filteredItems, areas, goals)
-        } else null
-    }
-
     // Deep-dive item click handler (Requirement 8 & 9)
     val handleItemClick: (UnifiedCalendarItem) -> Unit = { item ->
         if (item.type == ActivityTypeFilter.JOURNAL) {
@@ -206,10 +205,12 @@ fun CalendarScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val hasCalendarFilters = filterState.timeRange != TimeRangePreset.THIS_MONTH ||
+        val hasCustomRange = !filterState.customStartDate.isNullOrBlank() && !filterState.customEndDate.isNullOrBlank()
+        val hasCalendarFilters = hasCustomRange ||
+            filterState.timeRange != TimeRangePreset.THIS_MONTH ||
             filterState.typeFilter != ActivityTypeFilter.ALL ||
             filterState.statusFilter != StatusFilter.ALL
-        val calendarActiveFilterCount = (if (filterState.timeRange != TimeRangePreset.THIS_MONTH) 1 else 0) +
+        val calendarActiveFilterCount = (if (hasCustomRange || filterState.timeRange != TimeRangePreset.THIS_MONTH) 1 else 0) +
             (if (filterState.typeFilter != ActivityTypeFilter.ALL) 1 else 0) +
             (if (filterState.statusFilter != StatusFilter.ALL) 1 else 0)
 
@@ -269,7 +270,12 @@ fun CalendarScreen(
 
         // 3. Removable applied-filter chips (shown only when Calendar filters are active)
         val calendarFilterChips = buildList {
-            if (filterState.timeRange != TimeRangePreset.THIS_MONTH) {
+            if (hasCustomRange) {
+                val rangeLabel = "${DateUtils.formatDate(filterState.customStartDate!!)} – ${DateUtils.formatDate(filterState.customEndDate!!)}"
+                add(com.example.ui.components.ActiveFilterChip(rangeLabel) {
+                    filterState = filterState.copy(customStartDate = null, customEndDate = null)
+                })
+            } else if (filterState.timeRange != TimeRangePreset.THIS_MONTH) {
                 add(com.example.ui.components.ActiveFilterChip(filterState.timeRange.label) {
                     filterState = filterState.copy(timeRange = TimeRangePreset.THIS_MONTH)
                 })
@@ -291,53 +297,92 @@ fun CalendarScreen(
                 filterState = filterState.copy(
                     timeRange = TimeRangePreset.THIS_MONTH,
                     typeFilter = ActivityTypeFilter.ALL,
-                    statusFilter = StatusFilter.ALL
+                    statusFilter = StatusFilter.ALL,
+                    customStartDate = null,
+                    customEndDate = null
                 )
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters; closing preserves Search)
+        // Filter Bottom Sheet (preset or custom From/To date range; closing preserves Search)
         var draftFilterState by remember(isFilterBarOpen, filterState) { mutableStateOf(filterState) }
-        val hasDraftCalendarFilters = draftFilterState.timeRange != TimeRangePreset.THIS_MONTH ||
-            draftFilterState.typeFilter != ActivityTypeFilter.ALL ||
-            draftFilterState.statusFilter != StatusFilter.ALL
 
-        com.example.ui.components.AppFilterBottomSheet(
+        com.example.ui.components.AppFilterSortSheet<UnifiedCalendarItem>(
             visible = isFilterBarOpen,
             onDismiss = { isFilterBarOpen = false },
-            hasActiveFilters = hasDraftCalendarFilters,
-            onResetAll = {
+            title = "Filter",
+            onResetDraft = {
                 draftFilterState = draftFilterState.copy(
                     timeRange = TimeRangePreset.THIS_MONTH,
                     typeFilter = ActivityTypeFilter.ALL,
-                    statusFilter = StatusFilter.ALL
+                    statusFilter = StatusFilter.ALL,
+                    customStartDate = null,
+                    customEndDate = null
                 )
             },
             onApply = {
+                val appliedCustom = !draftFilterState.customStartDate.isNullOrBlank() && !draftFilterState.customEndDate.isNullOrBlank()
                 filterState = filterState.copy(
                     timeRange = draftFilterState.timeRange,
                     typeFilter = draftFilterState.typeFilter,
-                    statusFilter = draftFilterState.statusFilter
+                    statusFilter = draftFilterState.statusFilter,
+                    customStartDate = draftFilterState.customStartDate,
+                    customEndDate = draftFilterState.customEndDate
                 )
+                if (appliedCustom) {
+                    currentViewMode = CalendarViewMode.AGENDA
+                }
             },
-            detailedFiltersContent = {
+            filtersContent = {
+                // Custom 2-date range (From / To)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    com.example.ui.components.DatePickerField(
+                        value = draftFilterState.customStartDate ?: "",
+                        onValueChange = { start ->
+                            draftFilterState = draftFilterState.copy(
+                                customStartDate = start.ifBlank { null }
+                            )
+                        },
+                        label = "From date",
+                        modifier = Modifier.weight(1f)
+                    )
+                    com.example.ui.components.DatePickerField(
+                        value = draftFilterState.customEndDate ?: "",
+                        onValueChange = { end ->
+                            draftFilterState = draftFilterState.copy(
+                                customEndDate = end.ifBlank { null }
+                            )
+                        },
+                        label = "To date",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     com.example.ui.components.AppDropdownFilterButton(
-                        label = "Time range",
+                        label = "Range",
                         selectedValue = draftFilterState.timeRange.name,
                         options = TimeRangePreset.values().map { it.name to it.label },
                         onOptionSelected = { key ->
-                            draftFilterState = draftFilterState.copy(timeRange = TimeRangePreset.valueOf(key))
+                            draftFilterState = draftFilterState.copy(
+                                timeRange = TimeRangePreset.valueOf(key),
+                                customStartDate = null,
+                                customEndDate = null
+                            )
                         },
-                        isHighlighted = draftFilterState.timeRange != TimeRangePreset.THIS_MONTH,
+                        isHighlighted = draftFilterState.timeRange != TimeRangePreset.THIS_MONTH &&
+                            draftFilterState.customStartDate.isNullOrBlank(),
                         modifier = Modifier.weight(1f)
                     )
 
                     com.example.ui.components.AppDropdownFilterButton(
-                        label = "Activity type",
+                        label = "Type",
                         selectedValue = draftFilterState.typeFilter.name,
                         options = ActivityTypeFilter.values().map { it.name to it.label },
                         onOptionSelected = { key ->
@@ -348,21 +393,19 @@ fun CalendarScreen(
                     )
                 }
 
-                com.example.ui.components.AppDropdownFilterButton(
+                com.example.ui.components.AppFilterChoiceGroup(
                     label = "Status",
-                    selectedValue = draftFilterState.statusFilter.name,
                     options = StatusFilter.values().map { it.name to it.label },
-                    onOptionSelected = { key ->
+                    selectedKey = draftFilterState.statusFilter.name,
+                    onSelect = { key ->
                         draftFilterState = draftFilterState.copy(statusFilter = StatusFilter.valueOf(key))
-                    },
-                    isHighlighted = draftFilterState.statusFilter != StatusFilter.ALL,
-                    modifier = Modifier.fillMaxWidth()
+                    }
                 )
             }
         )
 
-        // 5. Date Navigation Bar (for Day, Week, Month, Schedule, Timeline)
-        if (currentViewMode != CalendarViewMode.YEAR && currentViewMode != CalendarViewMode.ANALYSIS && currentViewMode != CalendarViewMode.AGENDA) {
+        // 5. Date Navigation Bar (for Day, Week, Month)
+        if (currentViewMode != CalendarViewMode.AGENDA) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -402,7 +445,7 @@ fun CalendarScreen(
                                     CalendarViewMode.WEEK -> "Week of ${DateUtils.formatDate(selectedDate)}"
                                     else -> DateUtils.formatFullDate(selectedDate)
                                 },
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium)
                             )
                         }
                         Icon(
@@ -430,6 +473,9 @@ fun CalendarScreen(
         }
 
         // 6. View Mode Content Container (consistent directional slide on tab click and swipe)
+        val weekListState = rememberLazyListState()
+        val coroutineScope = rememberCoroutineScope()
+
         com.example.ui.components.AppTabContent(
             tabKeys = CalendarViewMode.values().toList(),
             selectedKey = currentViewMode,
@@ -439,6 +485,55 @@ fun CalendarScreen(
                 .weight(1f)
                 .fillMaxWidth()
         ) { activeMode ->
+            if (activeMode == CalendarViewMode.WEEK) {
+                val weekStart = remember(selectedDate) { DateUtils.startOfWeek(selectedDate) }
+                val weekDates = remember(weekStart) {
+                    (0..6).map { offset -> DateUtils.offsetDays(weekStart, offset) }
+                }
+                val weekItemsByDate = remember(filteredItems, weekDates) {
+                    val set = weekDates.toSet()
+                    filteredItems
+                        .filter { it.date in set }
+                        .sortedWith(compareBy({ it.date }, { it.time.ifBlank { "23:59" } }))
+                        .groupBy { it.date }
+                }
+                val daysToShow = remember(weekDates, weekItemsByDate, selectedDate) {
+                    weekDates.filter { d -> !weekItemsByDate[d].isNullOrEmpty() || d == selectedDate }
+                }
+
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                        WeekCalendarView(
+                            anchorDate = selectedDate,
+                            selectedDate = selectedDate,
+                            items = allUnifiedItems,
+                            onSelectDate = { tappedDate ->
+                                updateDate(tappedDate)
+                                val targetIdx = daysToShow.indexOf(tappedDate).takeIf { it >= 0 } ?: 0
+                                coroutineScope.launch {
+                                    weekListState.animateScrollToItem(targetIdx)
+                                }
+                            }
+                        )
+                    }
+                    LazyColumn(
+                        state = weekListState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(daysToShow, key = { it }) { dayDate ->
+                            AgendaDateCard(
+                                date = dayDate,
+                                dateItems = weekItemsByDate[dayDate].orEmpty(),
+                                onToggleTask = onToggleTask,
+                                onItemClick = handleItemClick,
+                                isHighlighted = dayDate == selectedDate
+                            )
+                        }
+                    }
+                }
+            } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 96.dp),
@@ -473,33 +568,7 @@ fun CalendarScreen(
                         }
                     }
 
-                    CalendarViewMode.WEEK -> {
-                        item {
-                            WeekCalendarView(
-                                anchorDate = selectedDate,
-                                selectedDate = selectedDate,
-                                items = allUnifiedItems,
-                                onSelectDate = { updateDate(it) }
-                            )
-                        }
-                        item {
-                            DayDetailHistoryView(
-                                dateStr = selectedDate,
-                                items = filteredItems,
-                                areas = areas,
-                                habits = habits,
-                                onToggleTask = onToggleTask,
-                                onToggleHabitLog = onToggleHabitLog,
-                                onSaveDayNote = onSaveDayNote,
-                                onUpdateJournal = onUpdateJournal,
-                                onDeleteJournal = onDeleteJournal,
-                                onOpenJournal = onOpenJournal,
-                                onItemClick = handleItemClick,
-                                onNewTask = onNewTask,
-                                onNewEvent = onNewEvent
-                            )
-                        }
-                    }
+                    CalendarViewMode.WEEK -> Unit
 
                     CalendarViewMode.DAY -> {
                         item {
@@ -511,20 +580,11 @@ fun CalendarScreen(
                             )
                         }
                         item {
-                            DayDetailHistoryView(
+                            TimelineVerticalView(
                                 dateStr = selectedDate,
                                 items = filteredItems,
-                                areas = areas,
-                                habits = habits,
                                 onToggleTask = onToggleTask,
-                                onToggleHabitLog = onToggleHabitLog,
-                                onSaveDayNote = onSaveDayNote,
-                                onUpdateJournal = onUpdateJournal,
-                                onDeleteJournal = onDeleteJournal,
-                                onOpenJournal = onOpenJournal,
-                                onItemClick = handleItemClick,
-                                onNewTask = onNewTask,
-                                onNewEvent = onNewEvent
+                                onItemClick = handleItemClick
                             )
                         }
                     }
@@ -538,69 +598,8 @@ fun CalendarScreen(
                             )
                         }
                     }
-
-                    CalendarViewMode.TIMELINE -> {
-                        item {
-                            TimelineVerticalView(
-                                dateStr = selectedDate,
-                                items = filteredItems,
-                                onToggleTask = onToggleTask,
-                                onItemClick = handleItemClick
-                            )
-                        }
-                    }
-
-                    CalendarViewMode.SCHEDULE -> {
-                        item {
-                            ScheduleTimeBlockView(
-                                dateStr = selectedDate,
-                                events = filteredItems,
-                                onItemClick = handleItemClick,
-                                onNewEvent = onNewEvent
-                            )
-                        }
-                    }
-
-                    CalendarViewMode.ACTIVITY -> {
-                        item {
-                            AgendaListView(
-                                items = filteredItems,
-                                onToggleTask = onToggleTask,
-                                onItemClick = handleItemClick
-                            )
-                        }
-                    }
-
-                    CalendarViewMode.GOALS -> {
-                        item {
-                            GoalMilestonesCalendarView(
-                                items = filteredItems,
-                                onItemClick = handleItemClick
-                            )
-                        }
-                    }
-
-                    CalendarViewMode.YEAR -> {
-                        item {
-                            YearConsistencyView(
-                                items = allUnifiedItems,
-                                anchorDate = selectedDate,
-                                onSelectMonth = {
-                                    updateDate(it)
-                                    currentViewMode = CalendarViewMode.MONTH
-                                }
-                            )
-                        }
-                    }
-
-                    CalendarViewMode.ANALYSIS -> {
-                        item {
-                            analysisData?.let {
-                                CalendarAnalysisView(analysis = it)
-                            }
-                        }
-                    }
                 }
+            }
             }
         }
     }
