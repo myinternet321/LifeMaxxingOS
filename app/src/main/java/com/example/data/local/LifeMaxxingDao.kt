@@ -135,6 +135,9 @@ interface LifeMaxxingDao {
     @Query("DELETE FROM habit_logs WHERE habitId = :habitId AND date = :date AND datasetId = :datasetId")
     suspend fun deleteHabitLogForDate(habitId: String, date: String, datasetId: String)
 
+    @Query("SELECT * FROM habit_logs WHERE habitId = :habitId AND date = :date AND datasetId = :datasetId LIMIT 1")
+    suspend fun getHabitLogForDate(habitId: String, date: String, datasetId: String): HabitLogEntity?
+
     @Query("DELETE FROM habit_logs WHERE habitId = :habitId AND date = :date")
     suspend fun deleteHabitLogForDate(habitId: String, date: String)
 

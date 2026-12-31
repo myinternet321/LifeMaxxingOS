@@ -322,6 +322,7 @@ fun AreasScreen(
                                     progressPct = pct,
                                     isAlternate = index % 2 == 1,
                                     isSelected = isSelected,
+                                    isActive = area.active,
                                     onClick = {
                                         if (inSelectionMode) onToggleSelection(area.id)
                                         else onEditArea(area)

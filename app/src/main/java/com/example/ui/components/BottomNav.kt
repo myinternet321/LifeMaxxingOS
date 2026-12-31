@@ -49,7 +49,17 @@ private val destinations = listOf(
     Destination("more", "More", LucideIcons.LayoutGrid)
 )
 
-private fun activeDestination(screen: String) = destinations.firstOrNull { it.route == screen } ?: destinations.last()
+private val moreSubRoutes = setOf(
+    "habits", "goals", "schedule", "analytics", "coach",
+    "journal", "hashtags", "settings", "data", "areas", "guide"
+)
+
+private fun activeDestination(screen: String): Destination? = when {
+    destinations.any { it.route == screen } -> destinations.first { it.route == screen }
+    screen == "reminders" -> null
+    screen in moreSubRoutes || screen.startsWith("area_") -> destinations.last()
+    else -> null
+}
 
 @Composable
 private fun CreateButton(onClick: () -> Unit) {

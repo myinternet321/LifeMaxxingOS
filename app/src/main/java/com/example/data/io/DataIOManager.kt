@@ -52,7 +52,7 @@ object DataIOManager {
                         } else emptyList()
                         parsedReminders.add(
                             Reminder(
-                                id = obj.optString("id", "r_${UUID.randomUUID().toString().take(6)}"),
+                                id = importedId(obj.optString("id", ""), "r_${UUID.randomUUID().toString().take(6)}"),
                                 title = obj.optString("title", "Reminder #${i + 1}"),
                                 time = DateUtils.normalizeTime(rawTime),
                                 date = obj.optString("date", ""),
@@ -81,7 +81,7 @@ object DataIOManager {
                         } else emptyList()
                         parsedGoals.add(
                             Goal(
-                                id = obj.optString("id", "g_${UUID.randomUUID().toString().take(6)}"),
+                                id = importedId(obj.optString("id", ""), "g_${UUID.randomUUID().toString().take(6)}"),
                                 title = obj.optString("title", "Goal #${i + 1}"),
                                 cat = obj.optString("cat", obj.optString("area", "music")),
                                 progress = obj.optInt("progress", 0).coerceIn(0, 100),
@@ -104,7 +104,7 @@ object DataIOManager {
                         } else emptyList()
                         parsedTasks.add(
                             Task(
-                                id = obj.optString("id", "t_${UUID.randomUUID().toString().take(6)}"),
+                                id = importedId(obj.optString("id", ""), "t_${UUID.randomUUID().toString().take(6)}"),
                                 title = obj.optString("title", "Task #${i + 1}"),
                                 cat = obj.optString("cat", obj.optString("area", "music")),
                                 date = normalizeDate(obj.optString("date", DateUtils.today()), warnings),
@@ -112,6 +112,7 @@ object DataIOManager {
                                 priority = obj.optString("priority", "Medium"),
                                 done = obj.optBoolean("done", false),
                                 notes = obj.optString("notes", ""),
+                                createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                                 hashtags = tags
                             )
                         )
@@ -157,7 +158,7 @@ object DataIOManager {
             if (areasArr != null) {
                 for (i in 0 until areasArr.length()) {
                     val obj = areasArr.optJSONObject(i) ?: continue
-                    val id = obj.optString("id", "area_${i + 1}")
+                    val id = importedId(obj.optString("id", ""), "area_${i + 1}")
                     val name = obj.optString("name", "Area $id")
                     val icon = obj.optString("icon", "spark")
                     val weight = obj.optInt("weight", 3).coerceIn(1, 5)
@@ -180,7 +181,7 @@ object DataIOManager {
                     } else emptyList()
                     parsedTasks.add(
                         Task(
-                            id = obj.optString("id", "t_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "t_${UUID.randomUUID().toString().take(6)}"),
                             title = title,
                             cat = obj.optString("cat", obj.optString("area", "music")),
                             date = normalizeDate(obj.optString("date", DateUtils.today()), warnings),
@@ -188,6 +189,7 @@ object DataIOManager {
                             priority = obj.optString("priority", "Medium"),
                             done = obj.optBoolean("done", false),
                             notes = obj.optString("notes", ""),
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             hashtags = tags
                         )
                     )
@@ -208,12 +210,13 @@ object DataIOManager {
                     } else emptyList()
                     parsedHabits.add(
                         Habit(
-                            id = obj.optString("id", "h_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "h_${UUID.randomUUID().toString().take(6)}"),
                             name = name,
                             cat = obj.optString("cat", obj.optString("area", "music")),
                             target = obj.optInt("target", 5).coerceIn(1, 7),
                             unit = obj.optString("unit", "sessions/week"),
                             active = obj.optBoolean("active", true),
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             hashtags = tags
                         )
                     )
@@ -230,7 +233,7 @@ object DataIOManager {
                     if (habitId.isNotEmpty()) {
                         parsedLogs.add(
                             HabitLog(
-                                id = obj.optString("id", "hl_${UUID.randomUUID().toString().take(6)}"),
+                                id = importedId(obj.optString("id", ""), "hl_${UUID.randomUUID().toString().take(6)}"),
                                 habitId = habitId,
                                 date = date
                             )
@@ -253,7 +256,7 @@ object DataIOManager {
                     } else emptyList()
                     parsedGoals.add(
                         Goal(
-                            id = obj.optString("id", "g_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "g_${UUID.randomUUID().toString().take(6)}"),
                             title = title,
                             cat = obj.optString("cat", obj.optString("area", "music")),
                             progress = obj.optInt("progress", 0).coerceIn(0, 100),
@@ -262,6 +265,7 @@ object DataIOManager {
                             deadline = normalizeDate(obj.optString("deadline", DateUtils.offsetDate(90)), warnings),
                             status = obj.optString("status", "active"),
                             notes = obj.optString("notes", ""),
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             hashtags = tags
                         )
                     )
@@ -282,13 +286,14 @@ object DataIOManager {
                     } else emptyList()
                     parsedEvents.add(
                         ScheduleEvent(
-                            id = obj.optString("id", "e_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "e_${UUID.randomUUID().toString().take(6)}"),
                             title = title,
                             cat = obj.optString("cat", obj.optString("area", "music")),
                             date = normalizeDate(obj.optString("date", DateUtils.today()), warnings),
                             start = obj.optString("start", "09:00"),
                             end = obj.optString("end", "10:00"),
                             notes = obj.optString("notes", ""),
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             hashtags = tags
                         )
                     )
@@ -309,7 +314,7 @@ object DataIOManager {
                     } else emptyList()
                     parsedReminders.add(
                         Reminder(
-                            id = obj.optString("id", "r_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "r_${UUID.randomUUID().toString().take(6)}"),
                             title = title,
                             time = obj.optString("time", "19:00"),
                             date = obj.optString("date", ""),
@@ -327,9 +332,13 @@ object DataIOManager {
                             source = obj.optString("source", "Imported"),
                             createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             completedAt = obj.optLong("completedAt", 0L),
+                            missedAt = obj.optLong("missedAt", 0L),
                             snoozedUntil = obj.optLong("snoozedUntil", 0L),
+                            rescheduledAt = obj.optLong("rescheduledAt", 0L),
                             historyJson = obj.optString("historyJson", "[]"),
                             commentsJson = obj.optString("commentsJson", "[]"),
+                            occurrencesJson = obj.optString("occurrencesJson", "[]"),
+                            projectId = obj.optString("projectId", ""),
                             alertLevel = obj.optString("alertLevel", "normal"),
                             soundEnabled = obj.optBoolean("soundEnabled", true),
                             vibrationEnabled = obj.optBoolean("vibrationEnabled", true),
@@ -348,7 +357,8 @@ object DataIOManager {
                 for (i in 0 until jourArr.length()) {
                     val obj = jourArr.optJSONObject(i) ?: continue
                     val text = obj.optString("text", "").trim()
-                    if (text.isEmpty()) continue
+                    val title = obj.optString("title", "").trim()
+                    if (text.isEmpty() && title.isEmpty()) continue
                     val tags = if (obj.has("hashtags")) {
                         val hObj = obj.opt("hashtags")
                         if (hObj is JSONArray) (0 until hObj.length()).map { hObj.getString(it) }
@@ -356,11 +366,13 @@ object DataIOManager {
                     } else emptyList()
                     parsedJournal.add(
                         JournalEntry(
-                            id = obj.optString("id", "j_${UUID.randomUUID().toString().take(6)}"),
+                            id = importedId(obj.optString("id", ""), "j_${UUID.randomUUID().toString().take(6)}"),
                             date = normalizeDate(obj.optString("date", DateUtils.today()), warnings),
                             text = text,
+                            createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
                             hashtags = tags,
-                            title = obj.optString("title", "")
+                            title = title,
+                            updatedAt = obj.optLong("updatedAt", obj.optLong("createdAt", System.currentTimeMillis()))
                         )
                     )
                 }
@@ -467,12 +479,13 @@ object DataIOManager {
         }
 
         try {
-            val lines = trimmed.lines()
+            val lines = parseCsvRecords(trimmed)
             var currentSection = ""
 
             val parsedAreas = mutableListOf<Area>()
             val parsedTasks = mutableListOf<Task>()
             val parsedHabits = mutableListOf<Habit>()
+            val parsedHabitLogs = mutableListOf<HabitLog>()
             val parsedGoals = mutableListOf<Goal>()
             val parsedEvents = mutableListOf<ScheduleEvent>()
             val parsedReminders = mutableListOf<Reminder>()
@@ -483,7 +496,8 @@ object DataIOManager {
             // Check if this is a sectioned bundle or a single table CSV
             val isSectioned = lines.any { line ->
                 val upper = line.trim().uppercase()
-                upper == "AREAS" || upper == "TASKS" || upper == "GOALS" || upper == "HABITS" || upper == "SCHEDULE" || upper == "REMINDERS"
+                upper == "AREAS" || upper == "TASKS" || upper == "GOALS" || upper == "HABITS" ||
+                    upper == "HABIT_LOGS" || upper == "SCHEDULE" || upper == "REMINDERS" || upper == "JOURNAL"
             }
 
             if (!isSectioned) {
@@ -514,20 +528,38 @@ object DataIOManager {
                             val rawTime = rowMap["time"] ?: "19:00"
                             parsedReminders.add(
                                 Reminder(
-                                    id = rowMap["id"] ?: "r_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "r_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     time = DateUtils.normalizeTime(rawTime),
                                     date = rowMap["date"] ?: "",
                                     repeat = rowMap["repeat"] ?: "daily",
+                                    customDaysOfWeek = rowMap["customdaysofweek"] ?: "",
                                     enabled = rowMap["enabled"]?.toBooleanStrictOrNull() ?: true,
+                                    soundUri = rowMap["sounduri"] ?: "",
                                     soundName = rowMap["soundname"] ?: "",
                                     notes = rowMap["notes"] ?: "",
+                                    taskId = rowMap["taskid"] ?: "",
+                                    goalId = rowMap["goalid"] ?: "",
+                                    projectId = rowMap["projectid"] ?: "",
+                                    cat = rowMap["cat"] ?: rowMap["area"] ?: "mindset",
+                                    priority = rowMap["priority"] ?: "Medium",
+                                    status = rowMap["status"] ?: "scheduled",
+                                    source = rowMap["source"] ?: "Imported",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    completedAt = rowMap["completedat"]?.toLongOrNull() ?: 0L,
+                                    missedAt = rowMap["missedat"]?.toLongOrNull() ?: 0L,
+                                    snoozedUntil = rowMap["snoozeduntil"]?.toLongOrNull() ?: 0L,
+                                    rescheduledAt = rowMap["rescheduledat"]?.toLongOrNull() ?: 0L,
+                                    historyJson = rowMap["historyjson"] ?: "[]",
+                                    commentsJson = rowMap["commentsjson"] ?: "[]",
+                                    occurrencesJson = rowMap["occurrencesjson"] ?: "[]",
                                     alertLevel = rowMap["alertlevel"] ?: "normal",
                                     soundEnabled = rowMap["soundenabled"]?.toBooleanStrictOrNull() ?: true,
                                     vibrationEnabled = rowMap["vibrationenabled"]?.toBooleanStrictOrNull() ?: true,
                                     snoozeEnabled = rowMap["snoozeenabled"]?.toBooleanStrictOrNull() ?: true,
                                     vibrationPattern = rowMap["vibrationpattern"] ?: "Short",
-                                    snoozeDurationMinutes = rowMap["snoozedurationminutes"]?.toIntOrNull() ?: 5
+                                    snoozeDurationMinutes = rowMap["snoozedurationminutes"]?.toIntOrNull() ?: 5,
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -535,7 +567,7 @@ object DataIOManager {
                             val title = rowMap["title"] ?: rowMap["name"] ?: continue
                             parsedGoals.add(
                                 Goal(
-                                    id = rowMap["id"] ?: "g_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "g_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     progress = rowMap["progress"]?.toIntOrNull() ?: 0,
@@ -543,7 +575,9 @@ object DataIOManager {
                                     weeklyHours = rowMap["weeklyhours"]?.toDoubleOrNull() ?: 3.0,
                                     deadline = normalizeDate(rowMap["deadline"] ?: DateUtils.offsetDate(90), warnings),
                                     status = rowMap["status"] ?: "active",
-                                    notes = rowMap["notes"] ?: ""
+                                    notes = rowMap["notes"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -551,12 +585,14 @@ object DataIOManager {
                             val name = rowMap["name"] ?: rowMap["title"] ?: continue
                             parsedHabits.add(
                                 Habit(
-                                    id = rowMap["id"] ?: "h_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "h_${UUID.randomUUID().toString().take(6)}"),
                                     name = name,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     target = rowMap["target"]?.toIntOrNull() ?: 5,
                                     unit = rowMap["unit"] ?: "sessions/week",
-                                    active = rowMap["active"]?.toBooleanStrictOrNull() ?: true
+                                    active = rowMap["active"]?.toBooleanStrictOrNull() ?: true,
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -564,14 +600,16 @@ object DataIOManager {
                             val title = rowMap["title"] ?: rowMap["task"] ?: rowMap["name"] ?: continue
                             parsedTasks.add(
                                 Task(
-                                    id = rowMap["id"] ?: "t_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "t_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     date = normalizeDate(rowMap["date"] ?: DateUtils.today(), warnings),
                                     time = rowMap["time"] ?: "",
                                     priority = rowMap["priority"] ?: "Medium",
                                     done = rowMap["done"]?.toBooleanStrictOrNull() ?: false,
-                                    notes = rowMap["notes"] ?: ""
+                                    notes = rowMap["notes"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -588,6 +626,7 @@ object DataIOManager {
                         "AREAS" -> "AREAS"
                         "TASKS" -> "TASKS"
                         "HABITS" -> "HABITS"
+                        "HABIT_LOGS" -> "HABIT_LOGS"
                         "GOALS" -> "GOALS"
                         "SCHEDULE" -> "SCHEDULE"
                         "REMINDERS" -> "REMINDERS"
@@ -613,7 +652,7 @@ object DataIOManager {
                     when (currentSection) {
                         "AREAS" -> {
                             val name = rowMap["name"] ?: continue
-                            val id = rowMap["id"] ?: name.lowercase().replace(" ", "_")
+                            val id = importedId(rowMap["id"], name.lowercase().replace(" ", "_"))
                             parsedAreas.add(
                                 Area(
                                     id = id,
@@ -628,14 +667,16 @@ object DataIOManager {
                             val title = rowMap["title"] ?: continue
                             parsedTasks.add(
                                 Task(
-                                    id = rowMap["id"] ?: "t_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "t_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     date = normalizeDate(rowMap["date"] ?: DateUtils.today(), warnings),
                                     time = rowMap["time"] ?: "",
                                     priority = rowMap["priority"] ?: "Medium",
                                     done = rowMap["done"]?.toBooleanStrictOrNull() ?: false,
-                                    notes = rowMap["notes"] ?: ""
+                                    notes = rowMap["notes"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -643,12 +684,24 @@ object DataIOManager {
                             val name = rowMap["name"] ?: continue
                             parsedHabits.add(
                                 Habit(
-                                    id = rowMap["id"] ?: "h_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "h_${UUID.randomUUID().toString().take(6)}"),
                                     name = name,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     target = rowMap["target"]?.toIntOrNull() ?: 5,
                                     unit = rowMap["unit"] ?: "sessions/week",
-                                    active = rowMap["active"]?.toBooleanStrictOrNull() ?: true
+                                    active = rowMap["active"]?.toBooleanStrictOrNull() ?: true,
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
+                                )
+                            )
+                        }
+                        "HABIT_LOGS" -> {
+                            val habitId = rowMap["habitid"] ?: continue
+                            parsedHabitLogs.add(
+                                HabitLog(
+                                    id = importedId(rowMap["id"], "hl_${UUID.randomUUID().toString().take(6)}"),
+                                    habitId = habitId,
+                                    date = normalizeDate(rowMap["date"] ?: DateUtils.today(), warnings)
                                 )
                             )
                         }
@@ -656,7 +709,7 @@ object DataIOManager {
                             val title = rowMap["title"] ?: continue
                             parsedGoals.add(
                                 Goal(
-                                    id = rowMap["id"] ?: "g_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "g_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     progress = rowMap["progress"]?.toIntOrNull() ?: 0,
@@ -664,7 +717,9 @@ object DataIOManager {
                                     weeklyHours = rowMap["weeklyhours"]?.toDoubleOrNull() ?: 3.0,
                                     deadline = normalizeDate(rowMap["deadline"] ?: DateUtils.offsetDate(90), warnings),
                                     status = rowMap["status"] ?: "active",
-                                    notes = rowMap["notes"] ?: ""
+                                    notes = rowMap["notes"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -672,13 +727,15 @@ object DataIOManager {
                             val title = rowMap["title"] ?: continue
                             parsedEvents.add(
                                 ScheduleEvent(
-                                    id = rowMap["id"] ?: "e_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "e_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     cat = rowMap["area"] ?: rowMap["cat"] ?: "music",
                                     date = normalizeDate(rowMap["date"] ?: DateUtils.today(), warnings),
                                     start = rowMap["start"] ?: "09:00",
                                     end = rowMap["end"] ?: "10:00",
-                                    notes = rowMap["notes"] ?: ""
+                                    notes = rowMap["notes"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -686,7 +743,7 @@ object DataIOManager {
                             val title = rowMap["title"] ?: continue
                             parsedReminders.add(
                                 Reminder(
-                                    id = rowMap["id"] ?: "r_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "r_${UUID.randomUUID().toString().take(6)}"),
                                     title = title,
                                     time = DateUtils.normalizeTime(rowMap["time"] ?: "19:00"),
                                     date = rowMap["date"] ?: "",
@@ -698,21 +755,26 @@ object DataIOManager {
                                     notes = rowMap["notes"] ?: "",
                                     taskId = rowMap["taskid"] ?: "",
                                     goalId = rowMap["goalid"] ?: "",
+                                    projectId = rowMap["projectid"] ?: "",
                                     cat = rowMap["cat"] ?: rowMap["area"] ?: "mindset",
                                     priority = rowMap["priority"] ?: "Medium",
                                     status = rowMap["status"] ?: "scheduled",
                                     source = rowMap["source"] ?: "Imported",
                                     createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
                                     completedAt = rowMap["completedat"]?.toLongOrNull() ?: 0L,
+                                    missedAt = rowMap["missedat"]?.toLongOrNull() ?: 0L,
                                     snoozedUntil = rowMap["snoozeduntil"]?.toLongOrNull() ?: 0L,
+                                    rescheduledAt = rowMap["rescheduledat"]?.toLongOrNull() ?: 0L,
                                     historyJson = rowMap["historyjson"] ?: "[]",
                                     commentsJson = rowMap["commentsjson"] ?: "[]",
+                                    occurrencesJson = rowMap["occurrencesjson"] ?: "[]",
                                     alertLevel = rowMap["alertlevel"] ?: "normal",
                                     soundEnabled = rowMap["soundenabled"]?.toBooleanStrictOrNull() ?: true,
                                     vibrationEnabled = rowMap["vibrationenabled"]?.toBooleanStrictOrNull() ?: true,
                                     snoozeEnabled = rowMap["snoozeenabled"]?.toBooleanStrictOrNull() ?: true,
                                     vibrationPattern = rowMap["vibrationpattern"] ?: "Short",
-                                    snoozeDurationMinutes = rowMap["snoozedurationminutes"]?.toIntOrNull() ?: 5
+                                    snoozeDurationMinutes = rowMap["snoozedurationminutes"]?.toIntOrNull() ?: 5,
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -720,9 +782,13 @@ object DataIOManager {
                             val text = rowMap["text"] ?: continue
                             parsedJournal.add(
                                 JournalEntry(
-                                    id = rowMap["id"] ?: "j_${UUID.randomUUID().toString().take(6)}",
+                                    id = importedId(rowMap["id"], "j_${UUID.randomUUID().toString().take(6)}"),
                                     date = normalizeDate(rowMap["date"] ?: DateUtils.today(), warnings),
-                                    text = text
+                                    text = text,
+                                    title = rowMap["title"] ?: "",
+                                    createdAt = rowMap["createdat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    updatedAt = rowMap["updatedat"]?.toLongOrNull() ?: System.currentTimeMillis(),
+                                    hashtags = com.example.util.HashtagUtils.parse(rowMap["hashtags"] ?: "")
                                 )
                             )
                         }
@@ -733,7 +799,7 @@ object DataIOManager {
             val payload = DemoPayload(
                 areas = parsedAreas,
                 habits = parsedHabits,
-                habitLogs = emptyList(),
+                habitLogs = parsedHabitLogs,
                 goals = parsedGoals,
                 tasks = parsedTasks,
                 events = parsedEvents,
@@ -789,6 +855,38 @@ object DataIOManager {
         return DateUtils.today()
     }
 
+    private fun parseCsvRecords(csv: String): List<String> {
+        val records = mutableListOf<String>()
+        val record = StringBuilder()
+        var inQuotes = false
+        var index = 0
+        while (index < csv.length) {
+            val char = csv[index]
+            if (char == '"') {
+                if (inQuotes && index + 1 < csv.length && csv[index + 1] == '"') {
+                    record.append("\"\"")
+                    index++
+                } else {
+                    inQuotes = !inQuotes
+                    record.append(char)
+                }
+            } else if ((char == '\n' || char == '\r') && !inQuotes) {
+                if (record.isNotEmpty()) records.add(record.toString())
+                record.clear()
+                if (char == '\r' && index + 1 < csv.length && csv[index + 1] == '\n') index++
+            } else {
+                record.append(char)
+            }
+            index++
+        }
+        require(!inQuotes) { "CSV contains an unclosed quoted field" }
+        if (record.isNotEmpty()) records.add(record.toString())
+        return records
+    }
+
+    private fun importedId(candidate: String?, fallback: String): String =
+        candidate?.trim()?.takeIf { it.isNotEmpty() && !it.equals("null", ignoreCase = true) } ?: fallback
+
     private fun parseCsvLine(line: String): List<String> {
         val result = mutableListOf<String>()
         val sb = StringBuilder()
@@ -804,15 +902,24 @@ object DataIOManager {
                     inQuotes = !inQuotes
                 }
             } else if (c == ',' && !inQuotes) {
-                result.add(sb.toString().trim())
+                result.add(decodeSpreadsheetLiteral(sb.toString().trim()))
                 sb.clear()
             } else {
                 sb.append(c)
             }
             i++
         }
-        result.add(sb.toString().trim())
+        result.add(decodeSpreadsheetLiteral(sb.toString().trim()))
         return result
+    }
+
+    private fun decodeSpreadsheetLiteral(value: String): String {
+        val formulaCharacters = "=+-@"
+        return when {
+            value.length > 2 && value.startsWith("''") && value[2] in formulaCharacters -> value.drop(1)
+            value.length > 1 && value[0] == '\'' && value[1] in formulaCharacters -> value.drop(1)
+            else -> value
+        }
     }
 
     fun exportJson(payload: DemoPayload): String {
@@ -835,6 +942,7 @@ object DataIOManager {
                 put("id", it.id); put("title", it.title); put("cat", it.cat)
                 put("date", it.date); put("time", it.time); put("priority", it.priority)
                 put("done", it.done); put("notes", it.notes)
+                put("createdAt", it.createdAt)
                 if (it.hashtags.isNotEmpty()) {
                     val hArr = JSONArray()
                     it.hashtags.forEach { tag -> hArr.put(tag) }
@@ -849,6 +957,7 @@ object DataIOManager {
             habitsArray.put(JSONObject().apply {
                 put("id", it.id); put("name", it.name); put("cat", it.cat)
                 put("target", it.target); put("unit", it.unit); put("active", it.active)
+                put("createdAt", it.createdAt)
                 if (it.hashtags.isNotEmpty()) {
                     val hArr = JSONArray()
                     it.hashtags.forEach { tag -> hArr.put(tag) }
@@ -873,6 +982,7 @@ object DataIOManager {
                 put("progress", it.progress); put("importance", it.importance)
                 put("weeklyHours", it.weeklyHours); put("deadline", it.deadline)
                 put("status", it.status); put("notes", it.notes)
+                put("createdAt", it.createdAt)
                 if (it.hashtags.isNotEmpty()) {
                     val hArr = JSONArray()
                     it.hashtags.forEach { tag -> hArr.put(tag) }
@@ -888,6 +998,7 @@ object DataIOManager {
                 put("id", it.id); put("title", it.title); put("cat", it.cat)
                 put("date", it.date); put("start", it.start); put("end", it.end)
                 put("notes", it.notes)
+                put("createdAt", it.createdAt)
                 if (it.hashtags.isNotEmpty()) {
                     val hArr = JSONArray()
                     it.hashtags.forEach { tag -> hArr.put(tag) }
@@ -918,9 +1029,13 @@ object DataIOManager {
                 put("source", it.source)
                 put("createdAt", it.createdAt)
                 put("completedAt", it.completedAt)
+                put("missedAt", it.missedAt)
                 put("snoozedUntil", it.snoozedUntil)
+                put("rescheduledAt", it.rescheduledAt)
                 put("historyJson", it.historyJson)
                 put("commentsJson", it.commentsJson)
+                put("occurrencesJson", it.occurrencesJson)
+                put("projectId", it.projectId)
                 put("alertLevel", it.alertLevel)
                 put("soundEnabled", it.soundEnabled)
                 put("vibrationEnabled", it.vibrationEnabled)
@@ -940,6 +1055,7 @@ object DataIOManager {
         payload.journal.forEach {
             journalArray.put(JSONObject().apply {
                 put("id", it.id); put("date", it.date); put("title", it.title); put("text", it.text)
+                put("createdAt", it.createdAt); put("updatedAt", it.updatedAt)
                 if (it.hashtags.isNotEmpty()) {
                     val hArr = JSONArray()
                     it.hashtags.forEach { tag -> hArr.put(tag) }
@@ -954,7 +1070,15 @@ object DataIOManager {
 
     fun exportCsvBundle(payload: DemoPayload): String {
         val sb = StringBuilder()
-        fun escapeCsv(v: Any?): String = "\"${(v ?: "").toString().replace("\"", "\"\"")}\""
+        fun escapeCsv(v: Any?): String {
+            val value = (v ?: "").toString()
+            val safeValue = when {
+                value.length > 1 && value[0] == '\'' && value[1] in "=+-@" -> "'$value"
+                value.firstOrNull()?.let { it in "=+-@" } == true -> "'$value"
+                else -> value
+            }
+            return "\"${safeValue.replace("\"", "\"\"")}\""
+        }
 
         sb.append("AREAS\r\n")
         sb.append("id,name,icon,weight,active\r\n")
@@ -964,44 +1088,51 @@ object DataIOManager {
         sb.append("\r\n")
 
         sb.append("TASKS\r\n")
-        sb.append("id,title,cat,date,time,priority,done,notes\r\n")
+        sb.append("id,title,cat,date,time,priority,done,notes,createdAt,hashtags\r\n")
         payload.tasks.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${escapeCsv(it.date)},${escapeCsv(it.time)},${escapeCsv(it.priority)},${it.done},${escapeCsv(it.notes)}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${escapeCsv(it.date)},${escapeCsv(it.time)},${escapeCsv(it.priority)},${it.done},${escapeCsv(it.notes)},${it.createdAt},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
         }
         sb.append("\r\n")
 
         sb.append("HABITS\r\n")
-        sb.append("id,name,cat,target,unit,active\r\n")
+        sb.append("id,name,cat,target,unit,active,createdAt,hashtags\r\n")
         payload.habits.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.name)},${escapeCsv(it.cat)},${it.target},${escapeCsv(it.unit)},${it.active}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.name)},${escapeCsv(it.cat)},${it.target},${escapeCsv(it.unit)},${it.active},${it.createdAt},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
+        }
+        sb.append("\r\n")
+
+        sb.append("HABIT_LOGS\r\n")
+        sb.append("id,habitId,date\r\n")
+        payload.habitLogs.forEach {
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.habitId)},${escapeCsv(it.date)}\r\n")
         }
         sb.append("\r\n")
 
         sb.append("GOALS\r\n")
-        sb.append("id,title,cat,progress,importance,weeklyHours,deadline,status,notes\r\n")
+        sb.append("id,title,cat,progress,importance,weeklyHours,deadline,status,notes,createdAt,hashtags\r\n")
         payload.goals.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${it.progress},${it.importance},${it.weeklyHours},${escapeCsv(it.deadline)},${escapeCsv(it.status)},${escapeCsv(it.notes)}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${it.progress},${it.importance},${it.weeklyHours},${escapeCsv(it.deadline)},${escapeCsv(it.status)},${escapeCsv(it.notes)},${it.createdAt},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
         }
         sb.append("\r\n")
 
         sb.append("SCHEDULE\r\n")
-        sb.append("id,title,cat,date,start,end,notes\r\n")
+        sb.append("id,title,cat,date,start,end,notes,createdAt,hashtags\r\n")
         payload.events.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${escapeCsv(it.date)},${escapeCsv(it.start)},${escapeCsv(it.end)},${escapeCsv(it.notes)}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.cat)},${escapeCsv(it.date)},${escapeCsv(it.start)},${escapeCsv(it.end)},${escapeCsv(it.notes)},${it.createdAt},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
         }
         sb.append("\r\n")
 
         sb.append("REMINDERS\r\n")
-        sb.append("id,title,time,date,repeat,customDaysOfWeek,enabled,soundUri,soundName,notes,taskId,goalId,cat,priority,status,source,createdAt,completedAt,snoozedUntil,historyJson,commentsJson,alertLevel,soundEnabled,vibrationEnabled,snoozeEnabled,vibrationPattern,snoozeDurationMinutes\r\n")
+        sb.append("id,title,time,date,repeat,customDaysOfWeek,enabled,soundUri,soundName,notes,taskId,goalId,projectId,cat,priority,status,source,createdAt,completedAt,missedAt,snoozedUntil,rescheduledAt,historyJson,commentsJson,occurrencesJson,alertLevel,soundEnabled,vibrationEnabled,snoozeEnabled,vibrationPattern,snoozeDurationMinutes,hashtags\r\n")
         payload.reminders.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.time)},${escapeCsv(it.date)},${escapeCsv(it.repeat)},${escapeCsv(it.customDaysOfWeek)},${it.enabled},${escapeCsv(it.soundUri)},${escapeCsv(it.soundName)},${escapeCsv(it.notes)},${escapeCsv(it.taskId)},${escapeCsv(it.goalId)},${escapeCsv(it.cat)},${escapeCsv(it.priority)},${escapeCsv(it.status)},${escapeCsv(it.source)},${it.createdAt},${it.completedAt},${it.snoozedUntil},${escapeCsv(it.historyJson)},${escapeCsv(it.commentsJson)},${escapeCsv(it.alertLevel)},${it.soundEnabled},${it.vibrationEnabled},${it.snoozeEnabled},${escapeCsv(it.vibrationPattern)},${it.snoozeDurationMinutes}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.title)},${escapeCsv(it.time)},${escapeCsv(it.date)},${escapeCsv(it.repeat)},${escapeCsv(it.customDaysOfWeek)},${it.enabled},${escapeCsv(it.soundUri)},${escapeCsv(it.soundName)},${escapeCsv(it.notes)},${escapeCsv(it.taskId)},${escapeCsv(it.goalId)},${escapeCsv(it.projectId)},${escapeCsv(it.cat)},${escapeCsv(it.priority)},${escapeCsv(it.status)},${escapeCsv(it.source)},${it.createdAt},${it.completedAt},${it.missedAt},${it.snoozedUntil},${it.rescheduledAt},${escapeCsv(it.historyJson)},${escapeCsv(it.commentsJson)},${escapeCsv(it.occurrencesJson)},${escapeCsv(it.alertLevel)},${it.soundEnabled},${it.vibrationEnabled},${it.snoozeEnabled},${escapeCsv(it.vibrationPattern)},${it.snoozeDurationMinutes},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
         }
         sb.append("\r\n")
 
         sb.append("JOURNAL\r\n")
-        sb.append("id,date,text\r\n")
+        sb.append("id,date,title,text,createdAt,updatedAt,hashtags\r\n")
         payload.journal.forEach {
-            sb.append("${escapeCsv(it.id)},${escapeCsv(it.date)},${escapeCsv(it.text)}\r\n")
+            sb.append("${escapeCsv(it.id)},${escapeCsv(it.date)},${escapeCsv(it.title)},${escapeCsv(it.text)},${it.createdAt},${it.updatedAt},${escapeCsv(it.hashtags.joinToString(","))}\r\n")
         }
 
         return sb.toString()
@@ -1149,15 +1280,33 @@ h1,"Music composition",music,5,"sessions/week",true
                 put("time", r.time)
                 put("date", r.date)
                 put("repeat", r.repeat)
+                put("customDaysOfWeek", r.customDaysOfWeek)
                 put("enabled", r.enabled)
+                put("soundUri", r.soundUri)
                 put("soundName", r.soundName)
                 put("notes", r.notes)
+                put("status", r.status)
+                put("priority", r.priority)
+                put("cat", r.cat)
+                put("taskId", r.taskId)
+                put("goalId", r.goalId)
+                put("projectId", r.projectId)
+                put("source", r.source)
+                put("createdAt", r.createdAt)
+                put("completedAt", r.completedAt)
+                put("missedAt", r.missedAt)
+                put("snoozedUntil", r.snoozedUntil)
+                put("rescheduledAt", r.rescheduledAt)
+                put("commentsJson", r.commentsJson)
+                put("historyJson", r.historyJson)
+                put("occurrencesJson", r.occurrencesJson)
                 put("alertLevel", r.alertLevel)
                 put("soundEnabled", r.soundEnabled)
                 put("vibrationEnabled", r.vibrationEnabled)
                 put("snoozeEnabled", r.snoozeEnabled)
                 put("vibrationPattern", r.vibrationPattern)
                 put("snoozeDurationMinutes", r.snoozeDurationMinutes)
+                put("hashtags", JSONArray(r.hashtags))
             })
         }
         root.put("reminders", remArray)
@@ -1166,10 +1315,18 @@ h1,"Music composition",music,5,"sessions/week",true
 
     fun exportRemindersCsv(reminders: List<Reminder>): String {
         val sb = StringBuilder()
-        fun escapeCsv(v: Any?): String = "\"${(v ?: "").toString().replace("\"", "\"\"")}\""
-        sb.append("title,time,date,repeat,enabled,soundName,notes,alertLevel,soundEnabled,vibrationEnabled,snoozeEnabled,vibrationPattern,snoozeDurationMinutes\r\n")
+        fun escapeCsv(v: Any?): String {
+            val value = (v ?: "").toString()
+            val safeValue = when {
+                value.length > 1 && value[0] == '\'' && value[1] in "=+-@" -> "'$value"
+                value.firstOrNull()?.let { it in "=+-@" } == true -> "'$value"
+                else -> value
+            }
+            return "\"${safeValue.replace("\"", "\"\"")}\""
+        }
+        sb.append("id,title,time,date,repeat,customDaysOfWeek,enabled,soundUri,soundName,notes,taskId,goalId,projectId,cat,priority,status,source,createdAt,completedAt,missedAt,snoozedUntil,rescheduledAt,historyJson,commentsJson,occurrencesJson,alertLevel,soundEnabled,vibrationEnabled,snoozeEnabled,vibrationPattern,snoozeDurationMinutes,hashtags\r\n")
         reminders.forEach { r ->
-            sb.append("${escapeCsv(r.title)},${escapeCsv(r.time)},${escapeCsv(r.date)},${escapeCsv(r.repeat)},${r.enabled},${escapeCsv(r.soundName)},${escapeCsv(r.notes)},${escapeCsv(r.alertLevel)},${r.soundEnabled},${r.vibrationEnabled},${r.snoozeEnabled},${escapeCsv(r.vibrationPattern)},${r.snoozeDurationMinutes}\r\n")
+            sb.append("${escapeCsv(r.id)},${escapeCsv(r.title)},${escapeCsv(r.time)},${escapeCsv(r.date)},${escapeCsv(r.repeat)},${escapeCsv(r.customDaysOfWeek)},${r.enabled},${escapeCsv(r.soundUri)},${escapeCsv(r.soundName)},${escapeCsv(r.notes)},${escapeCsv(r.taskId)},${escapeCsv(r.goalId)},${escapeCsv(r.projectId)},${escapeCsv(r.cat)},${escapeCsv(r.priority)},${escapeCsv(r.status)},${escapeCsv(r.source)},${r.createdAt},${r.completedAt},${r.missedAt},${r.snoozedUntil},${r.rescheduledAt},${escapeCsv(r.historyJson)},${escapeCsv(r.commentsJson)},${escapeCsv(r.occurrencesJson)},${escapeCsv(r.alertLevel)},${r.soundEnabled},${r.vibrationEnabled},${r.snoozeEnabled},${escapeCsv(r.vibrationPattern)},${r.snoozeDurationMinutes},${escapeCsv(r.hashtags.joinToString(","))}\r\n")
         }
         return sb.toString()
     }

@@ -2,15 +2,24 @@ package com.example.ui.components.library.composite
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
@@ -20,6 +29,8 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,12 +41,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.components.AppCardSelectionBadge
 import com.example.ui.components.CategoryCard as SharedCategoryCard
 import com.example.ui.components.ChipStyle
+import com.example.ui.components.LucideIcons
 import com.example.ui.components.SemanticChip
 import com.example.ui.components.priorityKindFor
 import com.example.ui.components.statusKindFor
@@ -163,6 +186,73 @@ fun TaskCard(
     )
 }
 
+/**
+ * Segmented weekly habit progress indicator.
+ * Renders one rounded 6dp segment per target session (up to 14 sessions);
+ * gracefully falls back to a smooth proportional bar for very large targets.
+ */
+@Composable
+fun SegmentedHabitProgressBar(
+    completed: Int,
+    target: Int,
+    modifier: Modifier = Modifier
+) {
+    val s = AppThemeTokens.semantic
+    val safeTarget = target.coerceAtLeast(1)
+    val clampedCompleted = completed.coerceIn(0, safeTarget)
+    val filledColor = s.primary
+    val remainingColor = if (s.isDark) s.surface2 else Color(0xFFE3EAF5)
+    val segmentShape = RoundedCornerShape(99.dp)
+
+    val a11yModifier = modifier
+        .fillMaxWidth()
+        .semantics {
+            contentDescription = "$clampedCompleted of $safeTarget sessions completed"
+            progressBarRangeInfo = ProgressBarRangeInfo(
+                current = clampedCompleted.toFloat(),
+                range = 0f..safeTarget.toFloat(),
+                steps = (safeTarget - 1).coerceAtLeast(0)
+            )
+        }
+
+    if (safeTarget <= 14) {
+        Row(
+            modifier = a11yModifier,
+            horizontalArrangement = Arrangement.spacedBy(if (safeTarget > 8) 3.dp else 5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            repeat(safeTarget) { index ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(segmentShape)
+                        .background(if (index < clampedCompleted) filledColor else remainingColor)
+                )
+            }
+        }
+    } else {
+        val ratio = (clampedCompleted.toFloat() / safeTarget.toFloat()).coerceIn(0f, 1f)
+        Box(
+            modifier = a11yModifier
+                .height(6.dp)
+                .clip(segmentShape)
+                .background(remainingColor)
+        ) {
+            if (ratio > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(ratio)
+                        .height(6.dp)
+                        .clip(segmentShape)
+                        .background(filledColor)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HabitCard(
     title: String,
@@ -171,28 +261,153 @@ fun HabitCard(
     isDoneToday: Boolean,
     onCheckIn: () -> Unit,
     modifier: Modifier = Modifier,
-    unit: String = "sessions / week",
+    areaName: String? = null,
+    unit: String = "sessions",
     tags: List<String> = emptyList(),
-    onClick: (() -> Unit)? = null
+    isSelected: Boolean = false,
+    inSelectionMode: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null
 ) {
-    val pct = if (target > 0) ((count * 100) / target).coerceIn(0, 100) else 0
-    UnifiedItemCard(
-        title = title,
-        subtitle = "$target $unit",
-        isDone = isDoneToday,
-        onToggleDone = onCheckIn,
-        badge = { SemanticChip("$count/$target", style = if (pct >= 80) ChipStyle.Good else ChipStyle.Accent) },
-        tags = tags,
-        progress = pct / 100f,
-        footerStatusText = "$pct% weekly target",
-        footerStatusIcon = Icons.Default.Schedule,
-        footerActionLabel = "Check in",
-        footerActionIcon = Icons.Default.Check,
-        onFooterAction = onCheckIn,
-        completedFooterLabel = "Completed today",
-        onClick = onClick,
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val safeTarget = target.coerceAtLeast(1)
+    val cardShape = RoundedCornerShape(12.dp)
+    val cardBg = if (inSelectionMode && isSelected) {
+        if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
+    } else {
+        s.surface
+    }
+    val cardBorder = if (inSelectionMode && isSelected) {
+        BorderStroke(2.dp, s.primary)
+    } else {
+        BorderStroke(1.dp, s.borderStrong)
+    }
+
+    val unitWord = remember(unit) {
+        val cleaned = unit.substringBefore("/").trim()
+        if (cleaned.isNotBlank()) cleaned else "sessions"
+    }
+    val progressLabel = "$count of $safeTarget $unitWord"
+    val resolvedArea = areaName?.takeIf { it.isNotBlank() } ?: tags.firstOrNull()
+
+    Surface(
         modifier = modifier
-    )
+            .fillMaxWidth()
+            .semantics {
+                if (inSelectionMode) selected = isSelected
+            }
+            .then(
+                if (onClick != null || onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = { onClick?.invoke() },
+                        onLongClick = onLongClick
+                    )
+                } else Modifier
+            ),
+        shape = cardShape,
+        color = cardBg,
+        border = cardBorder,
+        shadowElevation = 0.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (inSelectionMode) {
+                        AppCardSelectionBadge(
+                            isSelected = isSelected,
+                            inSelectionMode = true,
+                            size = AppThemeTokens.IconSize.Selection
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = typo.subsectionHeading,
+                        color = s.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (!resolvedArea.isNullOrBlank()) {
+                    Text(
+                        text = resolvedArea,
+                        style = typo.supportingText,
+                        color = s.muted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = progressLabel,
+                    style = typo.supportingText.copy(fontWeight = FontWeight.Medium),
+                    color = s.ink2,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                SegmentedHabitProgressBar(
+                    completed = count,
+                    target = safeTarget
+                )
+            }
+
+            if (!inSelectionMode) {
+                val btnBg = if (isDoneToday) s.goodBg else if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
+                val btnContent = if (isDoneToday) s.goodInk else s.primaryInk
+                Button(
+                    onClick = onCheckIn,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = btnBg,
+                        contentColor = btnContent
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                        .semantics {
+                            contentDescription = if (isDoneToday) {
+                                "Checked in today for $title. Tap to undo."
+                            } else {
+                                "Check in for $title"
+                            }
+                        }
+                ) {
+                    Icon(
+                        imageVector = LucideIcons.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isDoneToday) "Done" else "Check in",
+                        style = typo.buttonLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

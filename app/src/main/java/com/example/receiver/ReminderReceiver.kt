@@ -22,6 +22,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
 import android.database.ContentObserver
+import androidx.room.withTransaction
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.R
@@ -44,12 +45,8 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
 
-        if (action == Intent.ACTION_BOOT_COMPLETED) {
-            ReminderScheduler.rescheduleAll(context)
-            return
-        }
-
         val reminderId = intent.getStringExtra(EXTRA_REMINDER_ID) ?: return
+        val datasetId = intent.getStringExtra(EXTRA_DATASET_ID).orEmpty()
         val title = intent.getStringExtra(EXTRA_REMINDER_TITLE) ?: "LifeMaxxing Reminder"
         val time = intent.getStringExtra(EXTRA_REMINDER_TIME) ?: ""
         val date = intent.getStringExtra(EXTRA_REMINDER_DATE) ?: ""
@@ -71,6 +68,7 @@ class ReminderReceiver : BroadcastReceiver() {
             showNotification(
                 context = context,
                 reminderId = "test_instant",
+                datasetId = PreferencesManager(context).currentDatasetId,
                 title = if (title.isNotBlank()) title else "LifeMaxxing Sound & Alarm Test",
                 time = testTime,
                 targetDate = DateUtils.today(),
@@ -94,22 +92,27 @@ class ReminderReceiver : BroadcastReceiver() {
         if (reminderId == "test_instant") {
             stopAlarmAudio()
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(reminderId.hashCode())
+            notificationManager.cancel(notificationId(PreferencesManager(context).currentDatasetId, reminderId))
             return
         }
+        if (datasetId.isBlank()) return
+        if (action == ACTION_TRIGGER_REMINDER &&
+            datasetId != PreferencesManager(context).currentDatasetId
+        ) return
 
         when (action) {
             ACTION_DISMISS -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
-                        if (entity != null) {
+                        val result = db.withTransaction {
+                            val entity = db.dao().getReminderById(reminderId, datasetId)
+                                ?: return@withTransaction null
                             val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                             val domain = entity.toDomain()
                             val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
@@ -131,14 +134,15 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_UNDO -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
-                        if (entity != null) {
+                        val result = db.withTransaction {
+                            val entity = db.dao().getReminderById(reminderId, datasetId)
+                                ?: return@withTransaction null
                             val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                             val domain = entity.toDomain()
                             val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
@@ -151,13 +155,16 @@ class ReminderReceiver : BroadcastReceiver() {
                             val updatedEntity = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
                             db.dao().insertReminder(updatedEntity)
 
-                            // Uncomplete linked task if present
                             if (entity.taskId.isNotBlank()) {
                                 val task = db.dao().getTaskById(entity.taskId, entity.datasetId)
                                 if (task != null && task.done) {
                                     db.dao().insertTask(task.copy(done = false))
                                 }
                             }
+                            entity to updatedDomain
+                        }
+                        result?.let { (entity, updatedDomain) ->
+                            ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
                         }
 
                         withContext(Dispatchers.Main) {
@@ -172,14 +179,15 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_COMPLETE -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
-                        if (entity != null) {
+                        val result = db.withTransaction {
+                            val entity = db.dao().getReminderById(reminderId, datasetId)
+                                ?: return@withTransaction null
                             val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                             val domain = entity.toDomain()
                             val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
@@ -193,9 +201,9 @@ class ReminderReceiver : BroadcastReceiver() {
                             db.dao().insertReminder(updatedEntity)
 
                             if (domain.repeat.equals("once", ignoreCase = true)) {
-                                ReminderScheduler.cancel(context, reminderId)
+                                ReminderScheduler.cancel(context, reminderId, entity.datasetId)
                             } else {
-                                ReminderScheduler.schedule(context, updatedDomain)
+                                ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
                             }
                         }
 
@@ -211,14 +219,15 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_COMPLETE_WITH_TASK -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
-                        if (entity != null) {
+                        val result = db.withTransaction {
+                            val entity = db.dao().getReminderById(reminderId, datasetId)
+                                ?: return@withTransaction null
                             val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                             val domain = entity.toDomain()
                             val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
@@ -231,18 +240,20 @@ class ReminderReceiver : BroadcastReceiver() {
                             val updatedEntity = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
                             db.dao().insertReminder(updatedEntity)
 
-                            if (domain.repeat.equals("once", ignoreCase = true)) {
-                                ReminderScheduler.cancel(context, reminderId)
-                            } else {
-                                ReminderScheduler.schedule(context, updatedDomain)
-                            }
-
-                            // Complete linked task with matching datasetId
                             if (entity.taskId.isNotBlank()) {
                                 val task = db.dao().getTaskById(entity.taskId, entity.datasetId)
                                 if (task != null && !task.done) {
                                     db.dao().insertTask(task.copy(done = true))
                                 }
+                            }
+                            entity to (domain to updatedDomain)
+                        }
+                        result?.let { (entity, reminderUpdate) ->
+                            val (domain, updatedDomain) = reminderUpdate
+                            if (domain.repeat.equals("once", ignoreCase = true)) {
+                                ReminderScheduler.cancel(context, reminderId, entity.datasetId)
+                            } else {
+                                ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
                             }
                         }
 
@@ -258,32 +269,34 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_SNOOZE -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
+                        val entity = db.dao().getReminderById(reminderId, datasetId)
+                        var snoozeDurationMinutes = 5
                         if (entity != null) {
                             val targetDate = if (date.isNotBlank()) date else DateUtils.today()
-                            val snoozeDurationMs = 5 * 60 * 1000L
+                            snoozeDurationMinutes = entity.snoozeDurationMinutes.coerceAtLeast(1)
+                            val snoozeDurationMs = snoozeDurationMinutes * 60 * 1000L
                             val snoozedUntil = System.currentTimeMillis() + snoozeDurationMs
                             val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
                                 reminder = entity.toDomain(),
                                 dateStr = targetDate,
                                 action = "Snoozed",
                                 source = "Notification",
-                                details = "Snoozed for 5 minutes",
+                                details = "Snoozed for $snoozeDurationMinutes minutes",
                                 snoozedUntil = snoozedUntil
                             )
                             val updated = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
                             db.dao().insertReminder(updated)
-                            ReminderScheduler.schedule(context, updatedDomain.copy(snoozedUntil = snoozedUntil))
+                            ReminderScheduler.schedule(context, updatedDomain.copy(snoozedUntil = snoozedUntil), entity.datasetId)
                         }
 
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Snoozed \"$title\" for 5 minutes", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Snoozed \"$title\" for $snoozeDurationMinutes minutes", Toast.LENGTH_SHORT).show()
                         }
                     } catch (_: Exception) {} finally {
                         pendingResult.finish()
@@ -294,13 +307,13 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_POSTPONE -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
+                        val entity = db.dao().getReminderById(reminderId, datasetId)
                         if (entity != null) {
                             val cal = Calendar.getInstance()
                             cal.timeInMillis = ReminderLifecycleManager.calculateTriggerTime(entity.time, entity.date)
@@ -324,7 +337,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                 historyJson = updatedHistory
                             )
                             db.dao().insertReminder(updated)
-                            ReminderScheduler.schedule(context, updated.toDomain())
+                            ReminderScheduler.schedule(context, updated.toDomain(), entity.datasetId)
                         }
 
                         withContext(Dispatchers.Main) {
@@ -339,13 +352,13 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_SKIP_OCCURRENCE -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
+                        val entity = db.dao().getReminderById(reminderId, datasetId)
                         if (entity != null && !entity.repeat.equals("once", ignoreCase = true)) {
                             val (nextDate, nextTime) = ReminderLifecycleManager.computeNextOccurrence(
                                 entity.date,
@@ -367,7 +380,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                 historyJson = updatedHistory
                             )
                             db.dao().insertReminder(updated)
-                            ReminderScheduler.schedule(context, updated.toDomain())
+                            ReminderScheduler.schedule(context, updated.toDomain(), entity.datasetId)
 
                             withContext(Dispatchers.Main) {
                                 Toast.makeText(context, "Skipped occurrence. Next: $nextDate $nextTime", Toast.LENGTH_SHORT).show()
@@ -382,13 +395,13 @@ class ReminderReceiver : BroadcastReceiver() {
             ACTION_CANCEL -> {
                 stopAlarmAudio()
                 val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.cancel(reminderId.hashCode())
+                notificationManager.cancel(notificationId(datasetId, reminderId))
 
                 val pendingResult = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
+                        val entity = db.dao().getReminderById(reminderId, datasetId)
                         if (entity != null) {
                             val updatedHistory = ReminderLifecycleManager.appendHistory(
                                 entity.historyJson,
@@ -402,7 +415,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                 historyJson = updatedHistory
                             )
                             db.dao().insertReminder(updated)
-                            ReminderScheduler.cancel(context, reminderId)
+                            ReminderScheduler.cancel(context, reminderId, entity.datasetId)
                         }
 
                         withContext(Dispatchers.Main) {
@@ -420,7 +433,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 CoroutineScope(Dispatchers.IO).launch {
                     try {
                         val db = AppDatabase.getDatabase(context)
-                        val entity = db.dao().getReminderById(reminderId)
+                        val entity = db.dao().getReminderById(reminderId, datasetId)
                         val activeDatasetId = PreferencesManager(context).currentDatasetId
 
                         // Check existence and dataset isolation
@@ -457,6 +470,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                         showNotification(
                                             context = context,
                                             reminderId = reminderId,
+                                            datasetId = entity.datasetId,
                                             title = entity.title,
                                             time = entity.time,
                                             targetDate = targetDate,
@@ -477,7 +491,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
                                     // For recurring reminders, proactively schedule the next future occurrence
                                     if (!entity.repeat.equals("once", ignoreCase = true)) {
-                                        ReminderScheduler.schedule(context, updatedDomain)
+                                        ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
                                     }
                                 }
                             }
@@ -493,6 +507,7 @@ class ReminderReceiver : BroadcastReceiver() {
     private fun showNotification(
         context: Context,
         reminderId: String,
+        datasetId: String = PreferencesManager(context).currentDatasetId,
         title: String,
         time: String,
         targetDate: String = DateUtils.today(),
@@ -553,13 +568,14 @@ class ReminderReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
-        val notifId = reminderId.hashCode()
+        val notifId = notificationId(datasetId, reminderId)
 
         // 1. Content tap intent: open app & navigate to reminders
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("navigate_to", "reminders")
             putExtra("reminder_id", reminderId)
+            putExtra(EXTRA_DATASET_ID, datasetId)
             putExtra(EXTRA_REMINDER_DATE, targetDate)
             if (taskId.isNotBlank()) {
                 putExtra("task_id", taskId)
@@ -576,12 +592,13 @@ class ReminderReceiver : BroadcastReceiver() {
         val completeIntent = Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_COMPLETE
             putExtra(EXTRA_REMINDER_ID, reminderId)
+            putExtra(EXTRA_DATASET_ID, datasetId)
             putExtra(EXTRA_REMINDER_TITLE, title)
             putExtra(EXTRA_REMINDER_DATE, targetDate)
         }
         val completePendingIntent = PendingIntent.getBroadcast(
             context,
-            (reminderId + "_done").hashCode(),
+            actionRequestCode(datasetId, reminderId, "done"),
             completeIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -591,13 +608,14 @@ class ReminderReceiver : BroadcastReceiver() {
             val snoozeIntent = Intent(context, ReminderReceiver::class.java).apply {
                 action = ACTION_SNOOZE
                 putExtra(EXTRA_REMINDER_ID, reminderId)
+                putExtra(EXTRA_DATASET_ID, datasetId)
                 putExtra(EXTRA_REMINDER_TITLE, title)
                 putExtra(EXTRA_REMINDER_DATE, targetDate)
                 putExtra(EXTRA_SNOOZE_DURATION, snoozeDurationMinutes)
             }
             PendingIntent.getBroadcast(
                 context,
-                (reminderId + "_snooze").hashCode(),
+                actionRequestCode(datasetId, reminderId, "snooze"),
                 snoozeIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -607,11 +625,12 @@ class ReminderReceiver : BroadcastReceiver() {
         val dismissIntent = Intent(context, ReminderReceiver::class.java).apply {
             action = ACTION_DISMISS
             putExtra(EXTRA_REMINDER_ID, reminderId)
+            putExtra(EXTRA_DATASET_ID, datasetId)
             putExtra(EXTRA_REMINDER_DATE, targetDate)
         }
         val dismissPendingIntent = PendingIntent.getBroadcast(
             context,
-            (reminderId + "_dismiss").hashCode(),
+            actionRequestCode(datasetId, reminderId, "dismiss"),
             dismissIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -643,6 +662,7 @@ class ReminderReceiver : BroadcastReceiver() {
         if (isHighAlert) {
             val fullScreenIntent = Intent(context, com.example.ui.screens.FullScreenReminderActivity::class.java).apply {
                 putExtra(EXTRA_REMINDER_ID, reminderId)
+                putExtra(EXTRA_DATASET_ID, datasetId)
                 putExtra(EXTRA_REMINDER_TITLE, title)
                 putExtra(EXTRA_REMINDER_TIME, time)
                 putExtra(EXTRA_REMINDER_DATE, targetDate)
@@ -653,7 +673,7 @@ class ReminderReceiver : BroadcastReceiver() {
             }
             val fullScreenPendingIntent = PendingIntent.getActivity(
                 context,
-                (reminderId + "_fullscreen").hashCode(),
+                actionRequestCode(datasetId, reminderId, "fullscreen"),
                 fullScreenIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -673,13 +693,14 @@ class ReminderReceiver : BroadcastReceiver() {
             val doneTaskIntent = Intent(context, ReminderReceiver::class.java).apply {
                 action = ACTION_COMPLETE_WITH_TASK
                 putExtra(EXTRA_REMINDER_ID, reminderId)
+                putExtra(EXTRA_DATASET_ID, datasetId)
                 putExtra(EXTRA_REMINDER_TITLE, title)
                 putExtra(EXTRA_REMINDER_DATE, targetDate)
                 putExtra(EXTRA_TASK_ID, taskId)
             }
             val doneTaskPendingIntent = PendingIntent.getBroadcast(
                 context,
-                (reminderId + "_done_task").hashCode(),
+                actionRequestCode(datasetId, reminderId, "done_task"),
                 doneTaskIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -689,12 +710,13 @@ class ReminderReceiver : BroadcastReceiver() {
             val skipIntent = Intent(context, ReminderReceiver::class.java).apply {
                 action = ACTION_SKIP_OCCURRENCE
                 putExtra(EXTRA_REMINDER_ID, reminderId)
+                putExtra(EXTRA_DATASET_ID, datasetId)
                 putExtra(EXTRA_REMINDER_TITLE, title)
                 putExtra(EXTRA_REMINDER_DATE, targetDate)
             }
             val skipPendingIntent = PendingIntent.getBroadcast(
                 context,
-                (reminderId + "_skip").hashCode(),
+                actionRequestCode(datasetId, reminderId, "skip"),
                 skipIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -867,6 +889,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_UNDO = "com.example.ACTION_REMINDER_UNDO"
 
         const val EXTRA_REMINDER_ID = "reminder_id"
+        const val EXTRA_DATASET_ID = "dataset_id"
         const val EXTRA_REMINDER_TITLE = "reminder_title"
         const val EXTRA_REMINDER_TIME = "reminder_time"
         const val EXTRA_REMINDER_DATE = "reminder_date"
@@ -900,6 +923,17 @@ class ReminderReceiver : BroadcastReceiver() {
         private var isAudioPlaying = false
         @Volatile
         private var playbackStartTime = 0L
+
+        private fun notificationId(datasetId: String, reminderId: String): Int =
+            "$datasetId:$reminderId".hashCode()
+
+        private fun actionRequestCode(datasetId: String, reminderId: String, action: String): Int =
+            "$datasetId:$reminderId:$action".hashCode()
+
+        fun cancelNotification(context: Context, datasetId: String, reminderId: String) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(notificationId(datasetId, reminderId))
+        }
 
         fun isAlarmPlaying(): Boolean {
             synchronized(audioLock) {

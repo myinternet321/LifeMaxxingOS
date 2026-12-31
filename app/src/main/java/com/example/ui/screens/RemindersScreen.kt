@@ -64,6 +64,7 @@ import com.example.ui.components.ChipStyle
 import com.example.ui.components.CircularButtonStyle
 import com.example.ui.components.MultiSelectState
 import com.example.ui.components.SemanticChip
+import com.example.ui.components.horizontalTabSwipe
 import com.example.ui.components.library.atomic.CompactOutlinedButton
 import com.example.ui.components.library.atomic.FilterChip as AppFilterChip
 import com.example.ui.components.statusStyleFor
@@ -439,7 +440,17 @@ fun RemindersScreen(
             )
         }
 
-        // Main Content Area based on ViewMode
+        // Main Content Area based on ViewMode (supports horizontal swipe between tabs)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .horizontalTabSwipe(
+                    tabKeys = listOf("list", "grouped", "timeline", "calendar"),
+                    selectedKey = viewMode,
+                    onSelect = onViewModeChange
+                )
+        ) {
         when (viewMode) {
             "grouped" -> {
                 GroupedRemindersView(
@@ -507,6 +518,7 @@ fun RemindersScreen(
                     onToggleSelection = onToggleSelection
                 )
             }
+        }
         }
     }
 }

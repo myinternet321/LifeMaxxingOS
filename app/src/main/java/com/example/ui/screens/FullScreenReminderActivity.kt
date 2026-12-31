@@ -5,9 +5,11 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.room.withTransaction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +52,6 @@ import com.example.ui.components.AppSecondaryButton
 import com.example.ui.theme.formatTime
 import com.example.util.ReminderLifecycleManager
 import com.example.util.ReminderScheduler
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -76,11 +77,13 @@ class FullScreenReminderActivity : ComponentActivity() {
         }
 
         val reminderId = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_ID) ?: ""
+        val datasetId = intent.getStringExtra(ReminderReceiver.EXTRA_DATASET_ID).orEmpty()
         val title = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_TITLE) ?: "Reminder"
         val time = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_TIME) ?: ""
         val date = intent.getStringExtra(ReminderReceiver.EXTRA_REMINDER_DATE) ?: DateUtils.today()
         val notes = intent.getStringExtra(ReminderReceiver.EXTRA_NOTES) ?: ""
         val taskId = intent.getStringExtra(ReminderReceiver.EXTRA_TASK_ID) ?: ""
+        val snoozeDurationMinutes = intent.getIntExtra(ReminderReceiver.EXTRA_SNOOZE_DURATION, 5).coerceAtLeast(1)
         val notifId = intent.getIntExtra("notification_id", reminderId.hashCode())
 
         setContent {
@@ -91,30 +94,32 @@ class FullScreenReminderActivity : ComponentActivity() {
                     date = date,
                     notes = notes,
                     taskId = taskId,
+                    snoozeDurationMinutes = snoozeDurationMinutes,
                     onDone = {
-                        handleDone(reminderId, date, taskId, notifId)
+                        handleDone(reminderId, datasetId, date, taskId, notifId)
                     },
                     onSnooze = {
-                        handleSnooze(reminderId, date, notifId)
+                        handleSnooze(reminderId, datasetId, date, snoozeDurationMinutes, notifId)
                     },
                     onDismiss = {
-                        handleDismiss(reminderId, date, notifId)
+                        handleDismiss(reminderId, datasetId, date, notifId)
                     }
                 )
             }
         }
     }
 
-    private fun handleDone(reminderId: String, date: String, taskId: String, notifId: Int) {
+    private fun handleDone(reminderId: String, datasetId: String, date: String, taskId: String, notifId: Int) {
         ReminderReceiver.stopAlarmAudio()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(notifId)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(applicationContext)
-                val entity = db.dao().getReminderById(reminderId)
-                if (entity != null) {
+                db.withTransaction {
+                    val entity = db.dao().getReminderById(reminderId, datasetId)
+                    if (entity != null) {
                     val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                     val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
                         reminder = entity.toDomain(),
@@ -125,57 +130,67 @@ class FullScreenReminderActivity : ComponentActivity() {
                     )
                     db.dao().insertReminder(ReminderEntity.fromDomain(updatedDomain, entity.datasetId))
 
+                    if (entity.repeat.equals("once", ignoreCase = true)) {
+                        ReminderScheduler.cancel(applicationContext, reminderId, entity.datasetId)
+                    } else {
+                        ReminderScheduler.schedule(applicationContext, updatedDomain, entity.datasetId)
+                    }
+
                     if (taskId.isNotBlank()) {
-                        val task = db.dao().getTaskById(taskId, entity.datasetId) ?: db.dao().getTaskById(taskId)
+                        val task = db.dao().getTaskById(taskId, entity.datasetId)
                         if (task != null) {
                             db.dao().insertTask(task.copy(done = true))
                         }
                     }
                 }
+                }
             } catch (_: Exception) {}
+            finish()
         }
-        finish()
     }
 
-    private fun handleSnooze(reminderId: String, date: String, notifId: Int) {
+    private fun handleSnooze(reminderId: String, datasetId: String, date: String, minutes: Int, notifId: Int) {
         ReminderReceiver.stopAlarmAudio()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(notifId)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(applicationContext)
-                val entity = db.dao().getReminderById(reminderId)
-                if (entity != null) {
+                db.withTransaction {
+                    val entity = db.dao().getReminderById(reminderId, datasetId)
+                    if (entity != null) {
                     val targetDate = if (date.isNotBlank()) date else DateUtils.today()
-                    val snoozeDurationMs = 5 * 60 * 1000L
+                    val snoozeDurationMs = minutes.coerceAtLeast(1) * 60 * 1000L
                     val snoozedUntil = System.currentTimeMillis() + snoozeDurationMs
                     val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
                         reminder = entity.toDomain(),
                         dateStr = targetDate,
                         action = "Snoozed",
                         source = "FullScreenAlert",
-                        details = "Snoozed for 5 minutes from High Alert Screen",
+                        details = "Snoozed for $minutes minutes from High Alert Screen",
                         snoozedUntil = snoozedUntil
                     )
                     db.dao().insertReminder(ReminderEntity.fromDomain(updatedDomain, entity.datasetId))
-                    ReminderScheduler.schedule(applicationContext, updatedDomain.copy(snoozedUntil = snoozedUntil))
+                    ReminderScheduler.schedule(applicationContext, updatedDomain.copy(snoozedUntil = snoozedUntil), entity.datasetId)
+                    }
                 }
             } catch (_: Exception) {}
+            finish()
         }
-        finish()
     }
 
-    private fun handleDismiss(reminderId: String, date: String, notifId: Int) {
+    private fun handleDismiss(reminderId: String, datasetId: String, date: String, notifId: Int) {
         ReminderReceiver.stopAlarmAudio()
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(notifId)
 
-        CoroutineScope(Dispatchers.IO).launch {
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val db = AppDatabase.getDatabase(applicationContext)
-                val entity = db.dao().getReminderById(reminderId)
-                if (entity != null) {
+                db.withTransaction {
+                    val entity = db.dao().getReminderById(reminderId, datasetId)
+                    if (entity != null) {
                     val targetDate = if (date.isNotBlank()) date else DateUtils.today()
                     val updatedDomain = ReminderLifecycleManager.recordOccurrenceAction(
                         reminder = entity.toDomain(),
@@ -185,10 +200,11 @@ class FullScreenReminderActivity : ComponentActivity() {
                         details = "Dismissed from High Alert Screen"
                     )
                     db.dao().insertReminder(ReminderEntity.fromDomain(updatedDomain, entity.datasetId))
+                    }
                 }
             } catch (_: Exception) {}
+            finish()
         }
-        finish()
     }
 
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
@@ -259,6 +275,7 @@ fun FullScreenReminderContent(
     date: String,
     notes: String,
     taskId: String,
+    snoozeDurationMinutes: Int,
     onDone: () -> Unit,
     onSnooze: () -> Unit,
     onDismiss: () -> Unit
@@ -320,7 +337,7 @@ fun FullScreenReminderContent(
                     onDone, Modifier.fillMaxWidth(), icon = Icons.Default.CheckCircle, testTag = "fullscreen_done_button"
                 )
                 AppSecondaryButton(
-                    "Snooze for 5 minutes", onSnooze, Modifier.fillMaxWidth(), icon = Icons.Default.Snooze,
+                    "Snooze for $snoozeDurationMinutes minutes", onSnooze, Modifier.fillMaxWidth(), icon = Icons.Default.Snooze,
                     testTag = "fullscreen_snooze_button"
                 )
                 AppOutlinedButton(

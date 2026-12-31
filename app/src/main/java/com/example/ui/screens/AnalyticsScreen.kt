@@ -101,6 +101,7 @@ import com.example.data.model.Reminder
 import com.example.data.model.ScheduleEvent
 import com.example.data.model.Task
 import com.example.ui.components.AppTopBar
+import com.example.ui.components.horizontalTabSwipe
 import com.example.ui.screens.analytics.AnalyticsDrillDown
 import com.example.ui.screens.analytics.AnalyticsDrillDownDialog
 import com.example.ui.screens.analytics.AnalyticsEngine
@@ -253,7 +254,7 @@ fun AnalyticsScreen(
             onSearchChange = { searchQuery = it }
         )
 
-        // 4. Primary Dashboard Body with Animated Tab Transitions
+        // 4. Primary Dashboard Body with Animated Tab Transitions (supports horizontal swipe)
         AnimatedContent(
             targetState = selectedTab,
             transitionSpec = {
@@ -263,6 +264,11 @@ fun AnalyticsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .horizontalTabSwipe(
+                    tabKeys = AnalyticsTab.values().toList(),
+                    selectedKey = selectedTab,
+                    onSelect = { selectedTab = it }
+                )
         ) { currentTab ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -947,23 +953,14 @@ private fun AnalyticsFilterToolbar(
                     }
                 }
 
-                DropdownMenu(
+                com.example.ui.components.AppSelectionMenu(
                     expanded = areaDropdownOpen,
-                    onDismissRequest = { onToggleAreaDropdown(false) }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("All Life Areas", fontWeight = FontWeight.Bold) },
-                        onClick = { onSelectArea("all") },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    )
-                    areas.forEach { a ->
-                        DropdownMenuItem(
-                            text = { Text(a.name) },
-                            onClick = { onSelectArea(a.id) },
-                            modifier = Modifier.minimumInteractiveComponentSize()
-                        )
-                    }
-                }
+                    onDismissRequest = { onToggleAreaDropdown(false) },
+                    items = listOf(com.example.ui.components.AppSelectionMenuItem(key = "all", label = "All Life Areas")) +
+                        areas.map { a -> com.example.ui.components.AppSelectionMenuItem(key = a.id, label = a.name) },
+                    selectedKey = if (selectedAreaName == "All Life Areas") "all" else (areas.find { it.name == selectedAreaName }?.id ?: "all"),
+                    onSelect = onSelectArea
+                )
             }
         }
 

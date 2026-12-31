@@ -694,4 +694,57 @@ object LucideIcons {
             }
         }
     }
+
+    val Tag: ImageVector by lazy {
+        lucideIcon("Tag") {
+            strokePath {
+                moveTo(12.586f, 2.586f)
+                arcTo(2f, 2f, 0f, false, false, 11.172f, 2f)
+                horizontalLineTo(4f)
+                arcTo(2f, 2f, 0f, false, false, 2f, 4f)
+                verticalLineTo(11.172f)
+                arcTo(2f, 2f, 0f, false, false, 2.586f, 12.586f)
+                lineTo(11.29f, 21.29f)
+                arcTo(2.41f, 2.41f, 0f, false, false, 14.7f, 21.29f)
+                lineTo(21.29f, 14.7f)
+                arcTo(2.41f, 2.41f, 0f, false, false, 21.29f, 11.29f)
+                close()
+            }
+            strokePath {
+                moveTo(7.5f, 7.5f)
+                horizontalLineTo(7.51f)
+            }
+        }
+    }
+
+    val Vibrate: ImageVector by lazy {
+        lucideIcon("Vibrate") {
+            strokePath {
+                moveTo(2f, 8f)
+                lineTo(4f, 10f)
+                lineTo(2f, 12f)
+                lineTo(4f, 14f)
+                lineTo(2f, 16f)
+            }
+            strokePath {
+                moveTo(22f, 8f)
+                lineTo(20f, 10f)
+                lineTo(22f, 12f)
+                lineTo(20f, 14f)
+                lineTo(22f, 16f)
+            }
+            strokePath {
+                moveTo(9f, 5f)
+                horizontalLineTo(15f)
+                arcTo(1f, 1f, 0f, false, true, 16f, 6f)
+                verticalLineTo(18f)
+                arcTo(1f, 1f, 0f, false, true, 15f, 19f)
+                horizontalLineTo(9f)
+                arcTo(1f, 1f, 0f, false, true, 8f, 18f)
+                verticalLineTo(6f)
+                arcTo(1f, 1f, 0f, false, true, 9f, 5f)
+                close()
+            }
+        }
+    }
 }

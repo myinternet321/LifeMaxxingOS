@@ -178,6 +178,7 @@ LifeMaxxingDialogScaffold(
         },
         confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
+        isResetEnabled = title.isNotBlank() || notes.isNotBlank() || priority != "Medium" || date.isNotBlank() || time.isNotBlank() || hashtags.isNotEmpty(),
         onDelete = null,
         onReset = {
             title = ""
@@ -188,105 +189,76 @@ LifeMaxxingDialogScaffold(
             hashtags = emptyList()
         }
     ) {
-        OutlinedTextField(
+        AppOpenTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Title") },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("task_title_input"),
-            singleLine = true
+            label = "Title",
+            placeholder = "Enter task title",
+            isTitle = true,
+            inputModifier = Modifier.focusRequester(focusRequester).testTag("task_title_input")
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         // Area Selector
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
-            DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
-                if (activeAreas.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("None available", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                        enabled = false,
-                        onClick = {}
-                    )
-                } else {
-                    activeAreas.forEach { a ->
-                        DropdownMenuItem(
-                            text = { Text(a.name) },
-                            onClick = {
-                                cat = a.id
-                                areaExpanded = false
-                            }
-                        )
-                    }
-                }
+            AppFormSelectionRow(
+                label = "Area",
+                value = activeAreas.find { it.id == cat }?.name ?: cat,
+                leadingIcon = LucideIcons.Folder,
+                onClick = { areaExpanded = true }
+            )
+            val areaMenuItems = if (activeAreas.isEmpty()) {
+                listOf(AppSelectionMenuItem(key = "", label = "None available", enabled = false))
+            } else {
+                activeAreas.map { a -> AppSelectionMenuItem(key = a.id, label = a.name) }
             }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        FormFields {
-            DatePickerField(
-                value = date,
-                onValueChange = { date = it },
-                label = "Date",
-                modifier = Modifier.weight(1f)
-            )
-            TimePickerField(
-                value = time,
-                onValueChange = { time = it },
-                label = "Time",
-                modifier = Modifier.weight(1f)
+            AppSelectionMenu(
+                expanded = areaExpanded,
+                onDismissRequest = { areaExpanded = false },
+                items = areaMenuItems,
+                selectedKey = cat,
+                onSelect = { cat = it }
             )
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         // Priority Selector
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Priority", priority, AppIcons.Dropdown, onOpen = { priorityExpanded = true })
-            DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
-                listOf("Low", "Medium", "High", "Critical").forEach { p ->
-                    val dotColor = when (p.lowercase()) {
-                        "critical" -> MaterialTheme.colorScheme.error
-                        "high" -> MaterialTheme.colorScheme.tertiary
-                        "medium" -> MaterialTheme.colorScheme.secondary
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                    DropdownMenuItem(
-                        text = {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(dotColor)
-                                )
-                                Text(p)
-                            }
-                        },
-                        onClick = {
-                            priority = p
-                            priorityExpanded = false
-                        }
+            AppFormSelectionRow(
+                label = "Priority",
+                value = priority,
+                leadingIcon = LucideIcons.Flag,
+                onClick = { priorityExpanded = true }
+            )
+            AppSelectionMenu(
+                expanded = priorityExpanded,
+                onDismissRequest = { priorityExpanded = false },
+                items = listOf("Low", "Medium", "High", "Critical").map { p ->
+                    AppSelectionMenuItem(
+                        key = p,
+                        label = p,
+                        indicator = AppMenuIndicator.Dot(priorityMenuDotColor(p))
                     )
-                }
-            }
+                },
+                selectedKey = priority,
+                onSelect = { priority = it }
+            )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
-            value = notes,
-            onValueChange = { notes = it },
-            label = { Text("Notes") },
-            modifier = Modifier.fillMaxWidth(),
-            minLines = 3
+        // Paired inline Date & Time row
+        AppDateTimeRow(
+            date = date,
+            onDateChange = { date = it },
+            time = time,
+            onTimeChange = { time = it }
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        AppOpenTextField(
+            value = notes,
+            onValueChange = { notes = it },
+            label = "Notes",
+            placeholder = "Add notes...",
+            singleLine = false,
+            minLines = 2
+        )
 
         HashtagPickerField(
             selectedHashtags = hashtags,
@@ -353,6 +325,7 @@ LifeMaxxingDialogScaffold(
         },
         confirmText = "Save",
         isConfirmEnabled = name.trim().isNotBlank(),
+        isResetEnabled = name.isNotBlank() || target != 5 || unit != "sessions/week" || hashtags.isNotEmpty(),
         onDelete = if (initialHabit != null) onDelete else null,
         onReset = {
             name = ""
@@ -361,59 +334,48 @@ LifeMaxxingDialogScaffold(
             hashtags = emptyList()
         }
     ) {
-        OutlinedTextField(
+        AppOpenTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name") },
-            placeholder = { Text("e.g. Compose music") },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("habit_name_input"),
-            singleLine = true
+            label = "Name",
+            placeholder = "e.g. Compose music",
+            isTitle = true,
+            inputModifier = Modifier.focusRequester(focusRequester).testTag("habit_name_input")
         )
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
-            DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
-                if (activeAreas.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("None available", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                        enabled = false,
-                        onClick = {}
-                    )
-                } else {
-                    activeAreas.forEach { a ->
-                        DropdownMenuItem(
-                            text = { Text(a.name) },
-                            onClick = {
-                                cat = a.id
-                                areaExpanded = false
-                            }
-                        )
-                    }
-                }
+            AppFormSelectionRow(
+                label = "Area",
+                value = activeAreas.find { it.id == cat }?.name ?: cat,
+                leadingIcon = LucideIcons.Folder,
+                onClick = { areaExpanded = true }
+            )
+            val areaMenuItems = if (activeAreas.isEmpty()) {
+                listOf(AppSelectionMenuItem(key = "", label = "None available", enabled = false))
+            } else {
+                activeAreas.map { a -> AppSelectionMenuItem(key = a.id, label = a.name) }
             }
+            AppSelectionMenu(
+                expanded = areaExpanded,
+                onDismissRequest = { areaExpanded = false },
+                items = areaMenuItems,
+                selectedKey = cat,
+                onSelect = { cat = it }
+            )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
+        AppOpenTextField(
             value = target.toString(),
             onValueChange = { target = it.toIntOrNull() ?: 1 },
-            label = { Text("Weekly target") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            label = "Weekly target",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        OutlinedTextField(
+        AppOpenTextField(
             value = unit,
             onValueChange = { unit = it },
-            label = { Text("Unit") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            label = "Unit",
+            placeholder = "e.g. sessions/week"
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -496,6 +458,7 @@ LifeMaxxingDialogScaffold(
         },
         confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
+        isResetEnabled = title.isNotBlank() || progress != 0 || importance != 3 || weeklyHours != 2.0 || notes.isNotBlank() || hashtags.isNotEmpty(),
         onDelete = if (initialGoal != null) onDelete else null,
         onReset = {
             title = ""
@@ -506,38 +469,34 @@ LifeMaxxingDialogScaffold(
             hashtags = emptyList()
         }
     ) {
-        OutlinedTextField(
+        AppOpenTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Goal title") },
-            placeholder = { Text("What outcome do you want?") },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("goal_title_input"),
-            singleLine = true
+            label = "Goal title",
+            placeholder = "What outcome do you want?",
+            isTitle = true,
+            inputModifier = Modifier.focusRequester(focusRequester).testTag("goal_title_input")
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
-            DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
-                if (activeAreas.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("None available", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                        enabled = false,
-                        onClick = {}
-                    )
-                } else {
-                    activeAreas.forEach { a ->
-                        DropdownMenuItem(
-                            text = { Text(a.name) },
-                            onClick = {
-                                cat = a.id
-                                areaExpanded = false
-                            }
-                        )
-                    }
-                }
+            AppFormSelectionRow(
+                label = "Area",
+                value = activeAreas.find { it.id == cat }?.name ?: cat,
+                leadingIcon = LucideIcons.Folder,
+                onClick = { areaExpanded = true }
+            )
+            val areaMenuItems = if (activeAreas.isEmpty()) {
+                listOf(AppSelectionMenuItem(key = "", label = "None available", enabled = false))
+            } else {
+                activeAreas.map { a -> AppSelectionMenuItem(key = a.id, label = a.name) }
             }
+            AppSelectionMenu(
+                expanded = areaExpanded,
+                onDismissRequest = { areaExpanded = false },
+                items = areaMenuItems,
+                selectedKey = cat,
+                onSelect = { cat = it }
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -584,17 +543,15 @@ LifeMaxxingDialogScaffold(
 
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerField("Status", status, AppIcons.Dropdown, onOpen = { statusExpanded = true })
-            DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
-                listOf("active", "paused", "completed").forEach { s ->
-                    DropdownMenuItem(
-                        text = { Text(s) },
-                        onClick = {
-                            status = s
-                            statusExpanded = false
-                        }
-                    )
-                }
-            }
+            AppSelectionMenu(
+                expanded = statusExpanded,
+                onDismissRequest = { statusExpanded = false },
+                items = listOf("active", "paused", "completed").map { s ->
+                    AppSelectionMenuItem(key = s, label = s.replaceFirstChar { it.uppercase() })
+                },
+                selectedKey = status,
+                onSelect = { status = it }
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -679,6 +636,7 @@ LifeMaxxingDialogScaffold(
         },
         confirmText = "Save",
         isConfirmEnabled = title.trim().isNotBlank(),
+        isResetEnabled = title.isNotBlank() || notes.isNotBlank() || start != "19:00" || end != "20:30" || hashtags.isNotEmpty(),
         onDelete = if (initialEvent != null) onDelete else null,
         onReset = {
             title = ""
@@ -688,38 +646,34 @@ LifeMaxxingDialogScaffold(
             hashtags = emptyList()
         }
     ) {
-        OutlinedTextField(
+        AppOpenTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Title") },
-            placeholder = { Text("e.g. Music deep work") },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("event_title_input"),
-            singleLine = true
+            label = "Title",
+            placeholder = "e.g. Music deep work",
+            isTitle = true,
+            inputModifier = Modifier.focusRequester(focusRequester).testTag("event_title_input")
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
         Box(modifier = Modifier.fillMaxWidth()) {
-            PickerField("Area", activeAreas.find { it.id == cat }?.name ?: cat, AppIcons.Dropdown, onOpen = { areaExpanded = true })
-            DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
-                if (activeAreas.isEmpty()) {
-                    DropdownMenuItem(
-                        text = { Text("None available", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                        enabled = false,
-                        onClick = {}
-                    )
-                } else {
-                    activeAreas.forEach { a ->
-                        DropdownMenuItem(
-                            text = { Text(a.name) },
-                            onClick = {
-                                cat = a.id
-                                areaExpanded = false
-                            }
-                        )
-                    }
-                }
+            AppFormSelectionRow(
+                label = "Area",
+                value = activeAreas.find { it.id == cat }?.name ?: cat,
+                leadingIcon = LucideIcons.Folder,
+                onClick = { areaExpanded = true }
+            )
+            val areaMenuItems = if (activeAreas.isEmpty()) {
+                listOf(AppSelectionMenuItem(key = "", label = "None available", enabled = false))
+            } else {
+                activeAreas.map { a -> AppSelectionMenuItem(key = a.id, label = a.name) }
             }
+            AppSelectionMenu(
+                expanded = areaExpanded,
+                onDismissRequest = { areaExpanded = false },
+                items = areaMenuItems,
+                selectedKey = cat,
+                onSelect = { cat = it }
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -821,42 +775,39 @@ fun AreaDialog(
         },
         confirmText = "Save",
         isConfirmEnabled = name.trim().isNotBlank(),
+        isResetEnabled = name.isNotBlank() || icon != "spark" || weightStr.isNotBlank(),
         onReset = {
             name = ""
             icon = "spark"
             weightStr = ""
         }
     ) {
-        OutlinedTextField(
+        AppOpenTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Name") },
-            placeholder = { Text("e.g. Family") },
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("area_name_input"),
-            singleLine = true
+            label = "Name",
+            placeholder = "e.g. Family",
+            isTitle = true,
+            inputModifier = Modifier.focusRequester(focusRequester).testTag("area_name_input")
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerField("Icon", icon, getAreaIcon(icon), onOpen = { iconExpanded = true })
-            DropdownMenu(expanded = iconExpanded, onDismissRequest = { iconExpanded = false }) {
-                iconOptions.forEach { ic ->
-                    DropdownMenuItem(
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AreaIcon(iconName = ic, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(ic)
-                            }
-                        },
-                        onClick = {
-                            icon = ic
-                            iconExpanded = false
-                        }
+            AppSelectionMenu(
+                expanded = iconExpanded,
+                onDismissRequest = { iconExpanded = false },
+                items = iconOptions.map { ic ->
+                    AppSelectionMenuItem(
+                        key = ic,
+                        label = ic,
+                        indicator = AppMenuIndicator.Icon(getAreaIcon(ic))
                     )
-                }
-            }
+                },
+                selectedKey = icon,
+                onSelect = { icon = it }
+            )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -879,22 +830,16 @@ fun AreaDialog(
 
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerField("Status", if (active) "Active" else "Disabled", AppIcons.Dropdown, onOpen = { statusExpanded = true })
-            DropdownMenu(expanded = statusExpanded, onDismissRequest = { statusExpanded = false }) {
-                DropdownMenuItem(
-                    text = { Text("Active") },
-                    onClick = {
-                        active = true
-                        statusExpanded = false
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("Disabled") },
-                    onClick = {
-                        active = false
-                        statusExpanded = false
-                    }
-                )
-            }
+            AppSelectionMenu(
+                expanded = statusExpanded,
+                onDismissRequest = { statusExpanded = false },
+                items = listOf(
+                    AppSelectionMenuItem(key = true, label = "Active"),
+                    AppSelectionMenuItem(key = false, label = "Disabled")
+                ),
+                selectedKey = active,
+                onSelect = { active = it }
+            )
         }
     }
 }
@@ -1093,6 +1038,7 @@ fun ReminderDialog(
                     },
                     confirmText = "Save",
                     isConfirmEnabled = title.trim().isNotBlank(),
+                    isResetEnabled = title.isNotBlank() || notes.isNotBlank() || time != "19:00" || repeat != "once" || priority != "Medium" || !soundEnabled || !vibrationEnabled || !snoozeEnabled || vibrationPattern != "Short" || snoozeDurationMinutes != 5 || hashtags.isNotEmpty(),
                     onReset = {
                         title = ""
                         notes = ""
@@ -1108,102 +1054,70 @@ fun ReminderDialog(
                     }
                 ) {
                     // Title Input
-                    OutlinedTextField(
+                    AppOpenTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("Title") },
-                        placeholder = { Text("e.g. Deep Work Session") },
-                        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag("reminder_title_input"),
-                        singleLine = true
+                        label = "Title",
+                        placeholder = "e.g. Deep Work Session",
+                        isTitle = true,
+                        inputModifier = Modifier.focusRequester(focusRequester).testTag("reminder_title_input")
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Life Area & Priority Row
-                    FormFields {
-                        // Area Selector with full field clickability
-                        Box(modifier = Modifier.weight(1f)) {
-                            val areaName = activeAreas.find { it.id == cat }?.name ?: cat
-                            PickerField("Area", areaName, AppIcons.Dropdown, onOpen = { areaExpanded = true })
-                            DropdownMenu(expanded = areaExpanded, onDismissRequest = { areaExpanded = false }) {
-                                if (activeAreas.isEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text("None available", color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                                        enabled = false,
-                                        onClick = {}
-                                    )
-                                } else {
-                                    activeAreas.forEach { a ->
-                                        DropdownMenuItem(
-                                            text = { Text(a.name) },
-                                            onClick = {
-                                                cat = a.id
-                                                areaExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // Priority Selector with full field clickability
-                        Box(modifier = Modifier.weight(1f)) {
-                            PickerField("Priority", priority, AppIcons.Dropdown, onOpen = { priorityExpanded = true })
-                            DropdownMenu(expanded = priorityExpanded, onDismissRequest = { priorityExpanded = false }) {
-                                listOf("Low", "Medium", "High", "Urgent").forEach { p ->
-                                    val dotColor = when (p.lowercase()) {
-                                        "urgent", "critical" -> MaterialTheme.colorScheme.error
-                                        "high" -> MaterialTheme.colorScheme.tertiary
-                                        "medium" -> MaterialTheme.colorScheme.secondary
-                                        else -> MaterialTheme.colorScheme.primary
-                                    }
-                                    DropdownMenuItem(
-                                        text = {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(8.dp)
-                                                        .clip(CircleShape)
-                                                        .background(dotColor)
-                                                )
-                                                Text(p)
-                                            }
-                                        },
-                                        onClick = {
-                                            priority = p
-                                            priorityExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Time & Date Row
-                    FormFields {
-                        TimePickerField(
-                            value = time,
-                            onValueChange = { time = it },
-                            label = "Time",
-                            modifier = Modifier.weight(1f)
+                    // Area Selector
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        val areaName = activeAreas.find { it.id == cat }?.name ?: cat
+                        AppFormSelectionRow(
+                            label = "Area",
+                            value = areaName,
+                            leadingIcon = LucideIcons.Folder,
+                            onClick = { areaExpanded = true }
                         )
-
-                        DatePickerField(
-                            value = date,
-                            onValueChange = { date = it },
-                            label = "Date",
-                            modifier = Modifier.weight(1f)
+                        val areaMenuItems = if (activeAreas.isEmpty()) {
+                            listOf(AppSelectionMenuItem(key = "", label = "None available", enabled = false))
+                        } else {
+                            activeAreas.map { a -> AppSelectionMenuItem(key = a.id, label = a.name) }
+                        }
+                        AppSelectionMenu(
+                            expanded = areaExpanded,
+                            onDismissRequest = { areaExpanded = false },
+                            items = areaMenuItems,
+                            selectedKey = cat,
+                            onSelect = { cat = it }
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    // Priority Selector
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        AppFormSelectionRow(
+                            label = "Priority",
+                            value = priority,
+                            leadingIcon = LucideIcons.Flag,
+                            onClick = { priorityExpanded = true }
+                        )
+                        AppSelectionMenu(
+                            expanded = priorityExpanded,
+                            onDismissRequest = { priorityExpanded = false },
+                            items = listOf("Low", "Medium", "High", "Urgent").map { p ->
+                                AppSelectionMenuItem(
+                                    key = p,
+                                    label = p,
+                                    indicator = AppMenuIndicator.Dot(priorityMenuDotColor(p))
+                                )
+                            },
+                            selectedKey = priority,
+                            onSelect = { priority = it }
+                        )
+                    }
 
-                    // Recurrence Selector with full field clickability
+                    // Paired inline Date & Time Row
+                    AppDateTimeRow(
+                        date = date,
+                        onDateChange = { date = it },
+                        time = time,
+                        onTimeChange = { time = it }
+                    )
+
+                    // Recurrence Selector
                     Box(modifier = Modifier.fillMaxWidth()) {
                         val repeatLabel = when (repeat.lowercase()) {
                             "daily" -> "Daily"
@@ -1215,9 +1129,16 @@ fun ReminderDialog(
                             "custom" -> "Custom Days"
                             else -> "Once"
                         }
-                        PickerField("Repeat", repeatLabel, AppIcons.Dropdown, onOpen = { repeatExpanded = true })
-                        DropdownMenu(expanded = repeatExpanded, onDismissRequest = { repeatExpanded = false }) {
-                            listOf(
+                        AppFormSelectionRow(
+                            label = "Repeat",
+                            value = repeatLabel,
+                            leadingIcon = LucideIcons.RefreshCw,
+                            onClick = { repeatExpanded = true }
+                        )
+                        AppSelectionMenu(
+                            expanded = repeatExpanded,
+                            onDismissRequest = { repeatExpanded = false },
+                            items = listOf(
                                 "once" to "Once",
                                 "daily" to "Daily",
                                 "weekdays" to "Weekdays (Mon-Fri)",
@@ -1226,16 +1147,10 @@ fun ReminderDialog(
                                 "monthly" to "Monthly",
                                 "yearly" to "Yearly",
                                 "custom" to "Custom Days of Week"
-                            ).forEach { (key, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(label) },
-                                    onClick = {
-                                        repeat = key
-                                        repeatExpanded = false
-                                    }
-                                )
-                            }
-                        }
+                            ).map { (key, label) -> AppSelectionMenuItem(key = key, label = label) },
+                            selectedKey = repeat,
+                            onSelect = { repeat = it }
+                        )
                     }
 
                     // Custom Days Chips
@@ -1264,72 +1179,65 @@ fun ReminderDialog(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     // Alarm Controls (Sound, Vibration, Snooze) directly in form without heading
+                    AppFormSection("Alert settings")
+
                     AlarmOptionRow(
-                        title = "Alarm Sound",
+                        title = "Alarm sound",
                         enabled = soundEnabled,
                         onToggle = { soundEnabled = it },
-                        valueText = soundName.ifBlank { "Default Notification Tone" },
+                        valueText = soundName.ifBlank { "Default Sound" },
+                        leadingIcon = LucideIcons.Bell,
                         onClick = { currentSubScreen = "sound" }
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
 
                     AlarmOptionRow(
                         title = "Vibration",
                         enabled = vibrationEnabled,
                         onToggle = { vibrationEnabled = it },
                         valueText = vibrationPattern,
+                        leadingIcon = LucideIcons.Vibrate,
                         onClick = { currentSubScreen = "vibration" }
                     )
-
-                    Spacer(modifier = Modifier.height(8.dp))
 
                     AlarmOptionRow(
                         title = "Snooze",
                         enabled = snoozeEnabled,
                         onToggle = { snoozeEnabled = it },
                         valueText = "$snoozeDurationMinutes minutes",
+                        leadingIcon = LucideIcons.AlarmClock,
                         onClick = { currentSubScreen = "snooze" }
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Alert Style Selector with full field clickability
+                    // Alert Style Selector
                     Box(modifier = Modifier.fillMaxWidth()) {
-                        PickerField(
-                            "Alert style", com.example.data.model.ReminderAlertLevel.label(alertLevel), AppIcons.Dropdown,
+                        AppFormSelectionRow(
+                            label = "Alert style",
+                            value = com.example.data.model.ReminderAlertLevel.label(alertLevel),
                             modifier = Modifier.testTag("reminder_alert_level_picker"),
-                            onOpen = { alertLevelExpanded = true }
+                            onClick = { alertLevelExpanded = true }
                         )
-                        DropdownMenu(expanded = alertLevelExpanded, onDismissRequest = { alertLevelExpanded = false }) {
-                            listOf(
-                                com.example.data.model.ReminderAlertLevel.NORMAL to "Standard Alert",
-                                com.example.data.model.ReminderAlertLevel.HIGH_ALERT to "High Alert (Full Screen)"
-                            ).forEach { (level, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(label) },
-                                    onClick = {
-                                        alertLevel = level
-                                        alertLevelExpanded = false
-                                    }
-                                )
-                            }
-                        }
+                        AppSelectionMenu(
+                            expanded = alertLevelExpanded,
+                            onDismissRequest = { alertLevelExpanded = false },
+                            items = listOf(
+                                AppSelectionMenuItem(com.example.data.model.ReminderAlertLevel.NORMAL, "Standard Alert"),
+                                AppSelectionMenuItem(com.example.data.model.ReminderAlertLevel.HIGH_ALERT, "High Alert (Full Screen)")
+                            ),
+                            selectedKey = alertLevel,
+                            onSelect = { alertLevel = it }
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     // Notes Input
-                    OutlinedTextField(
+                    AppOpenTextField(
                         value = notes,
                         onValueChange = { notes = it },
-                        label = { Text("Notes") },
-                        modifier = Modifier.fillMaxWidth(),
+                        label = "Notes",
+                        placeholder = "Add notes...",
+                        singleLine = false,
                         minLines = 2,
                         maxLines = 4
                     )
-
-                    Spacer(modifier = Modifier.height(10.dp))
 
                     HashtagPickerField(
                         selectedHashtags = hashtags,
@@ -1413,6 +1321,7 @@ fun LifeMaxxingDialogScaffold(
     confirmText: String,
     onDelete: (() -> Unit)? = null,
     onReset: (() -> Unit)? = null,
+    isResetEnabled: Boolean = true,
     isConfirmEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -1421,7 +1330,7 @@ fun LifeMaxxingDialogScaffold(
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = s.bg
+        color = s.surface
     ) {
         BoxWithConstraints(
             Modifier.fillMaxSize()
@@ -1431,8 +1340,16 @@ fun LifeMaxxingDialogScaffold(
             val header: @Composable () -> Unit = {
                 AppTopBar(title = title, onBack = onDismiss, actions = {
                     if (onReset != null) {
-                        TextButton(onClick = onReset, modifier = Modifier.testTag("dialog_reset_button")) {
-                            Text("Clear", style = typo.description.copy(fontWeight = FontWeight.SemiBold), color = s.muted)
+                        TextButton(
+                            onClick = onReset,
+                            enabled = isResetEnabled,
+                            modifier = Modifier.testTag("dialog_reset_button")
+                        ) {
+                            Text(
+                                text = "Clear",
+                                style = typo.buttonLabel,
+                                color = if (isResetEnabled) s.primaryInk else s.muted.copy(alpha = 0.45f)
+                            )
                         }
                     }
                 })
@@ -1447,73 +1364,21 @@ fun LifeMaxxingDialogScaffold(
                         .verticalScroll(rememberScrollState())
                 ) {
                     if (shortViewport) header()
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        AppSurfaceCard(
-                            contentPadding = PaddingValues(14.dp),
-                            verticalSpacing = 2.dp
-                        ) {
-                            content()
-                        }
-                    }
-                }
-                Surface(
-                    color = s.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        androidx.compose.material3.HorizontalDivider(
-                            color = s.border,
-                            thickness = 1.dp
-                        )
-                        Row(
-                            modifier = Modifier
-                                .widthIn(max = 620.dp)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = if (shortViewport) 4.dp else 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = onDismiss,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(com.example.ui.theme.AppThemeTokens.Form.ButtonHeight)
-                                    .testTag("dialog_cancel_button"),
-                                shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = s.surface2,
-                                    contentColor = s.ink
-                                ),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, s.border),
-                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
-                            ) {
-                                Text("Cancel", style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-                            }
-
-                            Button(
-                                onClick = onConfirm,
-                                enabled = isConfirmEnabled,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(com.example.ui.theme.AppThemeTokens.Form.ButtonHeight)
-                                    .testTag("dialog_confirm_button"),
-                                shape = com.example.ui.theme.AppThemeTokens.Shape.Control,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = s.primary,
-                                    contentColor = s.onPrimary,
-                                    disabledContainerColor = s.primary.copy(alpha = 0.45f),
-                                    disabledContentColor = s.onPrimary.copy(alpha = 0.85f)
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp)
-                            ) {
-                                Text(confirmText, style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1)
-                            }
-                        }
+                        content()
                     }
                 }
+                AppFormFooter(
+                    confirmLabel = confirmText,
+                    confirmEnabled = isConfirmEnabled,
+                    onCancel = onDismiss,
+                    onConfirm = onConfirm,
+                    compactVertical = shortViewport
+                )
             }
         }
     }
@@ -1525,49 +1390,18 @@ fun AlarmOptionRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
     valueText: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null
 ) {
-    val s = com.example.ui.theme.AppThemeTokens.semantic
-    val typo = com.example.ui.theme.AppThemeTypography.typography
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = com.example.ui.theme.AppThemeTokens.Control.TouchTarget)
-                .clickable(onClick = onClick)
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = typo.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Normal),
-                    color = if (enabled) s.ink else s.ink.copy(alpha = com.example.ui.theme.AppThemeTokens.State.DisabledContent)
-                )
-                Text(
-                    text = valueText,
-                    style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Normal),
-                    color = if (enabled) s.primaryInk else s.muted.copy(alpha = com.example.ui.theme.AppThemeTokens.State.DisabledContent)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            androidx.compose.material3.Switch(
-                checked = enabled,
-                onCheckedChange = onToggle,
-                colors = androidx.compose.material3.SwitchDefaults.colors(
-                    checkedThumbColor = s.onPrimary,
-                    checkedTrackColor = s.primary,
-                    uncheckedThumbColor = s.muted,
-                    uncheckedTrackColor = s.surface2,
-                    uncheckedBorderColor = s.borderStrong
-                ),
-                modifier = Modifier.semantics { contentDescription = title }
-                    .testTag("toggle_${title.lowercase().replace(' ', '_')}")
-            )
-        }
-        androidx.compose.material3.HorizontalDivider(thickness = 1.dp, color = s.border)
-    }
+    AppFormSwitchRow(
+        title = title,
+        checked = enabled,
+        onCheckedChange = onToggle,
+        subtitle = valueText,
+        leadingIcon = leadingIcon,
+        onRowClick = onClick,
+        switchTestTag = "toggle_${title.lowercase().replace(' ', '_')}"
+    )
 }
 
 @Composable
