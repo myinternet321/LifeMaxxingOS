@@ -20,6 +20,7 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import android.widget.Toast
 import android.database.ContentObserver
 import androidx.room.withTransaction
@@ -924,6 +925,8 @@ class ReminderReceiver : BroadcastReceiver() {
         @Volatile
         private var playbackStartTime = 0L
 
+        private const val TAG = "ReminderReceiver"
+
         private fun notificationId(datasetId: String, reminderId: String): Int =
             "$datasetId:$reminderId".hashCode()
 
@@ -944,71 +947,71 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         private fun registerButtonMuteReceiver(context: Context) {
-            try {
-                registeredContext = context.applicationContext
-                if (buttonMuteReceiver == null) {
-                    val receiver = object : BroadcastReceiver() {
-                        override fun onReceive(c: Context?, intent: Intent?) {
-                            when (intent?.action) {
-                                "android.media.VOLUME_CHANGED_ACTION",
-                                "android.media.EXTRA_VOLUME_STREAM_TYPE",
-                                Intent.ACTION_SCREEN_OFF,
-                                Intent.ACTION_CLOSE_SYSTEM_DIALOGS,
-                                Intent.ACTION_USER_PRESENT,
-                                AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
-                                    stopAlarmAudio()
-                                }
-                                Intent.ACTION_SCREEN_ON -> {
-                                    // Power button pressed to wake dark device while ringing (debounced 600ms)
-                                    if (System.currentTimeMillis() - playbackStartTime > 600L) {
-                                        stopAlarmAudio()
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    val filter = IntentFilter().apply {
-                        addAction("android.media.VOLUME_CHANGED_ACTION")
-                        addAction("android.media.EXTRA_VOLUME_STREAM_TYPE")
-                        addAction(Intent.ACTION_SCREEN_OFF)
-                        addAction(Intent.ACTION_SCREEN_ON)
-                        addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
-                        addAction(Intent.ACTION_USER_PRESENT)
-                        addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-                    }
-                    try {
-                        ContextCompat.registerReceiver(
-                            context.applicationContext,
-                            receiver,
-                            filter,
-                            ContextCompat.RECEIVER_EXPORTED
-                        )
-                    } catch (_: Exception) {
-                        try {
-                            context.applicationContext.registerReceiver(receiver, filter)
-                        } catch (_: Exception) {}
-                    }
-                    buttonMuteReceiver = receiver
-                }
-
-                // Register real-time ContentObserver on system volume settings to detect hardware volume buttons
-                if (volumeObserver == null) {
-                    val observer = object : ContentObserver(mainHandler) {
-                        override fun onChange(selfChange: Boolean, uri: Uri?) {
-                            super.onChange(selfChange, uri)
-                            if (isAlarmPlaying()) {
+            registeredContext = context.applicationContext
+            if (buttonMuteReceiver == null) {
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(c: Context?, intent: Intent?) {
+                        when (intent?.action) {
+                            "android.media.VOLUME_CHANGED_ACTION",
+                            "android.media.EXTRA_VOLUME_STREAM_TYPE",
+                            Intent.ACTION_SCREEN_OFF,
+                            Intent.ACTION_CLOSE_SYSTEM_DIALOGS,
+                            Intent.ACTION_USER_PRESENT,
+                            AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
                                 stopAlarmAudio()
                             }
+                            Intent.ACTION_SCREEN_ON -> {
+                                // Power button pressed to wake dark device while ringing (debounced 600ms)
+                                if (System.currentTimeMillis() - playbackStartTime > 600L) {
+                                    stopAlarmAudio()
+                                }
+                            }
                         }
                     }
+                }
+                val filter = IntentFilter().apply {
+                    addAction("android.media.VOLUME_CHANGED_ACTION")
+                    addAction("android.media.EXTRA_VOLUME_STREAM_TYPE")
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                    addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+                }
+                try {
+                    ContextCompat.registerReceiver(
+                        context.applicationContext,
+                        receiver,
+                        filter,
+                        ContextCompat.RECEIVER_EXPORTED
+                    )
+                    buttonMuteReceiver = receiver
+                } catch (e: SecurityException) {
+                    Log.e(TAG, "Failed to register reminder audio button receiver", e)
+                }
+            }
+
+            // Register real-time ContentObserver on system volume settings to detect hardware volume buttons
+            if (volumeObserver == null) {
+                val observer = object : ContentObserver(mainHandler) {
+                    override fun onChange(selfChange: Boolean, uri: Uri?) {
+                        super.onChange(selfChange, uri)
+                        if (isAlarmPlaying()) {
+                            stopAlarmAudio()
+                        }
+                    }
+                }
+                try {
                     context.applicationContext.contentResolver.registerContentObserver(
                         android.provider.Settings.System.CONTENT_URI,
                         true,
                         observer
                     )
                     volumeObserver = observer
+                } catch (e: SecurityException) {
+                    Log.e(TAG, "Failed to register reminder volume observer", e)
                 }
-            } catch (_: Exception) {}
+            }
         }
 
         fun createBrandedNotification(

@@ -1,8 +1,10 @@
 package com.example.ui.components
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -111,6 +113,17 @@ enum class CircularButtonStyle {
     Tinted,
     Neutral,
     Selected
+}
+
+/**
+ * Standardized icon-button visual variants (Plain is the global default).
+ */
+enum class AppIconButtonVariant {
+    Plain,
+    Tonal,
+    Outlined,
+    Filled,
+    Danger
 }
 
 /** Utility controls are rounded squares; avatars and circular actions can opt out explicitly. */
@@ -222,9 +235,103 @@ internal fun priorityLabelFor(priority: PriorityKind): String = when (priority) 
 }
 
 /**
- * 48dp utility action with a 22dp icon. Circular outside top bars by default.
- * [shape] can explicitly preserve a circle inside a rounded-square top-bar action slot.
- * Apply compact visual [size] here, not a sub-48dp fixed size to [modifier].
+ * Centralized reusable icon button with 5 standardized variants (Plain default, Tonal, Outlined, Filled, Danger).
+ * Always enforces a >= 48x48dp accessible touch target.
+ */
+@Composable
+fun AppIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    variant: AppIconButtonVariant = AppIconButtonVariant.Plain,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    showDot: Boolean = false,
+    iconSize: Dp = 20.dp,
+    containerSize: Dp = 40.dp
+) {
+    val s = AppThemeTokens.semantic
+    val effectiveVariant = if (selected && variant == AppIconButtonVariant.Plain) {
+        AppIconButtonVariant.Tonal
+    } else variant
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cornerShape = if (effectiveVariant == AppIconButtonVariant.Filled) {
+        AppThemeTokens.Shape.HeaderAction
+    } else {
+        AppThemeTokens.Shape.Control
+    }
+
+    val bgColor = when (effectiveVariant) {
+        AppIconButtonVariant.Plain -> if (isPressed) s.surface2 else Color.Transparent
+        AppIconButtonVariant.Tonal -> if (isPressed) s.primarySoft.copy(alpha = 0.85f) else s.primarySoft
+        AppIconButtonVariant.Outlined -> if (isPressed) s.surface2 else s.surface
+        AppIconButtonVariant.Filled -> if (isPressed) s.primaryHover else s.primary
+        AppIconButtonVariant.Danger -> if (isPressed) s.lateBg else Color.Transparent
+    }
+    val fgColor = when (effectiveVariant) {
+        AppIconButtonVariant.Plain -> s.ink2
+        AppIconButtonVariant.Tonal -> s.primary
+        AppIconButtonVariant.Outlined -> s.ink2
+        AppIconButtonVariant.Filled -> s.onPrimary
+        AppIconButtonVariant.Danger -> s.danger
+    }.let { if (enabled) it else it.copy(alpha = AppThemeTokens.State.DisabledContent) }
+    val borderColor = if (effectiveVariant == AppIconButtonVariant.Outlined) s.border else Color.Transparent
+
+    Box(
+        modifier = modifier
+            .size(AppThemeTokens.Control.TouchTarget)
+            .semantics {
+                this.contentDescription = contentDescription
+                this.role = Role.Button
+                if (selected) this.selected = true
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(containerSize)
+                .clip(cornerShape)
+                .background(bgColor)
+                .then(
+                    if (borderColor != Color.Transparent) {
+                        Modifier.border(1.dp, borderColor, cornerShape)
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = fgColor,
+                modifier = Modifier.size(iconSize)
+            )
+            if (showDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-6).dp, y = 6.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(s.primary)
+                        .border(1.5.dp, s.surface, CircleShape)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 48dp utility action with a 20dp icon.
+ * Neutral defaults to borderless Plain; Tinted maps to Tonal; Selected maps to Filled.
  */
 @Composable
 fun AppCircularIconButton(
@@ -234,63 +341,24 @@ fun AppCircularIconButton(
     modifier: Modifier = Modifier,
     style: CircularButtonStyle = CircularButtonStyle.Tinted,
     showDot: Boolean = false,
-    size: Dp = AppThemeTokens.Control.IconButton,
+    size: Dp = 40.dp,
     shape: IconButtonShape = LocalAppIconButtonShape.current
 ) {
-    val s = AppThemeTokens.semantic
-    val visualShape = if (shape == IconButtonShape.Circle) CircleShape else AppThemeTokens.Shape.Control
-    val bgColor = when (style) {
-        CircularButtonStyle.Tinted -> s.primarySoft
-        CircularButtonStyle.Neutral -> s.surface2
-        CircularButtonStyle.Selected -> s.primary
+    val variant = when (style) {
+        CircularButtonStyle.Tinted -> AppIconButtonVariant.Tonal
+        CircularButtonStyle.Neutral -> AppIconButtonVariant.Plain
+        CircularButtonStyle.Selected -> AppIconButtonVariant.Filled
     }
-    val fgColor = when (style) {
-        CircularButtonStyle.Tinted -> s.primaryInk
-        CircularButtonStyle.Neutral -> s.ink2
-        CircularButtonStyle.Selected -> s.onPrimary
-    }
-    val borderColor = when (style) {
-        CircularButtonStyle.Neutral -> s.border
-        else -> Color.Transparent
-    }
-
-    CompactInteractiveTarget(
+    AppIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
         onClick = onClick,
         modifier = modifier,
-        contentDescription = contentDescription
-    ) {
-        Box(
-            modifier = Modifier
-                .size(size)
-                .aspectRatio(1f)
-                .clip(visualShape)
-                .background(bgColor)
-                .then(
-                    if (borderColor != Color.Transparent) {
-                        Modifier.border(1.dp, borderColor, visualShape)
-                    } else Modifier
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = fgColor,
-                modifier = Modifier.size(AppThemeTokens.Control.Icon)
-            )
-            if (showDot) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = (-6).dp, y = 6.dp)
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(s.danger)
-                        .border(1.5.dp, s.surface, CircleShape)
-                )
-            }
-        }
-    }
+        variant = variant,
+        showDot = showDot,
+        iconSize = 20.dp,
+        containerSize = size
+    )
 }
 
 /**
@@ -326,7 +394,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = typo.description.copy(fontWeight = FontWeight.SemiBold),
-                    color = s.muted,
+                    color = s.primaryInk,
                     modifier = Modifier
                         .clip(AppThemeTokens.Shape.Chip)
                         .padding(horizontal = 6.dp, vertical = 4.dp)
@@ -382,15 +450,15 @@ fun <K> AppSegmentedTabs(
     }
     val animDuration = if (reducedMotion) 0 else 175
 
-    val containerShape = RoundedCornerShape(12.dp)
-    val selectedTabShape = RoundedCornerShape(10.dp)
+    val containerShape = AppThemeTokens.Shape.Control
+    val selectedTabShape = RoundedCornerShape(9.dp)
 
-    val containerBg = if (s.isDark) s.field else Color(0xFFEDF2FB)
-    val containerBorder = s.borderStrong
+    val containerBg = s.surfaceTrack
+    val containerBorder = if (s.isDark) s.border else Color.Transparent
     val selectedBg = if (s.isDark) s.surface2 else s.surface
-    val selectedBorder = if (s.isDark) s.primary else Color(0xFFB8CDF8)
-    val selectedTextColor = s.primaryInk
-    val unselectedTextColor = if (s.isDark) s.ink2 else Color(0xFF475569)
+    val selectedBorder = if (s.isDark) s.borderStrong else Color.Transparent
+    val selectedTextColor = s.ink
+    val unselectedTextColor = s.muted
 
     val maxLabelLen = remember(tabs) { tabs.maxOfOrNull { it.label.length } ?: 0 }
     val hasIcons = remember(tabs) { tabs.any { it.icon != null } }
@@ -404,17 +472,17 @@ fun <K> AppSegmentedTabs(
     val rowModifier = modifier
         .fillMaxWidth()
         .height(IntrinsicSize.Min)
-        .heightIn(min = 50.dp)
+        .heightIn(min = 44.dp)
         .selectableGroup()
         .clip(containerShape)
         .background(containerBg)
-        .border(1.dp, containerBorder, containerShape)
-        .padding(1.dp)
+        .then(if (containerBorder != Color.Transparent) Modifier.border(1.dp, containerBorder, containerShape) else Modifier)
+        .padding(4.dp)
         .then(if (useScrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
 
     Row(
         modifier = rowModifier,
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         tabs.forEach { tab ->
@@ -426,14 +494,14 @@ fun <K> AppSegmentedTabs(
             val tabBg by animateColorAsState(
                 targetValue = when {
                     isSelected -> selectedBg
-                    isPressed -> if (s.isDark) s.primarySoft.copy(alpha = 0.22f) else Color(0xFFE5EDFF)
-                    else -> Color.Transparent
+                    isPressed -> selectedBg.copy(alpha = 0.4f)
+                    else -> selectedBg.copy(alpha = 0f)
                 },
                 animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
                 label = "segmented_tab_bg"
             )
             val tabBorder by animateColorAsState(
-                targetValue = if (isSelected) selectedBorder else Color.Transparent,
+                targetValue = if (isSelected) selectedBorder else selectedBorder.copy(alpha = 0f),
                 animationSpec = tween(durationMillis = animDuration, easing = FastOutSlowInEasing),
                 label = "segmented_tab_border"
             )
@@ -451,23 +519,20 @@ fun <K> AppSegmentedTabs(
             val cellModifier = if (useScrollable) {
                 Modifier
                     .fillMaxHeight()
-                    .heightIn(min = 48.dp)
-                    .minimumInteractiveComponentSize()
+                    .heightIn(min = 36.dp)
             } else {
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .heightIn(min = 48.dp)
-                    .minimumInteractiveComponentSize()
+                    .heightIn(min = 36.dp)
             }
 
             Box(
                 modifier = cellModifier
-                    .then(if (isSelected && !s.isDark) Modifier.shadow(1.dp, selectedTabShape, clip = false) else Modifier)
                     .clip(selectedTabShape)
                     .background(tabBg)
                     .then(
-                        if (tabBorder != Color.Transparent) {
+                        if (tabBorder.alpha > 0.01f) {
                             Modifier.border(1.dp, tabBorder, selectedTabShape)
                         } else Modifier
                     )
@@ -500,7 +565,11 @@ fun <K> AppSegmentedTabs(
                     }
                     Text(
                         text = tab.label,
-                        style = AppThemeTypography.typography.buttonLabel,
+                        style = AppThemeTypography.typography.buttonLabel.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
                         color = tabTextColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -836,13 +905,9 @@ fun UnifiedItemCard(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    val cardShape = RoundedCornerShape(12.dp)
-    val cardBorderColor = if (inSelectionMode && isSelected) s.primary else s.borderStrong
-    val cardBg = if (inSelectionMode && isSelected) {
-        if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
-    } else {
-        s.surface
-    }
+    val cardShape = AppThemeTokens.Shape.Card
+    val cardBorderColor = if (inSelectionMode && isSelected) s.primary else s.border
+    val cardBg = if (inSelectionMode && isSelected) s.primarySoft else s.surface
 
     Surface(
         modifier = modifier
@@ -860,7 +925,7 @@ fun UnifiedItemCard(
             ),
             shape = cardShape,
         color = cardBg,
-            border = BorderStroke(if (inSelectionMode && isSelected) 2.dp else 1.dp, cardBorderColor),
+            border = BorderStroke(if (inSelectionMode && isSelected) 1.5.dp else 1.dp, cardBorderColor),
             shadowElevation = 0.dp
     ) {
         Column(
@@ -869,10 +934,10 @@ fun UnifiedItemCard(
                     .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-                // Top row: 20dp visual control (48dp touch target in normal mode) + title + badge aligned to first title line
+                // Top row: 22dp rounded-square checkbox (48dp touch target in normal mode) + title + badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
                     if (inSelectionMode) {
@@ -882,11 +947,13 @@ fun UnifiedItemCard(
                             size = AppThemeTokens.IconSize.Selection
                         )
                     } else if (showCheckbox && onToggleDone != null) {
+                        val checkboxShape = RoundedCornerShape(7.dp)
                         Box(
                             modifier = Modifier
+                                .padding(top = 1.dp)
                                 .layout { measurable, _ ->
                                     val touchPx = AppThemeTokens.Control.TouchTarget.roundToPx()
-                                    val visualPx = AppThemeTokens.IconSize.Selection.roundToPx()
+                                    val visualPx = AppThemeTokens.Control.Checkbox.roundToPx()
                                     val placeable = measurable.measure(Constraints.fixed(touchPx, touchPx))
                                     val offset = (visualPx - touchPx) / 2
                                     layout(visualPx, visualPx) {
@@ -897,15 +964,32 @@ fun UnifiedItemCard(
                                     value = isDone,
                                     role = Role.Checkbox,
                                     onValueChange = { onToggleDone() }
-                                ),
+                                )
+                                .semantics {
+                                    contentDescription = if (isDone) "Mark incomplete" else "Mark complete"
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isDone) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
-                                contentDescription = if (isDone) "Mark incomplete" else "Mark complete",
-                                tint = if (isDone) s.primary else s.borderStrong,
-                                modifier = Modifier.size(AppThemeTokens.IconSize.Selection)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(AppThemeTokens.Control.Checkbox)
+                                    .clip(checkboxShape)
+                                    .background(if (isDone) s.primary else Color.Transparent)
+                                    .then(
+                                        if (!isDone) Modifier.border(2.dp, s.borderStrong, checkboxShape)
+                                        else Modifier
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isDone) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = s.onPrimary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -1119,7 +1203,7 @@ fun StatCard(
 }
 
 /**
- * Clean horizontal tile with 32dp rounded (9dp) primarySoft icon badge + title & muted subtitle.
+ * Clean horizontal tile with 36dp rounded (10dp) domain-tinted icon badge + title & muted subtitle.
  */
 @Composable
 fun ToolTile(
@@ -1127,35 +1211,37 @@ fun ToolTile(
     title: String,
     subtitle: String? = null,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconBg: Color? = null,
+    iconTint: Color? = null
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = AppThemeTokens.Shape.Control,
+        shape = AppThemeTokens.Shape.HeaderAction,
         color = s.surface,
         border = BorderStroke(1.dp, s.border),
-        shadowElevation = if (s.isDark) 0.dp else 1.dp
+        shadowElevation = 0.dp
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(36.dp)
                     .clip(AppThemeTokens.Shape.TileIcon)
-                    .background(s.primarySoft),
+                    .background(iconBg ?: s.primarySoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = s.primaryInk,
-                    modifier = Modifier.size(17.dp)
+                    tint = iconTint ?: s.primaryInk,
+                    modifier = Modifier.size(19.dp)
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -1625,6 +1711,38 @@ fun <K> Modifier.horizontalTabSwipe(
 }
 
 /**
+ * Single consistent swipeable & animated tab content container for all tabbed screens.
+ * Pairs [horizontalTabSwipe] with [AnimatedContent] using [GlobalScreenTransitions.tabSlideTransitionSpec]
+ * so both tab clicks and horizontal swipes produce the exact same directional slide animation.
+ */
+@Composable
+fun <K> AppTabContent(
+    tabKeys: List<K>,
+    selectedKey: K,
+    onSelect: (K) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "tab_content_transition",
+    content: @Composable (K) -> Unit
+) {
+    AnimatedContent(
+        targetState = selectedKey,
+        transitionSpec = {
+            val fromIndex = tabKeys.indexOf(initialState)
+            val toIndex = tabKeys.indexOf(targetState)
+            GlobalScreenTransitions.tabSlideTransitionSpec(isForward = toIndex >= fromIndex)
+        },
+        label = label,
+        modifier = modifier.horizontalTabSwipe(
+            tabKeys = tabKeys,
+            selectedKey = selectedKey,
+            onSelect = onSelect
+        )
+    ) { activeTab ->
+        content(activeTab)
+    }
+}
+
+/**
  * 2-column sticky bottom action bar for Create/Edit forms.
  * Preserves 48dp minimum touch targets and dialog_cancel_button / dialog_confirm_button testTags.
  */
@@ -1654,14 +1772,14 @@ fun FormActionBar(
                     .weight(1f)
                     .defaultMinSize(minWidth = 48.dp, minHeight = AppThemeTokens.Form.ButtonHeight)
                     .testTag("dialog_cancel_button"),
-                shape = AppThemeTokens.Shape.Control,
+                shape = AppThemeTokens.Shape.ActionButton,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = s.surface2,
+                    containerColor = s.surface,
                     contentColor = s.ink
                 ),
-                border = BorderStroke(1.dp, s.border),
+                border = BorderStroke(1.dp, s.borderStrong),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Text(
                     cancelLabel,
@@ -1677,15 +1795,15 @@ fun FormActionBar(
                     .weight(1f)
                     .defaultMinSize(minWidth = 48.dp, minHeight = AppThemeTokens.Form.ButtonHeight)
                     .testTag("dialog_confirm_button"),
-                shape = AppThemeTokens.Shape.Control,
+                shape = AppThemeTokens.Shape.ActionButton,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = s.primary,
                     contentColor = s.onPrimary,
-                    disabledContainerColor = s.primary.copy(alpha = 0.45f),
-                    disabledContentColor = s.onPrimary.copy(alpha = 0.85f)
+                    disabledContainerColor = s.surfaceTrack,
+                    disabledContentColor = s.muted
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Text(
                     confirmLabel,

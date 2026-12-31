@@ -6,18 +6,24 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * Centralized shape scale matching design-preview/ui.css:
- * 6dp (chips/badges), 8dp (segmented active pill, compact buttons), 9dp (tile icon badge),
- * 12dp (inputs, buttons, tiles, segmented container), 14dp (cards, category/stat cards),
- * 16dp (dialogs/sheets), and CircleShape (circular icon buttons & FAB).
+ * Centralized shape scale aligned with LIFE OS Master Design System:
+ * 6dp (inline tag badges), 10dp (filter/selection chips, tile icon badges, segmented active pill),
+ * 12dp (inputs, pickers, compact controls), 14dp (header icon buttons, compact grid tiles),
+ * 16dp (cards, primary/secondary action buttons), 20dp (grouped cards, dialogs, FAB),
+ * 24dp (hero cards, modal bottom sheets top corners), and CircleShape (avatars, status pills).
  */
 object AppShapes {
     val Chip = RoundedCornerShape(6.dp)
-    val Pill = RoundedCornerShape(8.dp)
-    val TileIcon = RoundedCornerShape(9.dp)
+    val Pill = RoundedCornerShape(10.dp)
+    val TileIcon = RoundedCornerShape(10.dp)
     val Control = RoundedCornerShape(12.dp)
-    val Card = RoundedCornerShape(14.dp)
-    val Dialog = RoundedCornerShape(16.dp)
+    val HeaderAction = RoundedCornerShape(14.dp)
+    val Card = RoundedCornerShape(16.dp)
+    val CardGroup = RoundedCornerShape(20.dp)
+    val HeroCard = RoundedCornerShape(24.dp)
+    val ActionButton = RoundedCornerShape(16.dp)
+    val Dialog = RoundedCornerShape(20.dp)
+    val BottomSheet = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val Full = CircleShape
 }
 

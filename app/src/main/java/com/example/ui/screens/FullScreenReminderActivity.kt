@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.annotation.SuppressLint
 import androidx.lifecycle.lifecycleScope
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -235,6 +236,7 @@ class FullScreenReminderActivity : ComponentActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
+    @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         when (event.keyCode) {
             android.view.KeyEvent.KEYCODE_VOLUME_UP,

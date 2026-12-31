@@ -255,20 +255,14 @@ fun AnalyticsScreen(
         )
 
         // 4. Primary Dashboard Body with Animated Tab Transitions (supports horizontal swipe)
-        AnimatedContent(
-            targetState = selectedTab,
-            transitionSpec = {
-                GlobalScreenTransitions.tabSlideTransitionSpec(isForward = targetState.ordinal > initialState.ordinal)
-            },
+        com.example.ui.components.AppTabContent(
+            tabKeys = AnalyticsTab.values().toList(),
+            selectedKey = selectedTab,
+            onSelect = { selectedTab = it },
             label = "analytics_tab_transition",
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .horizontalTabSwipe(
-                    tabKeys = AnalyticsTab.values().toList(),
-                    selectedKey = selectedTab,
-                    onSelect = { selectedTab = it }
-                )
         ) { currentTab ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

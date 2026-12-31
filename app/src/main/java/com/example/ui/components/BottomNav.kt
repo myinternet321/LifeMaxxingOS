@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -64,17 +65,17 @@ private fun activeDestination(screen: String): Destination? = when {
 @Composable
 private fun CreateButton(onClick: () -> Unit) {
     val s = AppThemeTokens.semantic
+    val fabShape = AppThemeTokens.Shape.ActionButton
     Surface(
-        shape = CircleShape,
+        shape = fabShape,
         color = s.primary,
-        border = BorderStroke(2.dp, s.surface),
-        shadowElevation = if (s.isDark) 0.dp else 4.dp,
+        shadowElevation = if (s.isDark) 0.dp else 6.dp,
         modifier = Modifier.size(48.dp)
     ) {
         FilledIconButton(
             onClick = onClick,
             modifier = Modifier.size(48.dp).testTag("global_center_create_button"),
-            shape = CircleShape,
+            shape = fabShape,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = s.primary,
                 contentColor = s.onPrimary
@@ -99,15 +100,18 @@ fun LifeMaxxingBottomNav(
         NavigationBar(containerColor = s.surface, tonalElevation = 0.dp) {
             destinations.forEachIndexed { index, item ->
                 if (index == 2) CreateButton(onOpenCreate)
+                val isSelected = activeDestination(currentScreen) == item
                 NavigationBarItem(
-                    selected = activeDestination(currentScreen) == item,
+                    selected = isSelected,
                     onClick = { onNavigate(item.route) },
                     modifier = Modifier.testTag("nav_${item.route}"),
                     icon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(AppThemeTokens.IconSize.BottomNav)) },
                     label = {
                         Text(
                             item.title,
-                            style = typo.dockLabel,
+                            style = typo.dockLabel.copy(
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                            ),
                             textAlign = TextAlign.Center,
                             maxLines = 1
                         )

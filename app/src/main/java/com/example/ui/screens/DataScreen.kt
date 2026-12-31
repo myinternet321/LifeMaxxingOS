@@ -111,6 +111,8 @@ import com.example.ui.components.AppSegmentedTabItem
 import com.example.ui.components.AppSegmentedTabs
 import com.example.ui.components.horizontalTabSwipe
 import com.example.ui.components.GlobalScreenTransitions
+import com.example.ui.components.library.composite.AppActionRow
+import com.example.ui.components.library.composite.AppPreferenceGroup
 import com.example.ui.components.library.composite.SettingsDivider
 import com.example.ui.components.library.composite.SettingsNavigationRow
 import com.example.ui.components.library.composite.SettingsRadioRow
@@ -309,168 +311,36 @@ fun DataScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
 
-                    AnimatedContent(
-                        targetState = selectedMainTab,
-                        transitionSpec = {
-                            GlobalScreenTransitions.tabSlideTransitionSpec(isForward = targetState > initialState)
-                        },
+                    com.example.ui.components.AppTabContent(
+                        tabKeys = listOf(0, 1),
+                        selectedKey = selectedMainTab,
+                        onSelect = { selectedMainTab = it },
                         label = "data_main_tab",
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .horizontalTabSwipe(
-                                tabKeys = listOf(0, 1),
-                                selectedKey = selectedMainTab,
-                                onSelect = { selectedMainTab = it }
-                            )
                     ) { tab ->
                         if (tab == 0) {
                             // TAB 1: WORKSPACES
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = AppThemeTokens.Spacing.SpaceLG,
-                                    end = AppThemeTokens.Spacing.SpaceLG,
-                                    top = AppThemeTokens.Spacing.SpaceLG,
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 16.dp,
                                     bottom = AppThemeTokens.Grid.DockClearance
                                 ),
-                                verticalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                // Compact Current Workspace Summary with subtle blue tint & thin left accent
+                                // Workspaces header + New dataset action
                                 item {
-                                    Surface(
-                                        shape = AppShapes.Control,
-                                        color = s.primarySoft,
-                                        border = BorderStroke(1.dp, s.borderStrong),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(IntrinsicSize.Min)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(3.dp)
-                                                    .fillMaxHeight()
-                                                    .background(s.primary)
-                                            )
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(14.dp),
-                                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Current workspace",
-                                                    style = SettingsTypography.supportingText,
-                                                    color = s.muted
-                                                )
-
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    verticalAlignment = Alignment.Top,
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Layers,
-                                                        contentDescription = null,
-                                                        tint = s.ink2,
-                                                        modifier = Modifier
-                                                            .padding(top = 2.dp)
-                                                            .size(24.dp)
-                                                    )
-                                                    Column(
-                                                        modifier = Modifier.weight(1f),
-                                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                    ) {
-                                                        Row(
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                        ) {
-                                                            Text(
-                                                                text = activeDataset?.name ?: "My Life",
-                                                                style = SettingsTypography.sectionHeading,
-                                                                color = s.ink,
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                            if (activeDataset?.isDefault == true) {
-                                                                Surface(
-                                                                    shape = RoundedCornerShape(99.dp),
-                                                                    color = s.surface.copy(alpha = 0.8f),
-                                                                    border = BorderStroke(1.dp, s.borderStrong)
-                                                                ) {
-                                                                    Text(
-                                                                        text = "Default",
-                                                                        style = MaterialTheme.typography.labelMedium,
-                                                                        color = s.muted,
-                                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                                                    )
-                                                                }
-                                                            }
-                                                        }
-
-                                                        if (!activeDataset?.description.isNullOrBlank()) {
-                                                            Text(
-                                                                text = activeDataset?.description ?: "",
-                                                                style = SettingsTypography.supportingText,
-                                                                color = s.muted,
-                                                                maxLines = 2,
-                                                                overflow = TextOverflow.Ellipsis
-                                                            )
-                                                        }
-
-                                                        val sum = activeSummary ?: activeDataset?.let { DatasetSummary(dataset = it) }
-                                                        if (sum != null) {
-                                                            val journalLabel = if (sum.journalCount == 1) "journal entry" else "journal entries"
-                                                            Text(
-                                                                text = "${sum.tasksCount} tasks · ${sum.habitsCount} habits · ${sum.goalsCount} goals",
-                                                                style = SettingsTypography.supportingText,
-                                                                color = s.muted
-                                                            )
-                                                            Text(
-                                                                text = "${sum.eventsCount} events · ${sum.remindersCount} alarms · ${sum.journalCount} $journalLabel",
-                                                                style = SettingsTypography.supportingText,
-                                                                color = s.muted
-                                                            )
-                                                        }
-                                                    }
-                                                }
-
-                                                SettingsDivider()
-
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Alarm,
-                                                        contentDescription = null,
-                                                        tint = s.goodInk,
-                                                        modifier = Modifier.size(18.dp)
-                                                    )
-                                                    Text(
-                                                        text = "Alarms synced",
-                                                        style = SettingsTypography.supportingText.copy(fontWeight = FontWeight.Medium),
-                                                        color = s.goodInk
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Datasets section header + New dataset action
-                                item {
-                                    Spacer(modifier = Modifier.height(8.dp))
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Datasets",
+                                            text = "Workspaces",
                                             style = SettingsTypography.sectionHeading,
                                             color = s.ink,
                                             modifier = Modifier.semantics { heading() }
@@ -493,209 +363,240 @@ fun DataScreen(
                                                 imageVector = Icons.Default.Add,
                                                 contentDescription = null,
                                                 tint = s.primary,
-                                                modifier = Modifier.size(18.dp)
+                                                modifier = Modifier.size(16.dp)
                                             )
                                             Text(
                                                 text = "New dataset",
-                                                style = SettingsTypography.supportingText.copy(fontWeight = FontWeight.Medium),
+                                                style = SettingsTypography.statusLabel,
                                                 color = s.primary
                                             )
                                         }
                                     }
                                 }
 
-                                // Available Datasets List Rows
-                                items(datasets.size, key = { datasets[it].id }) { index ->
-                                    val ds = datasets[index]
-                                    val isSelected = ds.id == currentDatasetId
-                                    val statusText = buildList {
-                                        if (isSelected) add("Current")
-                                        if (ds.isDefault) add("Default")
-                                        if (isEmpty() && ds.description.isNotBlank()) add(ds.description)
-                                    }.joinToString(" · ")
+                                // Single grouped Workspaces selection card
+                                item {
+                                    AppPreferenceGroup(horizontalPadding = 0.dp, verticalPadding = 4.dp) {
+                                        datasets.forEachIndexed { index, ds ->
+                                            val isSelected = ds.id == currentDatasetId
+                                            val sum = if (isSelected) {
+                                                activeSummary ?: DatasetSummary(dataset = ds)
+                                            } else null
 
-                                    Surface(
-                                        shape = AppShapes.Control,
-                                        color = s.surface,
-                                        border = BorderStroke(1.dp, if (isSelected) s.borderStrong else s.border),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .semantics { selected = isSelected }
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 64.dp)
-                                                .clickable(role = Role.Button) {
-                                                    if (!isSelected) {
-                                                        onSwitchDataset(ds.id)
-                                                    } else {
-                                                        infoTargetDataset = ds
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 64.dp)
+                                                    .semantics { selected = isSelected }
+                                                    .clickable(role = Role.Button) {
+                                                        if (!isSelected) {
+                                                            onSwitchDataset(ds.id)
+                                                        } else {
+                                                            infoTargetDataset = ds
+                                                        }
+                                                    }
+                                                    .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+                                                verticalAlignment = Alignment.Top,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .padding(top = 2.dp)
+                                                        .size(22.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (isSelected) s.primary else Color.Transparent)
+                                                        .then(
+                                                            if (!isSelected) {
+                                                                Modifier.border(1.5.dp, s.borderStrong, CircleShape)
+                                                            } else Modifier
+                                                        ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (isSelected) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Check,
+                                                            contentDescription = "Selected",
+                                                            tint = s.onPrimary,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
                                                     }
                                                 }
-                                                .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
+
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = ds.name,
+                                                            style = SettingsTypography.settingTitle,
+                                                            color = s.ink,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                            modifier = Modifier.weight(1f, fill = false)
+                                                        )
+                                                        if (isSelected) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(6.dp),
+                                                                color = s.primarySoft
+                                                            ) {
+                                                                Text(
+                                                                    text = "Current",
+                                                                    style = SettingsTypography.statusLabel,
+                                                                    color = s.primaryInk,
+                                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                        if (ds.isDefault) {
+                                                            Surface(
+                                                                shape = RoundedCornerShape(6.dp),
+                                                                color = s.surface2
+                                                            ) {
+                                                                Text(
+                                                                    text = "Default",
+                                                                    style = SettingsTypography.statusLabel,
+                                                                    color = s.muted,
+                                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+
+                                                    if (sum != null) {
+                                                        val journalLabel = if (sum.journalCount == 1) "journal entry" else "journal entries"
+                                                        Text(
+                                                            text = "${sum.tasksCount} tasks · ${sum.habitsCount} habits · ${sum.goalsCount} goals",
+                                                            style = SettingsTypography.supportingText,
+                                                            color = s.muted
+                                                        )
+                                                        Text(
+                                                            text = "${sum.eventsCount} events · ${sum.remindersCount} alarms · ${sum.journalCount} $journalLabel",
+                                                            style = SettingsTypography.supportingText,
+                                                            color = s.muted
+                                                        )
+                                                        Row(
+                                                            modifier = Modifier.padding(top = 2.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Alarm,
+                                                                contentDescription = null,
+                                                                tint = s.goodInk,
+                                                                modifier = Modifier.size(15.dp)
+                                                            )
+                                                            Text(
+                                                                text = "Alarms synced",
+                                                                style = SettingsTypography.statusLabel,
+                                                                color = s.goodInk
+                                                            )
+                                                        }
+                                                    } else if (ds.description.isNotBlank()) {
+                                                        Text(
+                                                            text = ds.description,
+                                                            style = SettingsTypography.supportingText,
+                                                            color = s.muted,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+
+                                                IconButton(
+                                                    onClick = { infoTargetDataset = ds },
+                                                    modifier = Modifier
+                                                        .sizeIn(
+                                                            minWidth = AppThemeTokens.Control.TouchTarget,
+                                                            minHeight = AppThemeTokens.Control.TouchTarget
+                                                        )
+                                                        .testTag("dataset_options_${ds.id}")
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.MoreVert,
+                                                        contentDescription = "Options for ${ds.name}",
+                                                        tint = s.muted,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (index < datasets.lastIndex) {
+                                                SettingsDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Workspace tools section header + single grouped card (no right chevrons)
+                                item {
+                                    Text(
+                                        text = "Workspace tools",
+                                        style = SettingsTypography.sectionHeading,
+                                        color = s.ink,
+                                        modifier = Modifier.semantics { heading() }
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    AppPreferenceGroup {
+                                        AppActionRow(
+                                            title = "Load 6-month plan",
+                                            leadingIcon = Icons.Default.AutoAwesome,
+                                            leadingTint = s.primary,
+                                            showChevron = false,
+                                            onClick = onLoadSixMonthPlan,
+                                            modifier = Modifier.testTag("load_6month_plan_button")
+                                        )
+                                        SettingsDivider()
+                                        AppActionRow(
+                                            title = "Load demo",
+                                            subtitle = "Populate sample tasks, habits and alarms",
+                                            leadingIcon = com.example.ui.components.LucideIcons.RefreshCw,
+                                            leadingTint = s.primary,
+                                            showChevron = false,
+                                            onClick = onLoadDemo,
+                                            modifier = Modifier.testTag("load_demo_button")
+                                        )
+                                        SettingsDivider()
+                                        AppActionRow(
+                                            title = "Diagnostics",
+                                            subtitle = "Check stored data for errors",
+                                            leadingIcon = com.example.ui.components.LucideIcons.CheckCircle,
+                                            leadingTint = s.primary,
+                                            showChevron = false,
+                                            onClick = { selfTestOutput = onRunSelfTest() },
+                                            modifier = Modifier.testTag("run_selftest_button")
+                                        )
+                                        if (selfTestOutput.isNotBlank()) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(24.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (isSelected) s.primary else Color.Transparent)
-                                                    .then(
-                                                        if (!isSelected) {
-                                                            Modifier.border(1.5.dp, s.borderStrong, CircleShape)
-                                                        } else Modifier
-                                                    ),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (isSelected) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Check,
-                                                        contentDescription = "Selected",
-                                                        tint = s.onPrimary,
-                                                        modifier = Modifier.size(15.dp)
-                                                    )
-                                                }
-                                            }
-
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                    .fillMaxWidth()
+                                                    .padding(bottom = 10.dp)
+                                                    .clip(AppShapes.Control)
+                                                    .background(s.bg)
+                                                    .border(1.dp, s.border, AppShapes.Control)
+                                                    .padding(12.dp)
                                             ) {
                                                 Text(
-                                                    text = ds.name,
-                                                    style = SettingsTypography.settingTitle,
-                                                    color = s.ink,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                if (statusText.isNotBlank()) {
-                                                    Text(
-                                                        text = statusText,
-                                                        style = SettingsTypography.supportingText,
-                                                        color = s.muted,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                            }
-
-                                            IconButton(
-                                                onClick = { infoTargetDataset = ds },
-                                                modifier = Modifier
-                                                    .sizeIn(
-                                                        minWidth = AppThemeTokens.Control.TouchTarget,
-                                                        minHeight = AppThemeTokens.Control.TouchTarget
-                                                    )
-                                                    .testTag("dataset_options_${ds.id}")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.MoreVert,
-                                                    contentDescription = "Options for ${ds.name}",
-                                                    tint = s.ink2,
-                                                    modifier = Modifier.size(22.dp)
+                                                    text = selfTestOutput,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    style = SettingsTypography.supportingText,
+                                                    color = s.ink
                                                 )
                                             }
                                         }
+                                        SettingsDivider()
+                                        AppActionRow(
+                                            title = "Clear workspace",
+                                            subtitle = "Remove all items from the active dataset",
+                                            leadingIcon = com.example.ui.components.LucideIcons.Trash2,
+                                            isDestructive = true,
+                                            showChevron = false,
+                                            onClick = { showResetConfirmDialog = true },
+                                            modifier = Modifier.testTag("reset_all_button")
+                                        )
                                     }
-                                }
-
-                                // Load 6-month plan compact action row
-                                item {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    SettingsDivider()
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Surface(
-                                        shape = AppShapes.Control,
-                                        color = s.surface,
-                                        border = BorderStroke(1.dp, s.borderStrong),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 56.dp)
-                                                .clickable(role = Role.Button, onClick = onLoadSixMonthPlan)
-                                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                                .testTag("load_6month_plan_button"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.AutoAwesome,
-                                                contentDescription = null,
-                                                tint = s.primary,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Text(
-                                                text = "Load 6-month plan",
-                                                style = SettingsTypography.settingTitle,
-                                                color = s.ink,
-                                                modifier = Modifier.weight(1f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                tint = s.ink2,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Maintenance & Diagnostics rows (destructive Clear workspace placed last)
-                                item {
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    SettingsDivider()
-                                    SettingsNavigationRow(
-                                        title = "Load demo",
-                                        subtitle = "Populate sample tasks, habits and alarms",
-                                        onClick = onLoadDemo,
-                                        trailingIcon = com.example.ui.components.LucideIcons.RefreshCw,
-                                        trailingTint = s.primary,
-                                        modifier = Modifier.testTag("load_demo_button")
-                                    )
-                                    SettingsDivider()
-                                    SettingsNavigationRow(
-                                        title = "Diagnostics",
-                                        subtitle = "Check stored data for errors",
-                                        onClick = { selfTestOutput = onRunSelfTest() },
-                                        trailingIcon = com.example.ui.components.LucideIcons.CheckCircle,
-                                        trailingTint = s.primary,
-                                        modifier = Modifier.testTag("run_selftest_button")
-                                    )
-                                    if (selfTestOutput.isNotBlank()) {
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(AppShapes.Control)
-                                                .background(s.surface)
-                                                .border(1.dp, s.border, AppShapes.Control)
-                                                .padding(12.dp)
-                                        ) {
-                                            Text(
-                                                text = selfTestOutput,
-                                                fontFamily = FontFamily.Monospace,
-                                                style = SettingsTypography.supportingText,
-                                                color = s.ink
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                    }
-                                    SettingsDivider()
-                                    SettingsNavigationRow(
-                                        title = "Clear workspace",
-                                        subtitle = "Remove all items from the active dataset",
-                                        onClick = { showResetConfirmDialog = true },
-                                        isDestructive = true,
-                                        trailingIcon = com.example.ui.components.LucideIcons.Trash2,
-                                        trailingTint = s.danger,
-                                        modifier = Modifier.testTag("reset_all_button")
-                                    )
                                 }
                             }
                         } else {
@@ -703,19 +604,46 @@ fun DataScreen(
                             LazyColumn(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = PaddingValues(
-                                    start = AppThemeTokens.Spacing.SpaceLG,
-                                    end = AppThemeTokens.Spacing.SpaceLG,
-                                    top = AppThemeTokens.Spacing.SpaceLG,
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 16.dp,
                                     bottom = AppThemeTokens.Grid.DockClearance
-                                )
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
+                                // Compact active workspace context bar
+                                item {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Layers,
+                                            contentDescription = null,
+                                            tint = s.muted,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = buildAnnotatedString {
+                                                withStyle(SpanStyle(color = s.muted, fontWeight = FontWeight.Normal)) {
+                                                    append("Workspace: ")
+                                                }
+                                                withStyle(SpanStyle(color = s.ink, fontWeight = FontWeight.Medium)) {
+                                                    append(activeDataset?.name ?: "My Life")
+                                                }
+                                            },
+                                            style = SettingsTypography.supportingText
+                                        )
+                                    }
+                                }
+
                                 // 1. IMPORT
                                 item {
                                     SettingsSectionHeader(
                                         icon = Icons.Default.Download,
                                         title = "Import"
                                     )
-                                    Spacer(modifier = Modifier.height(14.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
 
                                     Button(
                                         onClick = { filePickerLauncher.launch("*/*") },
@@ -724,9 +652,10 @@ fun DataScreen(
                                             containerColor = s.primary,
                                             contentColor = s.onPrimary
                                         ),
+                                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                            .heightIn(min = 50.dp)
                                             .testTag("pick_file_button")
                                     ) {
                                         Icon(
@@ -737,69 +666,51 @@ fun DataScreen(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Choose file",
-                                            style = SettingsTypography.settingTitle,
+                                            style = SettingsTypography.buttonLabel,
                                             color = s.onPrimary
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
 
-                                    SettingsNavigationRow(
-                                        title = "Paste data",
-                                        subtitle = selectedFileName?.let { "Loaded: $it" } ?: "JSON, CSV or alarms",
-                                        onClick = { activeSubPage = DataSubPage.PASTE_IMPORT },
-                                        modifier = Modifier.testTag("open_paste_data_row")
-                                    )
+                                    AppPreferenceGroup {
+                                        AppActionRow(
+                                            title = "Paste data",
+                                            subtitle = selectedFileName?.let { "Loaded: $it" } ?: "JSON, CSV or alarms",
+                                            leadingIcon = Icons.Default.ContentCopy,
+                                            leadingTint = s.muted,
+                                            showChevron = true,
+                                            onClick = { activeSubPage = DataSubPage.PASTE_IMPORT },
+                                            modifier = Modifier.testTag("open_paste_data_row")
+                                        )
+                                    }
                                 }
 
-                                // 2. EXPORT
+                                // 2. EXPORT (single grouped card: Format dropdown + Share | Save | Copy)
                                 item {
-                                    SettingsDivider()
-                                    Spacer(modifier = Modifier.height(20.dp))
-
                                     SettingsSectionHeader(
                                         icon = Icons.Default.Upload,
                                         title = "Export"
                                     )
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    Text(
-                                        text = buildAnnotatedString {
-                                            withStyle(SpanStyle(color = s.muted, fontWeight = FontWeight.Normal)) {
-                                                append("Current workspace: ")
-                                            }
-                                            withStyle(SpanStyle(color = s.ink, fontWeight = FontWeight.SemiBold)) {
-                                                append(activeDataset?.name ?: "My Life")
-                                            }
-                                        },
-                                        style = SettingsTypography.supportingText
-                                    )
-
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    // Native styled format selector
-                                    Box(modifier = Modifier.fillMaxWidth()) {
-                                        Surface(
-                                            shape = AppShapes.Control,
-                                            color = s.surface,
-                                            border = BorderStroke(1.dp, s.borderStrong),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
+                                    AppPreferenceGroup(horizontalPadding = 0.dp, verticalPadding = 0.dp) {
+                                        Box(modifier = Modifier.fillMaxWidth()) {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .heightIn(min = 52.dp)
+                                                    .heightIn(min = 54.dp)
                                                     .clickable(role = Role.DropdownList) {
                                                         exportFormatMenuExpanded = true
                                                     }
-                                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                                    .padding(horizontal = 16.dp, vertical = 10.dp)
                                                     .testTag("export_format_selector"),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                                             ) {
                                                 Text(
                                                     text = "Format",
-                                                    style = SettingsTypography.supportingText,
+                                                    style = SettingsTypography.settingValue,
                                                     color = s.muted
                                                 )
                                                 Text(
@@ -814,112 +725,112 @@ fun DataScreen(
                                                     imageVector = Icons.Default.KeyboardArrowDown,
                                                     contentDescription = "Choose export format",
                                                     tint = s.primary,
-                                                    modifier = Modifier.size(22.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 )
                                             }
+
+                                            com.example.ui.components.AppSelectionMenu(
+                                                expanded = exportFormatMenuExpanded,
+                                                onDismissRequest = { exportFormatMenuExpanded = false },
+                                                items = exportFormatLabels.mapIndexed { idx, label ->
+                                                    com.example.ui.components.AppSelectionMenuItem(key = idx, label = label)
+                                                },
+                                                selectedKey = exportFormatTab,
+                                                onSelect = { exportFormatTab = it }
+                                            )
                                         }
 
-                                        com.example.ui.components.AppSelectionMenu(
-                                            expanded = exportFormatMenuExpanded,
-                                            onDismissRequest = { exportFormatMenuExpanded = false },
-                                            items = exportFormatLabels.mapIndexed { idx, label ->
-                                                com.example.ui.components.AppSelectionMenuItem(key = idx, label = label)
-                                            },
-                                            selectedKey = exportFormatTab,
-                                            onSelect = { exportFormatTab = it }
-                                        )
-                                    }
+                                        SettingsDivider()
 
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    // Compact Share | Save | Copy action bar
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(IntrinsicSize.Min),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CompactExportAction(
-                                            icon = Icons.Default.Share,
-                                            label = "Share",
-                                            onClick = {
-                                                coroutineScope.launch {
-                                                    isExporting = true
-                                                    val (ext, content) = when (exportFormatTab) {
-                                                        0 -> "json" to onExportJson()
-                                                        1 -> "csv" to onExportCsv()
-                                                        2 -> "md" to onExportExecutiveReport()
-                                                        3 -> "json" to onExportDatasetRemindersJson(currentDatasetId)
-                                                        else -> "csv" to onExportDatasetRemindersCsv(currentDatasetId)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Min)
+                                                .padding(vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            CompactExportAction(
+                                                icon = Icons.Default.Share,
+                                                label = "Share",
+                                                onClick = {
+                                                    coroutineScope.launch {
+                                                        isExporting = true
+                                                        val (ext, content) = when (exportFormatTab) {
+                                                            0 -> "json" to onExportJson()
+                                                            1 -> "csv" to onExportCsv()
+                                                            2 -> "md" to onExportExecutiveReport()
+                                                            3 -> "json" to onExportDatasetRemindersJson(currentDatasetId)
+                                                            else -> "csv" to onExportDatasetRemindersCsv(currentDatasetId)
+                                                        }
+                                                        val filename = "${activeDataset?.name?.replace(" ", "_") ?: "dataset"}.$ext"
+                                                        onShareFile(filename, content)
+                                                        exportedPreview = filename to content
+                                                        isExporting = false
                                                     }
-                                                    val filename = "${activeDataset?.name?.replace(" ", "_") ?: "dataset"}.$ext"
-                                                    onShareFile(filename, content)
-                                                    exportedPreview = filename to content
-                                                    isExporting = false
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("share_export_button")
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .width(1.dp)
-                                                .height(22.dp)
-                                                .background(s.border)
-                                        )
-                                        CompactExportAction(
-                                            icon = Icons.Default.Save,
-                                            label = "Save",
-                                            onClick = {
-                                                coroutineScope.launch {
-                                                    isExporting = true
-                                                    val (ext, content) = when (exportFormatTab) {
-                                                        0 -> "json" to onExportJson()
-                                                        1 -> "csv" to onExportCsv()
-                                                        2 -> "md" to onExportExecutiveReport()
-                                                        3 -> "json" to onExportDatasetRemindersJson(currentDatasetId)
-                                                        else -> "csv" to onExportDatasetRemindersCsv(currentDatasetId)
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("share_export_button")
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(1.dp)
+                                                    .height(22.dp)
+                                                    .background(s.divider)
+                                            )
+                                            CompactExportAction(
+                                                icon = Icons.Default.Save,
+                                                label = "Save",
+                                                onClick = {
+                                                    coroutineScope.launch {
+                                                        isExporting = true
+                                                        val (ext, content) = when (exportFormatTab) {
+                                                            0 -> "json" to onExportJson()
+                                                            1 -> "csv" to onExportCsv()
+                                                            2 -> "md" to onExportExecutiveReport()
+                                                            3 -> "json" to onExportDatasetRemindersJson(currentDatasetId)
+                                                            else -> "csv" to onExportDatasetRemindersCsv(currentDatasetId)
+                                                        }
+                                                        pendingExportContentToSave = content
+                                                        val filename = "${activeDataset?.name?.replace(" ", "_") ?: "dataset"}.$ext"
+                                                        documentCreatorLauncher.launch(filename)
+                                                        isExporting = false
                                                     }
-                                                    pendingExportContentToSave = content
-                                                    val filename = "${activeDataset?.name?.replace(" ", "_") ?: "dataset"}.$ext"
-                                                    documentCreatorLauncher.launch(filename)
-                                                    isExporting = false
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("save_export_button")
-                                        )
-                                        Box(
-                                            modifier = Modifier
-                                                .width(1.dp)
-                                                .height(22.dp)
-                                                .background(s.border)
-                                        )
-                                        CompactExportAction(
-                                            icon = Icons.Default.ContentCopy,
-                                            label = "Copy",
-                                            onClick = {
-                                                coroutineScope.launch {
-                                                    isExporting = true
-                                                    val (name, content) = when (exportFormatTab) {
-                                                        0 -> "JSON" to onExportJson()
-                                                        1 -> "CSV" to onExportCsv()
-                                                        2 -> "Report" to onExportExecutiveReport()
-                                                        3 -> "Reminders JSON" to onExportDatasetRemindersJson(currentDatasetId)
-                                                        else -> "Reminders CSV" to onExportDatasetRemindersCsv(currentDatasetId)
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("save_export_button")
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(1.dp)
+                                                    .height(22.dp)
+                                                    .background(s.divider)
+                                            )
+                                            CompactExportAction(
+                                                icon = Icons.Default.ContentCopy,
+                                                label = "Copy",
+                                                onClick = {
+                                                    coroutineScope.launch {
+                                                        isExporting = true
+                                                        val (name, content) = when (exportFormatTab) {
+                                                            0 -> "JSON" to onExportJson()
+                                                            1 -> "CSV" to onExportCsv()
+                                                            2 -> "Report" to onExportExecutiveReport()
+                                                            3 -> "Reminders JSON" to onExportDatasetRemindersJson(currentDatasetId)
+                                                            else -> "Reminders CSV" to onExportDatasetRemindersCsv(currentDatasetId)
+                                                        }
+                                                        clipboardManager.setText(AnnotatedString(content))
+                                                        exportedPreview = name to content
+                                                        onShowToast("$name copied")
+                                                        isExporting = false
                                                     }
-                                                    clipboardManager.setText(AnnotatedString(content))
-                                                    exportedPreview = name to content
-                                                    onShowToast("$name copied")
-                                                    isExporting = false
-                                                }
-                                            },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .testTag("copy_export_button")
-                                        )
+                                                },
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .testTag("copy_export_button")
+                                            )
+                                        }
                                     }
 
                                     if (isExporting) {
@@ -933,112 +844,65 @@ fun DataScreen(
 
                                     exportedPreview?.let { (title, content) ->
                                         Spacer(modifier = Modifier.height(10.dp))
-                                        Surface(
-                                            shape = AppShapes.Control,
-                                            color = s.surface,
-                                            border = BorderStroke(1.dp, s.border),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(modifier = Modifier.padding(12.dp)) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
+                                        AppPreferenceGroup(verticalPadding = 8.dp) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "$title ready",
+                                                    style = SettingsTypography.settingTitle,
+                                                    color = s.ink,
+                                                    modifier = Modifier.weight(1f),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                TextButton(onClick = { showExportedContentPreview = !showExportedContentPreview }) {
                                                     Text(
-                                                        text = "$title ready",
-                                                        style = SettingsTypography.settingTitle,
-                                                        color = s.ink,
-                                                        modifier = Modifier.weight(1f),
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                    TextButton(onClick = { showExportedContentPreview = !showExportedContentPreview }) {
-                                                        Text(
-                                                            text = if (showExportedContentPreview) "Hide" else "Preview",
-                                                            color = s.primary
-                                                        )
-                                                    }
-                                                }
-                                                if (showExportedContentPreview) {
-                                                    SettingsDivider()
-                                                    Spacer(modifier = Modifier.height(8.dp))
-                                                    Text(
-                                                        text = content,
-                                                        fontFamily = FontFamily.Monospace,
-                                                        style = MaterialTheme.typography.labelMedium,
-                                                        color = s.muted,
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .heightIn(max = 180.dp)
-                                                            .clip(AppShapes.Pill)
-                                                            .background(s.bg)
-                                                            .padding(10.dp)
-                                                            .verticalScroll(rememberScrollState())
+                                                        text = if (showExportedContentPreview) "Hide" else "Preview",
+                                                        style = SettingsTypography.statusLabel,
+                                                        color = s.primary
                                                     )
                                                 }
                                             }
+                                            if (showExportedContentPreview) {
+                                                SettingsDivider()
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                    text = content,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    style = SettingsTypography.supportingText,
+                                                    color = s.muted,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(max = 180.dp)
+                                                        .clip(AppShapes.Pill)
+                                                        .background(s.bg)
+                                                        .padding(10.dp)
+                                                        .verticalScroll(rememberScrollState())
+                                                )
+                                            }
                                         }
                                     }
-
-                                    Spacer(modifier = Modifier.height(14.dp))
                                 }
 
                                 // 3. AI PROMPTS
                                 item {
-                                    SettingsDivider()
-                                    Spacer(modifier = Modifier.height(20.dp))
-
                                     SettingsSectionHeader(
                                         icon = Icons.Default.AutoAwesome,
                                         title = "AI prompts"
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    Surface(
-                                        shape = AppShapes.Control,
-                                        color = s.surface,
-                                        border = BorderStroke(1.dp, s.borderStrong),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 64.dp)
-                                                .clickable(role = Role.Button) {
-                                                    activeSubPage = DataSubPage.AI_PROMPTS
-                                                }
-                                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                                                .testTag("open_ai_prompts_row"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                                            ) {
-                                                Text(
-                                                    text = "Plan prompts and schema",
-                                                    style = SettingsTypography.settingTitle,
-                                                    color = s.ink,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                                Text(
-                                                    text = "Life OS, alarms and habits",
-                                                    style = SettingsTypography.supportingText,
-                                                    color = s.muted,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                tint = s.ink2,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
+                                    AppPreferenceGroup {
+                                        AppActionRow(
+                                            title = "Plan prompts and schema",
+                                            subtitle = "Life OS, alarms and habits",
+                                            showChevron = true,
+                                            onClick = { activeSubPage = DataSubPage.AI_PROMPTS },
+                                            modifier = Modifier.testTag("open_ai_prompts_row")
+                                        )
                                     }
                                 }
                             }

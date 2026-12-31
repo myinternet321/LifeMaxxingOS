@@ -167,7 +167,9 @@ fun ScheduleScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedEventIds = remember(displayEvents) { displayEvents.map { it.id } }
-        // Sticky Header
+        var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + Add
         AppTopBar(
             title = "Schedule",
             onBack = onBack,
@@ -175,8 +177,25 @@ fun ScheduleScreen(
             allDisplayedIds = displayedEventIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedEventIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search blocks...",
+            searchTestTag = "schedule_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     com.example.ui.components.AppCircularIconButton(
                         icon = com.example.ui.components.AppIcons.Add,
                         contentDescription = "Add Block",
@@ -186,23 +205,6 @@ fun ScheduleScreen(
                     )
                 }
             }
-        )
-
-        var isSortExpanded by remember { mutableStateOf(false) }
-
-        // Unified Filter Bar
-        AppFilterBar(
-            searchQuery = searchQuery,
-            onSearchChange = { searchQuery = it },
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search blocks...",
-            searchTestTag = "schedule_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
         )
 
         // Removable applied-filter chips
@@ -226,27 +228,38 @@ fun ScheduleScreen(
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge (if not default)
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { onSortStateChange(GlobalSortState()) }
+        )
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftDateFilter by remember(showFilterDrawer, selectedDateFilter) { mutableStateOf(selectedDateFilter) }
         var draftAreaFilter by remember(showFilterDrawer, selectedArea) { mutableStateOf(selectedArea) }
-        val hasDraftScheduleFilters = draftDateFilter != "all" || draftAreaFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftScheduleFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftDateFilter = "all"
                 draftAreaFilter = "all"
             },
             onApply = {
+                onSortStateChange(draftSortState)
                 selectedDateFilter = draftDateFilter
                 selectedArea = draftAreaFilter
             },
-            detailedFiltersContent = {
+            filtersContent = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AppDropdownFilterButton(
                         label = "Date",
@@ -273,23 +286,6 @@ fun ScheduleScreen(
                     )
                 }
             }
-        )
-
-        // Global Sort Bar
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = onSortStateChange,
-            onClose = { isSortExpanded = false },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge (if not default)
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { onSortStateChange(GlobalSortState()) }
         )
 
         // Scrollable List

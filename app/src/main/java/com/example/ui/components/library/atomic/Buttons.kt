@@ -73,22 +73,22 @@ fun PrimaryButton(
             enabled = enabled,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .defaultMinSize(minHeight = AppThemeTokens.Control.InputHeight),
-            shape = AppShapes.Control,
+                .defaultMinSize(minHeight = AppThemeTokens.Form.ButtonHeight),
+            shape = AppShapes.ActionButton,
             colors = ButtonDefaults.buttonColors(
                 containerColor = s.primary,
                 contentColor = s.onPrimary,
-                disabledContainerColor = s.primary.copy(alpha = 0.45f),
-                disabledContentColor = s.onPrimary.copy(alpha = 0.85f)
+                disabledContainerColor = s.surfaceTrack,
+                disabledContentColor = s.muted
             ),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(text, style = typo.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = typo.buttonLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -153,8 +153,8 @@ fun OutlinedButton(
             enabled = enabled,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .defaultMinSize(minHeight = AppThemeTokens.Control.InputHeight),
-            shape = AppShapes.Control,
+                .defaultMinSize(minHeight = AppThemeTokens.Form.ButtonHeight),
+            shape = AppShapes.ActionButton,
             colors = ButtonDefaults.buttonColors(
                 containerColor = s.surface,
                 contentColor = s.ink,
@@ -163,13 +163,13 @@ fun OutlinedButton(
             ),
             border = BorderStroke(1.dp, if (enabled) s.borderStrong else s.border),
             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
             }
-            Text(text, style = typo.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = typo.buttonLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

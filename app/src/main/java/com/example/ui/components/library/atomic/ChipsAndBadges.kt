@@ -66,24 +66,36 @@ fun SelectableChip(
     val typo = AppThemeTypography.typography
     CompactInteractiveTarget(
         onClick = onClick,
-        modifier = modifier.padding(vertical = 10.dp),
+        modifier = modifier.padding(vertical = 6.dp),
         role = Role.Checkbox,
         selected = selected
     ) {
         Row(
             modifier = Modifier
-                .heightIn(min = 28.dp)
-                .clip(AppShapes.Chip)
-                .background(if (selected) s.primarySoft else s.surface2)
-                .border(1.dp, if (selected) s.primary else Color.Transparent, AppShapes.Chip)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .heightIn(min = 36.dp)
+                .clip(AppShapes.Pill)
+                .background(if (selected) s.primarySoft else s.surface)
+                .border(
+                    width = if (selected) 1.5.dp else 1.dp,
+                    color = if (selected) s.primary else s.border,
+                    shape = AppShapes.Pill
+                )
+                .padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = if (selected) s.primaryInk else s.ink2, modifier = Modifier.size(13.dp))
+                Icon(icon, contentDescription = null, tint = if (selected) s.primaryInk else s.ink2, modifier = Modifier.size(14.dp))
             }
-            Text(text, style = typo.chip, color = if (selected) s.primaryInk else s.ink2, maxLines = 1)
+            Text(
+                text = text,
+                style = typo.supportingText.copy(
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                ),
+                color = if (selected) s.primaryInk else s.ink2,
+                maxLines = 1
+            )
         }
     }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="workspace_accent">#2563EB</color>
-    <color name="workspace_background">#F6F7FB</color>
+    <color name="workspace_background">#F5F7FB</color>
 </resources>

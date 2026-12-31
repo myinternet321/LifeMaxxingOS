@@ -74,10 +74,10 @@ data class AppContextMenuItem(
 fun priorityMenuDotColor(priority: String): Color {
     val s = AppThemeTokens.semantic
     return when (priority.trim().lowercase()) {
-        "critical", "urgent" -> if (s.isDark) Color(0xFFF87171) else Color(0xFFB91C1C)
-        "high" -> if (s.isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-        "medium" -> if (s.isDark) Color(0xFF94A3B8) else Color(0xFF374151)
-        "low" -> s.primary
+        "critical", "urgent" -> s.danger
+        "high" -> s.highBorder
+        "medium" -> s.primary
+        "low" -> s.lowInk
         else -> s.muted
     }
 }
@@ -134,8 +134,8 @@ fun AppDropdownMenuItem(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    val selectedBg = if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
-    val selectedInk = if (s.isDark) s.primaryInk else Color(0xFF1D4ED8)
+    val selectedBg = s.primarySoft
+    val selectedInk = s.primaryInk
 
     val rowBg = if (isSelected) selectedBg else Color.Transparent
     val textColor = when {
