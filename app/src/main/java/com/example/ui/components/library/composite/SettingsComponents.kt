@@ -1,6 +1,9 @@
 package com.example.ui.components.library.composite
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -60,21 +64,245 @@ import com.example.ui.theme.AppTypographyTokens
 import com.example.ui.theme.LifeMaxxingTheme
 
 /**
- * Reusable flat Material 3 Settings UI components.
- *
- * Delegates directly to centralized [AppTypographyTokens]:
- * - Screen title: 20sp SemiBold
- * - Section heading: 16sp SemiBold
- * - Setting title: 14sp Medium
- * - Supporting text: 13sp Regular
- * - Segment / button label: 14sp Medium
+ * Reusable Settings & Utility UI typography following the strict 400/500/600 Poppins rule:
+ * - Screen title: 20sp / 600 / 28sp
+ * - Section heading: 15sp / 600 / 22sp
+ * - Preference / list / selected item title: 14sp / 500 / 21sp
+ * - Setting value: 14sp / 400 / 21sp
+ * - Supporting description: 12sp / 400 / 18sp
+ * - Segment / tab label: 13sp / 500 / 20sp
+ * - Button label: 14sp / 500 / 20sp
+ * - Status label: 12sp / 500 / 18sp
  */
 object SettingsTypography {
-    val screenTitle: TextStyle get() = AppTypographyTokens.screenTitle
-    val sectionHeading: TextStyle get() = AppTypographyTokens.sectionHeading
-    val settingTitle: TextStyle get() = AppTypographyTokens.settingsRowTitle
-    val supportingText: TextStyle get() = AppTypographyTokens.supportingText
-    val segmentLabel: TextStyle get() = AppTypographyTokens.buttonLabel
+    val screenTitle: TextStyle
+        get() = AppTypographyTokens.screenTitle.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+    val sectionHeading: TextStyle
+        get() = AppTypographyTokens.sectionHeading.copy(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+    val settingTitle: TextStyle
+        get() = AppTypographyTokens.settingsRowTitle.copy(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium)
+    val settingValue: TextStyle
+        get() = AppTypographyTokens.body.copy(fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Normal)
+    val supportingText: TextStyle
+        get() = AppTypographyTokens.supportingText.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal)
+    val segmentLabel: TextStyle
+        get() = AppTypographyTokens.buttonLabel.copy(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    val buttonLabel: TextStyle
+        get() = AppTypographyTokens.buttonLabel.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    val statusLabel: TextStyle
+        get() = AppTypographyTokens.supportingText.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+}
+
+/**
+ * Grouped 16dp-radius preference card container on #F5F7FB / DarkBg canvas.
+ */
+@Composable
+fun AppPreferenceGroup(
+    modifier: Modifier = Modifier,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    verticalPadding: androidx.compose.ui.unit.Dp = 4.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val s = AppThemeTokens.semantic
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        color = s.surface,
+        border = BorderStroke(1.dp, s.border),
+        shadowElevation = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            content = content
+        )
+    }
+}
+
+/**
+ * Shared preference row: 14sp Medium title on left, 14sp Regular value on right,
+ * and a right-facing chevron ONLY when [showChevron] is true (genuine screen navigation).
+ */
+@Composable
+fun AppPreferenceRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    subtitle: String? = null,
+    showChevron: Boolean = false,
+    enabled: Boolean = true
+) {
+    val s = AppThemeTokens.semantic
+    val titleColor = if (enabled) s.ink else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = SettingsTypography.settingTitle,
+                color = titleColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = SettingsTypography.supportingText,
+                    color = s.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (!value.isNullOrBlank()) {
+            Text(
+                text = value,
+                style = SettingsTypography.settingValue,
+                color = s.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = s.muted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Shared utility/action row (e.g. Workspace tools, Paste data, AI prompts):
+ * 14sp Medium title, 12sp Regular subtitle, optional leading icon, NO right chevron unless
+ * [showChevron] is explicitly true for genuine screen navigation.
+ */
+@Composable
+fun AppActionRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    leadingIcon: ImageVector? = null,
+    leadingTint: Color? = null,
+    isDestructive: Boolean = false,
+    showChevron: Boolean = false,
+    enabled: Boolean = true
+) {
+    val s = AppThemeTokens.semantic
+    val titleColor = when {
+        !enabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+        isDestructive -> s.danger
+        else -> s.ink
+    }
+    val subtitleColor = when {
+        !enabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+        isDestructive -> s.danger.copy(alpha = 0.85f)
+        else -> s.muted
+    }
+    val iconTint = leadingTint ?: if (isDestructive) s.danger else s.primary
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = SettingsTypography.settingTitle,
+                color = titleColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = SettingsTypography.supportingText,
+                    color = subtitleColor,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (showChevron) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = s.muted,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Outlined blue sound-preview action button (48dp touch target, 36dp visual badge).
+ */
+@Composable
+fun AppSoundPreviewAction(
+    isPlaying: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val s = AppThemeTokens.semantic
+    val tint = if (isPlaying) s.danger else s.primary
+    val bg = if (isPlaying) s.lateBg else s.primarySoft
+    val border = if (isPlaying) s.danger.copy(alpha = 0.4f) else s.primary.copy(alpha = 0.35f)
+    val badgeShape = RoundedCornerShape(8.dp)
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.sizeIn(
+            minWidth = AppThemeTokens.Control.TouchTarget,
+            minHeight = AppThemeTokens.Control.TouchTarget
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(badgeShape)
+                .background(bg)
+                .border(1.dp, border, badgeShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Default.Stop else Icons.Outlined.PlayArrow,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
 }
 
 /**
@@ -156,8 +384,8 @@ fun <T> SettingsSegmentedControl(
     enabled: Boolean = true
 ) {
     val s = AppThemeTokens.semantic
-    val shape = AppShapes.Control
-    val selectedIndex = options.indexOf(selected)
+    val shape = AppShapes.HeaderAction
+    val activeShape = AppShapes.Pill
 
     Row(
         modifier = modifier
@@ -166,26 +394,19 @@ fun <T> SettingsSegmentedControl(
             .heightIn(min = AppThemeTokens.Control.TouchTarget)
             .selectableGroup()
             .clip(shape)
-            .background(if (s.isDark) s.surface else s.bg)
-            .border(1.dp, s.borderStrong, shape),
+            .background(s.surfaceTrack)
+            .then(if (s.isDark) Modifier.border(1.dp, s.border, shape) else Modifier)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        options.forEachIndexed { index, option ->
+        options.forEach { option ->
             val isSelected = option == selected
             val label = optionLabel(option)
             val contentColor = when {
                 !enabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
-                isSelected -> s.primaryInk
-                else -> s.ink
-            }
-
-            if (index > 0 && !isSelected && index - 1 != selectedIndex) {
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .fillMaxHeight()
-                        .background(s.border)
-                )
+                isSelected -> s.ink
+                else -> s.muted
             }
 
             Box(
@@ -196,11 +417,11 @@ fun <T> SettingsSegmentedControl(
                     .then(
                         if (isSelected) {
                             Modifier
-                                .clip(shape)
-                                .background(s.primarySoft)
-                                .border(1.dp, if (enabled) s.primary else s.borderStrong, shape)
+                                .clip(activeShape)
+                                .background(s.surface)
+                                .then(if (s.isDark) Modifier.border(1.dp, s.borderStrong, activeShape) else Modifier)
                         } else {
-                            Modifier
+                            Modifier.clip(activeShape)
                         }
                     )
                     .selectable(
@@ -209,7 +430,7 @@ fun <T> SettingsSegmentedControl(
                         role = Role.RadioButton,
                         onClick = { onSelect(option) }
                     )
-                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -226,9 +447,7 @@ fun <T> SettingsSegmentedControl(
                     }
                     Text(
                         text = label,
-                        style = SettingsTypography.segmentLabel.copy(
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                        ),
+                        style = SettingsTypography.segmentLabel,
                         color = contentColor,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
@@ -275,8 +494,13 @@ fun SettingsNavigationRow(
     } else {
         s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
     }
+    val leadingBg = when {
+        !enabled -> s.surface2
+        isDestructive -> s.lateBg
+        else -> s.primarySoft
+    }
     val iconColor = if (enabled) {
-        trailingTint ?: if (isDestructive) s.danger else s.ink2
+        trailingTint ?: if (isDestructive) s.danger else s.muted
     } else {
         s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
     }
@@ -288,15 +512,23 @@ fun SettingsNavigationRow(
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = horizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceLG)
+        horizontalArrangement = Arrangement.spacedBy(AppThemeTokens.Spacing.SpaceMD)
     ) {
         if (leadingIcon != null) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                tint = leadingColor,
-                modifier = Modifier.size(22.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(AppShapes.TileIcon)
+                    .background(leadingBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = leadingColor,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f),

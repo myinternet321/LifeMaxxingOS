@@ -202,7 +202,9 @@ fun HabitsScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedHabitIds = remember(displayHabits) { displayHabits.map { it.id } }
-        // Sticky Header
+        var isSearchActive by remember { mutableStateOf(localSearchQuery.isNotEmpty()) }
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + Add
         AppTopBar(
             title = "Habits",
             onBack = onBack,
@@ -210,8 +212,28 @@ fun HabitsScreen(
             allDisplayedIds = displayedHabitIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedHabitIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = localSearchQuery,
+            onSearchQueryChange = {
+                localSearchQuery = it
+                onSearchChange(it)
+            },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search habits...",
+            searchTestTag = "habit_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = localSearchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     AppCircularIconButton(
                         icon = Icons.Default.Add,
                         contentDescription = "Add Habit",
@@ -223,26 +245,6 @@ fun HabitsScreen(
             }
         )
 
-        var isSortExpanded by remember { mutableStateOf(false) }
-
-        // Unified Search Bar & Filter Toggle Button
-        AppFilterBar(
-            searchQuery = localSearchQuery,
-            onSearchChange = {
-                localSearchQuery = it
-                onSearchChange(it)
-            },
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search habits...",
-            searchTestTag = "habit_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
-        )
-
         // Removable applied-filter chips
         AppActiveFiltersSummary(
             chips = activeFilterChips,
@@ -250,40 +252,61 @@ fun HabitsScreen(
                 localStatusFilter = "all"
                 localAreaFilter = "all"
                 cadenceFilter = "all"
-                localSearchQuery = ""
                 onStatusFilterChange("all")
                 onAreaFilterChange("all")
                 onDateFilterChange("all")
-                onSearchChange("")
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge (if not default)
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { onSortStateChange(GlobalSortState()) }
+        )
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftStatusFilter by remember(showFilterDrawer, localStatusFilter) { mutableStateOf(localStatusFilter) }
         var draftAreaFilter by remember(showFilterDrawer, localAreaFilter) { mutableStateOf(localAreaFilter) }
         var draftCadenceFilter by remember(showFilterDrawer, cadenceFilter) { mutableStateOf(cadenceFilter) }
-        val hasDraftHabitFilters = draftStatusFilter != "all" || draftAreaFilter != "all" || draftCadenceFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftHabitFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftStatusFilter = "all"
                 draftAreaFilter = "all"
                 draftCadenceFilter = "all"
             },
             onApply = {
+                onSortStateChange(draftSortState)
                 localStatusFilter = draftStatusFilter
                 localAreaFilter = draftAreaFilter
                 cadenceFilter = draftCadenceFilter
                 onStatusFilterChange(draftStatusFilter)
                 onAreaFilterChange(draftAreaFilter)
             },
-            detailedFiltersContent = {
+            filtersContent = {
+                com.example.ui.components.AppFilterChoiceGroup(
+                    label = "Status",
+                    options = listOf(
+                        "all" to "All habits",
+                        "due_today" to "Due today",
+                        "done_today" to "Completed today",
+                        "active" to "Active only"
+                    ),
+                    selectedKey = draftStatusFilter,
+                    onSelect = { draftStatusFilter = it }
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
@@ -304,38 +327,7 @@ fun HabitsScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                AppDropdownFilterButton(
-                    label = "Status",
-                    selectedValue = draftStatusFilter,
-                    options = listOf(
-                        "all" to "All habits",
-                        "due_today" to "Due today",
-                        "done_today" to "Completed today",
-                        "active" to "Active only"
-                    ),
-                    onOptionSelected = { draftStatusFilter = it },
-                    isHighlighted = draftStatusFilter != "all",
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        )
-
-        // Global Sort Bar
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = onSortStateChange,
-            onClose = { isSortExpanded = false },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge (if not default)
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { onSortStateChange(GlobalSortState()) }
         )
 
         // Scrollable List

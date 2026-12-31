@@ -49,7 +49,6 @@ import com.example.ui.components.AppTopBar
 import com.example.ui.components.AreaIcon
 import com.example.ui.components.library.composite.SettingsNavigationRow
 import com.example.ui.theme.AppThemeTokens
-import com.example.ui.theme.PlusJakartaSansFontFamily
 
 @Composable
 fun MoreScreen(
@@ -80,7 +79,7 @@ fun MoreScreen(
                 top = AppThemeTokens.Spacing.SpaceSM,
                 bottom = AppThemeTokens.Grid.DockClearance
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Column(modifier = Modifier.padding(horizontal = AppThemeTokens.Spacing.Gutter)) {
@@ -90,16 +89,18 @@ fun MoreScreen(
                         color = s.muted,
                         modifier = Modifier.semantics { heading() }
                     )
-                    Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MoreFeatureCard(
                                 title = "Habits",
                                 desc = "Daily habits",
                                 icon = Icons.Default.FitnessCenter,
+                                iconBg = s.learnSoft,
+                                iconTint = s.learnInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("habits") }
 
@@ -107,18 +108,22 @@ fun MoreScreen(
                                 title = "Goals",
                                 desc = "Milestones",
                                 icon = Icons.Default.TrackChanges,
+                                iconBg = s.aspireSoft,
+                                iconTint = s.aspireInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("goals") }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MoreFeatureCard(
                                 title = "Schedule",
                                 desc = "Time blocks",
                                 icon = Icons.Default.Event,
+                                iconBg = s.planSoft,
+                                iconTint = s.planInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("schedule") }
 
@@ -126,18 +131,22 @@ fun MoreScreen(
                                 title = "Analytics",
                                 desc = "Stats and progress",
                                 icon = Icons.Default.Analytics,
+                                iconBg = s.planSoft,
+                                iconTint = s.planInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("analytics") }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MoreFeatureCard(
                                 title = "Life Coach",
                                 desc = "Balance & guidance",
                                 icon = Icons.Default.AutoAwesome,
+                                iconBg = s.reflectSoft,
+                                iconTint = s.reflectInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("coach") }
 
@@ -145,18 +154,22 @@ fun MoreScreen(
                                 title = "Journal",
                                 desc = "Notes",
                                 icon = Icons.Default.EditNote,
+                                iconBg = s.learnSoft,
+                                iconTint = s.learnInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("journal") }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MoreFeatureCard(
                                 title = "Tags",
                                 desc = "Tags and items",
                                 icon = Icons.Default.Tag,
+                                iconBg = s.aspireSoft,
+                                iconTint = s.aspireInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("hashtags") }
 
@@ -172,7 +185,6 @@ fun MoreScreen(
                 val hasMoreAreas = activeAreas.size > 6
 
                 Column(modifier = Modifier.padding(horizontal = AppThemeTokens.Spacing.Gutter)) {
-                    Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -185,26 +197,26 @@ fun MoreScreen(
                             modifier = Modifier.semantics { heading() }
                         )
                         if (hasMoreAreas) {
-                            androidx.compose.material3.TextButton(
-                                onClick = { onNavigate("areas") },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            com.example.ui.components.CompactInteractiveTarget(
+                                onClick = { onNavigate("areas") }
                             ) {
                                 Text(
                                     text = "View all",
                                     style = com.example.ui.theme.AppThemeTypography.typography.buttonLabel.copy(fontSize = 13.sp),
-                                    color = s.primaryInk
+                                    color = s.primaryInk,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                 )
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     val areaChunks = displayedAreas.chunked(2)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         areaChunks.forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 pair.forEach { area ->
                                     MoreLifeAreaCard(
@@ -223,17 +235,21 @@ fun MoreScreen(
             }
 
             item {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = AppThemeTokens.Spacing.Gutter)
+                ) {
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
                     Text(
                         text = "CONFIGURATIONS & SETTINGS",
                         style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
                         color = s.muted,
                         modifier = Modifier
-                            .padding(horizontal = AppThemeTokens.Spacing.Gutter)
+                            .padding(horizontal = 4.dp)
                             .semantics { heading() }
                     )
-                    Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
+                    Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
 
                     val configItems = listOf(
                         Triple("Settings", "Theme, volume, vibration", com.example.ui.components.LucideIcons.Settings) to "settings",
@@ -242,26 +258,33 @@ fun MoreScreen(
                         Triple("Manual", "App guide and help", com.example.ui.components.LucideIcons.BookOpen) to "guide"
                     )
 
-                    configItems.forEachIndexed { index, (item, route) ->
-                        val (title, desc, icon) = item
-                        SettingsNavigationRow(
-                            title = title,
-                            subtitle = desc,
-                            leadingIcon = icon,
-                            leadingTint = s.primary,
-                            minHeight = 64.dp,
-                            horizontalPadding = AppThemeTokens.Spacing.Gutter,
-                            onClick = { onNavigate(route) }
-                        )
-                        if (index < configItems.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(
-                                    start = 54.dp,
-                                    end = AppThemeTokens.Spacing.Gutter
-                                ),
-                                thickness = 1.dp,
-                                color = s.border
-                            )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AppThemeTokens.Shape.CardGroup,
+                        color = s.surface,
+                        border = BorderStroke(1.dp, s.border),
+                        shadowElevation = 0.dp
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            configItems.forEachIndexed { index, (item, route) ->
+                                val (title, desc, icon) = item
+                                SettingsNavigationRow(
+                                    title = title,
+                                    subtitle = desc,
+                                    leadingIcon = icon,
+                                    leadingTint = s.primaryInk,
+                                    minHeight = 58.dp,
+                                    horizontalPadding = 14.dp,
+                                    onClick = { onNavigate(route) }
+                                )
+                                if (index < configItems.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        thickness = 1.dp,
+                                        color = s.divider
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -281,16 +304,16 @@ private fun MoreLifeAreaCard(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp),
-        shape = AppThemeTokens.Shape.Control,
+            .heightIn(min = 54.dp),
+        shape = AppThemeTokens.Shape.HeaderAction,
         color = s.surface,
-        border = BorderStroke(1.dp, s.borderStrong),
-        shadowElevation = if (s.isDark) 0.dp else 1.dp
+        border = BorderStroke(1.dp, s.border),
+        shadowElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -325,6 +348,8 @@ private fun MoreFeatureCard(
     desc: String,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    iconBg: androidx.compose.ui.graphics.Color? = null,
+    iconTint: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit
 ) {
     com.example.ui.components.ToolTile(
@@ -332,6 +357,8 @@ private fun MoreFeatureCard(
         title = title,
         subtitle = desc,
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier,
+        iconBg = iconBg,
+        iconTint = iconTint
     )
 }

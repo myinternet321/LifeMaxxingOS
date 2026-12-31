@@ -1367,7 +1367,8 @@ fun LifeMaxxingDialogScaffold(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         content()
                     }

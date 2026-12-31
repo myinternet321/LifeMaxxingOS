@@ -96,7 +96,7 @@ fun LifeMaxxingLaunchOverlay(
         } else {
             Modifier.background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFFEEF4FF), s.bg, Color(0xFFFFFFFF))
+                    colors = listOf(s.primarySoft, s.bg, s.surface)
                 )
             )
         }

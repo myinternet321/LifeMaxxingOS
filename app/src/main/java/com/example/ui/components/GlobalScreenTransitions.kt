@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.togetherWith
 import com.example.ui.viewmodel.LifeMaxxingViewModel
 
@@ -134,22 +135,27 @@ object GlobalScreenTransitions {
     }
 
     /**
-     * Tab Horizontal Slide Spec (for segmented / swipeable tabs like Analytics tabs)
+     * Unified Tab Horizontal Slide Spec for all segmented & swipeable tab screens
+     * (Tasks, Reminders, Calendar, Analytics, Data).
      */
     fun tabSlideTransitionSpec(isForward: Boolean): ContentTransform {
         val enter = slideInHorizontally(
-            animationSpec = tween(durationMillis = PAGE_TRANSITION_DURATION, easing = StandardEasing)
-        ) { fullWidth -> if (isForward) fullWidth / 3 else -fullWidth / 3 } + fadeIn(
-            animationSpec = tween(durationMillis = PAGE_FADE_IN_DURATION, easing = StandardEasing)
+            animationSpec = tween(durationMillis = 260, easing = StandardEasing)
+        ) { fullWidth -> if (isForward) fullWidth / 2 else -fullWidth / 2 } + fadeIn(
+            animationSpec = tween(durationMillis = 220, easing = StandardEasing)
         )
 
         val exit = slideOutHorizontally(
-            animationSpec = tween(durationMillis = PAGE_TRANSITION_DURATION, easing = StandardEasing)
+            animationSpec = tween(durationMillis = 260, easing = StandardEasing)
         ) { fullWidth -> if (isForward) -fullWidth / 3 else fullWidth / 3 } + fadeOut(
-            animationSpec = tween(durationMillis = PAGE_FADE_OUT_DURATION, easing = StandardEasing)
+            animationSpec = tween(durationMillis = 180, easing = StandardEasing)
         )
 
-        return enter.togetherWith(exit)
+        return ContentTransform(
+            targetContentEnter = enter,
+            initialContentExit = exit,
+            sizeTransform = SizeTransform(clip = true)
+        )
     }
 
     /**

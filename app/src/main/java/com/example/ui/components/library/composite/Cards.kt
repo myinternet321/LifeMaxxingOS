@@ -201,7 +201,7 @@ fun SegmentedHabitProgressBar(
     val safeTarget = target.coerceAtLeast(1)
     val clampedCompleted = completed.coerceIn(0, safeTarget)
     val filledColor = s.primary
-    val remainingColor = if (s.isDark) s.surface2 else Color(0xFFE3EAF5)
+    val remainingColor = s.heroTrack
     val segmentShape = RoundedCornerShape(99.dp)
 
     val a11yModifier = modifier
@@ -272,12 +272,8 @@ fun HabitCard(
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
     val safeTarget = target.coerceAtLeast(1)
-    val cardShape = RoundedCornerShape(12.dp)
-    val cardBg = if (inSelectionMode && isSelected) {
-        if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
-    } else {
-        s.surface
-    }
+    val cardShape = AppShapes.Card
+    val cardBg = if (inSelectionMode && isSelected) s.primarySoft else s.surface
     val cardBorder = if (inSelectionMode && isSelected) {
         BorderStroke(2.dp, s.primary)
     } else {
@@ -371,7 +367,7 @@ fun HabitCard(
             }
 
             if (!inSelectionMode) {
-                val btnBg = if (isDoneToday) s.goodBg else if (s.isDark) s.primarySoft else Color(0xFFEDF4FF)
+                val btnBg = if (isDoneToday) s.goodBg else s.primarySoft
                 val btnContent = if (isDoneToday) s.goodInk else s.primaryInk
                 Button(
                     onClick = onCheckIn,

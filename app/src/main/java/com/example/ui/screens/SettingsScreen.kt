@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.components.GlobalScreenTransitions
 import com.example.ui.components.library.atomic.PrimaryButton
 import com.example.ui.components.library.atomic.Slider
+import com.example.ui.components.library.composite.AppActionRow
+import com.example.ui.components.library.composite.AppPreferenceGroup
+import com.example.ui.components.library.composite.AppPreferenceRow
+import com.example.ui.components.library.composite.AppSoundPreviewAction
 import com.example.ui.components.library.composite.SettingsActionIconButton
 import com.example.ui.components.library.composite.SettingsDivider
 import com.example.ui.components.library.composite.SettingsNavigationRow
@@ -58,6 +62,7 @@ import com.example.util.CustomSound
 
 private enum class SettingsSubPage {
     MAIN,
+    SOUND_PROFILE,
     VOLUME,
     CUSTOM_SOUNDS,
     ALARM_DURATION
@@ -168,6 +173,12 @@ fun SettingsScreen(
         else -> "${customSounds.size} saved"
     }
 
+    val activeSoundProfileName = if (customSoundUri.isNotBlank() && activeCustomSound != null) {
+        activeCustomSound.name
+    } else {
+        soundProfiles.firstOrNull { it.first == selectedSound }?.second ?: "Standard chime"
+    }
+
     val durationSummary = durationOptions.firstOrNull { it.first == soundDuration }?.second ?: soundDuration
 
     AnimatedContent(
@@ -199,139 +210,187 @@ fun SettingsScreen(
                             .weight(1f)
                             .fillMaxWidth(),
                         contentPadding = PaddingValues(
-                            start = AppThemeTokens.Spacing.SpaceLG,
-                            end = AppThemeTokens.Spacing.SpaceLG,
-                            top = AppThemeTokens.Spacing.SpaceMD,
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
                             bottom = AppThemeTokens.Grid.DockClearance
-                        )
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Section 1: Appearance
+                        // Group 1: Appearance
                         item {
-                            SettingsSectionHeader(
-                                icon = Icons.Default.Palette,
-                                title = "Appearance"
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            AppPreferenceGroup(verticalPadding = 14.dp) {
+                                SettingsSectionHeader(
+                                    icon = Icons.Default.Palette,
+                                    title = "Appearance"
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                Text(
+                                    text = "App theme",
+                                    style = SettingsTypography.settingTitle,
+                                    color = s.ink
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                SettingsSegmentedControl(
+                                    options = themeOptions,
+                                    selected = themeOptions.firstOrNull { it.first == themeMode } ?: themeOptions.first(),
+                                    optionLabel = { it.second },
+                                    onSelect = { onSetThemeMode(it.first) },
+                                    modifier = Modifier.testTag("settings_theme_segmented")
+                                )
+                                Spacer(modifier = Modifier.height(14.dp))
+                                SettingsDivider()
+                                SettingsSwitchRow(
+                                    title = "24-hour time",
+                                    subtitle = if (is24HourFormat) "Preview: 14:30" else "Preview: 2:30 PM",
+                                    checked = is24HourFormat,
+                                    onCheckedChange = onToggle24HourFormat,
+                                    modifier = Modifier.testTag("settings_24hr_switch")
+                                )
+                            }
+                        }
+
+                        // Group 2: Sound
+                        item {
+                            AppPreferenceGroup(verticalPadding = 14.dp) {
+                                SettingsSectionHeader(
+                                    icon = Icons.Default.MusicNote,
+                                    title = "Sound"
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                AppPreferenceRow(
+                                    title = "Sound profile",
+                                    value = activeSoundProfileName,
+                                    showChevron = true,
+                                    onClick = { activeSubPage = SettingsSubPage.SOUND_PROFILE },
+                                    modifier = Modifier.testTag("settings_sound_profile_row")
+                                )
+                                SettingsDivider()
+                                AppPreferenceRow(
+                                    title = "Volume",
+                                    value = volumeSummary,
+                                    showChevron = true,
+                                    onClick = { activeSubPage = SettingsSubPage.VOLUME },
+                                    modifier = Modifier.testTag("settings_volume_row")
+                                )
+                                SettingsDivider()
+                                AppPreferenceRow(
+                                    title = "Custom sounds",
+                                    value = customSoundsSummary,
+                                    showChevron = true,
+                                    onClick = { activeSubPage = SettingsSubPage.CUSTOM_SOUNDS },
+                                    modifier = Modifier.testTag("settings_custom_sounds_row")
+                                )
+                            }
+                        }
+
+                        // Group 3: Alert behavior
+                        item {
+                            AppPreferenceGroup(verticalPadding = 14.dp) {
+                                SettingsSectionHeader(
+                                    icon = Icons.Default.NotificationsActive,
+                                    title = "Alert behavior"
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+
+                                AppPreferenceRow(
+                                    title = "Alarm duration",
+                                    value = durationSummary,
+                                    showChevron = true,
+                                    onClick = { activeSubPage = SettingsSubPage.ALARM_DURATION },
+                                    modifier = Modifier.testTag("settings_duration_row")
+                                )
+                                SettingsDivider()
+                                SettingsSwitchRow(
+                                    title = "Vibration",
+                                    subtitle = "Vibrate on alerts",
+                                    checked = vibrationEnabled,
+                                    onCheckedChange = onToggleVibration,
+                                    modifier = Modifier.testTag("settings_vibration_switch")
+                                )
+                                SettingsDivider()
+                                AppActionRow(
+                                    title = "Test notification",
+                                    subtitle = "Send a sample alert",
+                                    leadingIcon = Icons.Default.NotificationsActive,
+                                    leadingTint = s.primary,
+                                    showChevron = false,
+                                    onClick = onTestNotificationNow,
+                                    modifier = Modifier.testTag("test_instant_notification_button")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsSubPage.SOUND_PROFILE -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(s.bg)
+                ) {
+                    SettingsTopBar(
+                        title = "Sound profile",
+                        onBack = { activeSubPage = SettingsSubPage.MAIN }
+                    )
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = AppThemeTokens.Grid.DockClearance
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        item {
                             Text(
-                                text = "App theme",
-                                style = SettingsTypography.settingTitle,
-                                color = s.ink
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            SettingsSegmentedControl(
-                                options = themeOptions,
-                                selected = themeOptions.firstOrNull { it.first == themeMode } ?: themeOptions.first(),
-                                optionLabel = { it.second },
-                                onSelect = { onSetThemeMode(it.first) },
-                                modifier = Modifier.testTag("settings_theme_segmented")
-                            )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            SettingsDivider()
-                            SettingsSwitchRow(
-                                title = "24-hour time",
-                                subtitle = if (is24HourFormat) "Preview: 14:30" else "Preview: 2:30 PM",
-                                checked = is24HourFormat,
-                                onCheckedChange = onToggle24HourFormat,
-                                modifier = Modifier.testTag("settings_24hr_switch")
+                                text = "Preview a sound without changing your selection.",
+                                style = SettingsTypography.supportingText,
+                                color = s.muted
                             )
                         }
 
-                        // Section 2: Audio & sounds
                         item {
-                            Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXL))
-                            SettingsSectionHeader(
-                                icon = Icons.Default.MusicNote,
-                                title = "Audio & sounds"
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            AppPreferenceGroup(verticalPadding = 4.dp) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .selectableGroup()
+                                ) {
+                                    soundProfiles.forEachIndexed { index, (id, title) ->
+                                        val isSelected = selectedSound == id && customSoundUri.isBlank()
+                                        val isThisSoundPlaying = (audioPlaybackUri == id || (id == "default" && audioPlaybackUri == null && isPlayingSound)) &&
+                                            audioPlaybackState == AudioPlaybackState.PLAYING
 
-                            SettingsNavigationRow(
-                                title = "Volume",
-                                subtitle = volumeSummary,
-                                onClick = { activeSubPage = SettingsSubPage.VOLUME },
-                                modifier = Modifier.testTag("settings_volume_row")
-                            )
-
-                            SettingsDivider()
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Text(
-                                text = "Sound profile",
-                                style = SettingsTypography.settingTitle,
-                                color = s.ink
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .selectableGroup()
-                            ) {
-                                soundProfiles.forEach { (id, title) ->
-                                    val isSelected = selectedSound == id && customSoundUri.isBlank()
-                                    val isThisSoundPlaying = (audioPlaybackUri == id || (id == "default" && audioPlaybackUri == null && isPlayingSound)) &&
-                                        audioPlaybackState == AudioPlaybackState.PLAYING
-
-                                    SettingsRadioRow(
-                                        title = title,
-                                        selected = isSelected,
-                                        onSelect = {
-                                            onClearCustomSound()
-                                            onSelectSound(id)
-                                        },
-                                        modifier = Modifier.testTag("settings_sound_profile_$id"),
-                                        trailingAction = {
-                                            SettingsActionIconButton(
-                                                icon = if (isThisSoundPlaying) Icons.Default.Stop else Icons.Outlined.PlayArrow,
-                                                contentDescription = if (isThisSoundPlaying) "Stop $title" else "Preview $title",
-                                                tint = if (isThisSoundPlaying) s.danger else s.primary,
-                                                onClick = { onTestSoundPath(id) },
-                                                modifier = Modifier.testTag("settings_sound_preview_$id")
-                                            )
+                                        SettingsRadioRow(
+                                            title = title,
+                                            selected = isSelected,
+                                            onSelect = {
+                                                onClearCustomSound()
+                                                onSelectSound(id)
+                                            },
+                                            modifier = Modifier.testTag("settings_sound_profile_$id"),
+                                            trailingAction = {
+                                                AppSoundPreviewAction(
+                                                    isPlaying = isThisSoundPlaying,
+                                                    contentDescription = if (isThisSoundPlaying) "Stop $title" else "Preview $title",
+                                                    onClick = { onTestSoundPath(id) },
+                                                    modifier = Modifier.testTag("settings_sound_preview_$id")
+                                                )
+                                            }
+                                        )
+                                        if (index < soundProfiles.lastIndex) {
+                                            SettingsDivider()
                                         }
-                                    )
+                                    }
                                 }
                             }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-                            SettingsDivider()
-
-                            SettingsNavigationRow(
-                                title = "Custom sounds",
-                                subtitle = customSoundsSummary,
-                                onClick = { activeSubPage = SettingsSubPage.CUSTOM_SOUNDS },
-                                modifier = Modifier.testTag("settings_custom_sounds_row")
-                            )
-
-                            SettingsDivider()
-
-                            SettingsNavigationRow(
-                                title = "Alarm duration",
-                                subtitle = durationSummary,
-                                onClick = { activeSubPage = SettingsSubPage.ALARM_DURATION },
-                                modifier = Modifier.testTag("settings_duration_row")
-                            )
-
-                            SettingsDivider()
-
-                            SettingsSwitchRow(
-                                title = "Vibration",
-                                subtitle = "Vibrate on alerts",
-                                checked = vibrationEnabled,
-                                onCheckedChange = onToggleVibration,
-                                modifier = Modifier.testTag("settings_vibration_switch")
-                            )
-
-                            SettingsDivider()
-
-                            SettingsNavigationRow(
-                                title = "Test notification",
-                                subtitle = "Send a sample alert",
-                                onClick = onTestNotificationNow,
-                                trailingIcon = Icons.Default.NotificationsActive,
-                                trailingTint = s.primary,
-                                modifier = Modifier.testTag("test_instant_notification_button")
-                            )
                         }
                     }
                 }

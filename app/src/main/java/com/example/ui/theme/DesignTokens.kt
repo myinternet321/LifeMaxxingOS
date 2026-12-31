@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Semantic palette and visual roles from design-preview/ui.css (Light & Flat Dark).
+ * Semantic palette and visual roles from the LIFE OS Master Design System (Light & Flat Deep-Navy Dark).
  * Android control sizes are independent dp values; browser pixels do not set touch targets.
  */
 @Immutable
@@ -27,9 +27,12 @@ data class AppSemanticColors(
     val bg: Color,
     val surface: Color,
     val surface2: Color,
+    val surfaceTrack: Color,
     val field: Color,
     val border: Color,
+    val divider: Color,
     val borderStrong: Color,
+    val placeholder: Color,
     val ink: Color,
     val ink2: Color,
     val muted: Color,
@@ -39,12 +42,15 @@ data class AppSemanticColors(
     val primaryInk: Color,
     val onPrimary: Color,
     val danger: Color,
+    val heroSurface: Color,
+    val heroTrack: Color,
     val catA: Color,
     val catB: Color,
     val catInk: Color,
     val catSub: Color,
     val highBg: Color,
     val highInk: Color,
+    val highBorder: Color,
     val mediumBg: Color,
     val mediumInk: Color,
     val lowBg: Color,
@@ -52,7 +58,19 @@ data class AppSemanticColors(
     val lateBg: Color,
     val lateInk: Color,
     val goodBg: Color,
-    val goodInk: Color
+    val goodInk: Color,
+    val planAccent: Color,
+    val planSoft: Color,
+    val planInk: Color,
+    val learnAccent: Color,
+    val learnSoft: Color,
+    val learnInk: Color,
+    val reflectAccent: Color,
+    val reflectSoft: Color,
+    val reflectInk: Color,
+    val aspireAccent: Color,
+    val aspireSoft: Color,
+    val aspireInk: Color
 )
 
 val LightSemanticColors = AppSemanticColors(
@@ -60,9 +78,12 @@ val LightSemanticColors = AppSemanticColors(
     bg = LightBg,
     surface = LightSurface,
     surface2 = LightSurface2,
+    surfaceTrack = LightSurfaceTrack,
     field = LightField,
     border = LightBorder,
+    divider = LightDivider,
     borderStrong = LightBorderStrong,
+    placeholder = LightPlaceholder,
     ink = LightInk,
     ink2 = LightInk2,
     muted = LightMuted,
@@ -72,12 +93,15 @@ val LightSemanticColors = AppSemanticColors(
     primaryInk = LightPrimaryInk,
     onPrimary = LightOnPrimary,
     danger = LightDanger,
+    heroSurface = LightHeroSurface,
+    heroTrack = LightHeroTrack,
     catA = LightCatA,
     catB = LightCatB,
     catInk = LightCatInk,
     catSub = LightCatSub,
     highBg = LightHighBg,
     highInk = LightHighInk,
+    highBorder = LightHighBorder,
     mediumBg = LightMediumBg,
     mediumInk = LightMediumInk,
     lowBg = LightLowBg,
@@ -85,7 +109,19 @@ val LightSemanticColors = AppSemanticColors(
     lateBg = LightLateBg,
     lateInk = LightLateInk,
     goodBg = LightGoodBg,
-    goodInk = LightGoodInk
+    goodInk = LightGoodInk,
+    planAccent = LightPlanAccent,
+    planSoft = LightPlanSoft,
+    planInk = LightPlanInk,
+    learnAccent = LightLearnAccent,
+    learnSoft = LightLearnSoft,
+    learnInk = LightLearnInk,
+    reflectAccent = LightReflectAccent,
+    reflectSoft = LightReflectSoft,
+    reflectInk = LightReflectInk,
+    aspireAccent = LightAspireAccent,
+    aspireSoft = LightAspireSoft,
+    aspireInk = LightAspireInk
 )
 
 val DarkSemanticColors = AppSemanticColors(
@@ -93,9 +129,12 @@ val DarkSemanticColors = AppSemanticColors(
     bg = DarkBg,
     surface = DarkSurface,
     surface2 = DarkSurface2,
+    surfaceTrack = DarkSurfaceTrack,
     field = DarkField,
     border = DarkBorder,
+    divider = DarkDivider,
     borderStrong = DarkBorderStrong,
+    placeholder = DarkPlaceholder,
     ink = DarkInk,
     ink2 = DarkInk2,
     muted = DarkMuted,
@@ -105,12 +144,15 @@ val DarkSemanticColors = AppSemanticColors(
     primaryInk = DarkPrimaryInk,
     onPrimary = DarkOnPrimary,
     danger = DarkDanger,
+    heroSurface = DarkHeroSurface,
+    heroTrack = DarkHeroTrack,
     catA = DarkCatA,
     catB = DarkCatB,
     catInk = DarkCatInk,
     catSub = DarkCatSub,
     highBg = DarkHighBg,
     highInk = DarkHighInk,
+    highBorder = DarkHighBorder,
     mediumBg = DarkMediumBg,
     mediumInk = DarkMediumInk,
     lowBg = DarkLowBg,
@@ -118,7 +160,19 @@ val DarkSemanticColors = AppSemanticColors(
     lateBg = DarkLateBg,
     lateInk = DarkLateInk,
     goodBg = DarkGoodBg,
-    goodInk = DarkGoodInk
+    goodInk = DarkGoodInk,
+    planAccent = DarkPlanAccent,
+    planSoft = DarkPlanSoft,
+    planInk = DarkPlanInk,
+    learnAccent = DarkLearnAccent,
+    learnSoft = DarkLearnSoft,
+    learnInk = DarkLearnInk,
+    reflectAccent = DarkReflectAccent,
+    reflectSoft = DarkReflectSoft,
+    reflectInk = DarkReflectInk,
+    aspireAccent = DarkAspireAccent,
+    aspireSoft = DarkAspireSoft,
+    aspireInk = DarkAspireInk
 )
 
 val LocalSemanticColors = staticCompositionLocalOf { LightSemanticColors }
@@ -240,15 +294,20 @@ object AppThemeTokens {
         @ReadOnlyComposable
         get() = LocalStatusColors.current
 
-    // Shared corner radii: Control is rounded-square; Full is for explicitly circular variants.
+    // Shared corner radii aligned with LIFE OS Master Design System.
     object Shape {
-        val Chip = RoundedCornerShape(6.dp)
-        val Pill = RoundedCornerShape(8.dp)
-        val TileIcon = RoundedCornerShape(9.dp)
-        val Control = RoundedCornerShape(12.dp)
-        val Card = RoundedCornerShape(14.dp)
-        val Dialog = RoundedCornerShape(16.dp)
-        val Full = CircleShape
+        val Chip = AppShapes.Chip
+        val Pill = AppShapes.Pill
+        val TileIcon = AppShapes.TileIcon
+        val Control = AppShapes.Control
+        val HeaderAction = AppShapes.HeaderAction
+        val Card = AppShapes.Card
+        val CardGroup = AppShapes.CardGroup
+        val HeroCard = AppShapes.HeroCard
+        val ActionButton = AppShapes.ActionButton
+        val Dialog = AppShapes.Dialog
+        val BottomSheet = AppShapes.BottomSheet
+        val Full = AppShapes.Full
 
         // Material aliases
         val ExtraSmall = Chip
@@ -266,7 +325,7 @@ object AppThemeTokens {
         extraLarge = Shape.Dialog
     )
 
-    // Spacing & Gutters Tokens (4dp, 8dp, 12dp, 16dp)
+    // Spacing & Gutters Tokens (4dp, 8dp, 12dp, 16dp, 20dp, 24dp)
     object Spacing {
         val SpaceXS: Dp = 4.dp
         val SpaceSM: Dp = 8.dp
@@ -275,7 +334,7 @@ object AppThemeTokens {
         val SpaceXL: Dp = 24.dp
         val SpaceXXL: Dp = 32.dp
         val Gutter: Dp = 16.dp
-        val Margin: Dp = 16.dp
+        val Margin: Dp = 20.dp
     }
 
     object Grid {
@@ -284,49 +343,49 @@ object AppThemeTokens {
         val Gap = Spacing.SpaceMD
         val MinCardWidth = 144.dp
         val MaxContentWidth = 840.dp
-        val DockClearance = 96.dp
+        val DockClearance = 100.dp
     }
 
     object Control {
         val TouchTarget = 48.dp
-        val InputHeight = 44.dp
-        val IconButton = 40.dp
-        val Avatar = 36.dp
-        val Icon = 18.dp
+        val InputHeight = 48.dp
+        val IconButton = 44.dp
+        val Avatar = 40.dp
+        val Icon = 19.dp
         val SmallIcon = 16.dp
-        val Checkbox = 20.dp
+        val Checkbox = 22.dp
         val BadgeHeight = 23.dp
         val Stroke = 1.dp
-        val AppBar = 56.dp
-        val Fab = 48.dp
+        val AppBar = 64.dp
+        val Fab = 56.dp
     }
 
     /** Standardized visual icon dimensions (touch targets remain >= 48dp). */
     object IconSize {
-        val Chevron: Dp = 14.dp
+        val Chevron: Dp = 16.dp
         val InlineMeta: Dp = 16.dp
-        val Toolbar: Dp = 18.dp
+        val Toolbar: Dp = 20.dp
         val NavigationBack: Dp = 22.dp
-        val SearchFilterSort: Dp = 18.dp
+        val SearchFilterSort: Dp = 19.dp
         val Selection: Dp = 20.dp
         val BottomNav: Dp = 20.dp
         val BulkAction: Dp = 20.dp
-        val PrimaryAdd: Dp = 22.dp
+        val PrimaryAdd: Dp = 24.dp
     }
 
-    /** Centralized native Android Material 3 form dimensions. */
+    /** Centralized native Android Material 3 form dimensions (LIFE OS Master). */
     object Form {
         val InputRadius: Dp = 12.dp
         val InputBorderWidth: Dp = 1.dp
-        val InputMinHeight: Dp = 52.dp
-        val SelectorMinHeight: Dp = 52.dp
-        val HorizontalPadding: Dp = 16.dp
-        val FieldSpacing: Dp = 10.dp
-        val PairedFieldGap: Dp = 8.dp
+        val InputMinHeight: Dp = 48.dp
+        val SelectorMinHeight: Dp = 48.dp
+        val HorizontalPadding: Dp = 20.dp
+        val FieldSpacing: Dp = 14.dp
+        val PairedFieldGap: Dp = 10.dp
         val SectionSpacing: Dp = 16.dp
-        val IconSize: Dp = 20.dp
-        val ButtonHeight: Dp = 48.dp
-        val ButtonRadius: Dp = 12.dp
+        val IconSize: Dp = 18.dp
+        val ButtonHeight: Dp = 52.dp
+        val ButtonRadius: Dp = 16.dp
     }
 
     object State {

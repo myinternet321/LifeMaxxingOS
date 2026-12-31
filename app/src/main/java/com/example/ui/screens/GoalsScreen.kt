@@ -177,7 +177,9 @@ fun GoalsScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedGoalIds = remember(displayGoals) { displayGoals.map { it.id } }
-        // Sticky Header
+        var isSearchActive by remember { mutableStateOf(localSearchQuery.isNotEmpty()) }
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + Add
         AppTopBar(
             title = "Goals",
             onBack = onBack,
@@ -185,8 +187,28 @@ fun GoalsScreen(
             allDisplayedIds = displayedGoalIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedGoalIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = localSearchQuery,
+            onSearchQueryChange = {
+                localSearchQuery = it
+                onSearchChange(it)
+            },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search goals...",
+            searchTestTag = "goal_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = localSearchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     AppCircularIconButton(
                         icon = Icons.Default.Add,
                         contentDescription = "Add Goal",
@@ -198,26 +220,6 @@ fun GoalsScreen(
             }
         )
 
-        var isSortExpanded by remember { mutableStateOf(false) }
-
-        // Unified Filter Bar
-        AppFilterBar(
-            searchQuery = localSearchQuery,
-            onSearchChange = {
-                localSearchQuery = it
-                onSearchChange(it)
-            },
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search goals...",
-            searchTestTag = "goal_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
-        )
-
         // Removable applied-filter chips
         AppActiveFiltersSummary(
             chips = activeFilterChips,
@@ -225,39 +227,60 @@ fun GoalsScreen(
                 localAreaFilter = "all"
                 localStatusFilter = "all"
                 importanceFilter = "all"
-                localSearchQuery = ""
                 onAreaFilterChange("all")
                 onStatusFilterChange("all")
-                onSearchChange("")
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge (if not default)
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { onSortStateChange(GlobalSortState()) }
+        )
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftAreaFilter by remember(showFilterDrawer, localAreaFilter) { mutableStateOf(localAreaFilter) }
         var draftStatusFilter by remember(showFilterDrawer, localStatusFilter) { mutableStateOf(localStatusFilter) }
         var draftImportanceFilter by remember(showFilterDrawer, importanceFilter) { mutableStateOf(importanceFilter) }
-        val hasDraftGoalFilters = draftAreaFilter != "all" || draftStatusFilter != "all" || draftImportanceFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftGoalFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftAreaFilter = "all"
                 draftStatusFilter = "all"
                 draftImportanceFilter = "all"
             },
             onApply = {
+                onSortStateChange(draftSortState)
                 localAreaFilter = draftAreaFilter
                 localStatusFilter = draftStatusFilter
                 importanceFilter = draftImportanceFilter
                 onAreaFilterChange(draftAreaFilter)
                 onStatusFilterChange(draftStatusFilter)
             },
-            detailedFiltersContent = {
+            filtersContent = {
+                com.example.ui.components.AppFilterChoiceGroup(
+                    label = "Status",
+                    options = listOf(
+                        "all" to "All goals",
+                        "in_progress" to "In progress",
+                        "completed" to "Completed",
+                        "behind" to "Past deadline"
+                    ),
+                    selectedKey = draftStatusFilter,
+                    onSelect = { draftStatusFilter = it }
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
@@ -286,38 +309,7 @@ fun GoalsScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                AppDropdownFilterButton(
-                    label = "Status",
-                    selectedValue = draftStatusFilter,
-                    options = listOf(
-                        "all" to "All goals",
-                        "in_progress" to "In progress",
-                        "completed" to "Completed",
-                        "behind" to "Past deadline"
-                    ),
-                    onOptionSelected = { draftStatusFilter = it },
-                    isHighlighted = draftStatusFilter != "all",
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
-        )
-
-        // Global Sort Bar
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = onSortStateChange,
-            onClose = { isSortExpanded = false },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge (if not default)
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { onSortStateChange(GlobalSortState()) }
         )
 
         // Scrollable List

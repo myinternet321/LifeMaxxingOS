@@ -382,6 +382,7 @@ fun HashtagsScreen(
 
     val displayedTagIds = remember(sortedUsageList) { sortedUsageList.map { it.tag } }
     val isAllSelected = displayedTagIds.isNotEmpty() && multiSelectState.selectedIds.containsAll(displayedTagIds)
+    var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
 
     Column(
         modifier = modifier.screenCanvas()
@@ -401,8 +402,25 @@ fun HashtagsScreen(
                 }
             },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive && selectedTagForDetail == null,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search tags...",
+            searchTestTag = "hashtag_directory_search",
             actions = {
                 if (selectedTagForDetail == null && multiSelectState.isActive != true) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     com.example.ui.components.AppCircularIconButton(
                         icon = com.example.ui.components.AppIcons.Add,
                         contentDescription = "Add Tag",
@@ -428,21 +446,6 @@ fun HashtagsScreen(
                 Column(
                     modifier = Modifier.fillMaxSize()
                 ) {
-            // Unified Search, Filter & Sort Bar
-            AppFilterBar(
-                searchQuery = searchQuery,
-                onSearchChange = { searchQuery = it },
-                isFilterDrawerOpen = showFilterDrawer,
-                onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-                activeFilterCount = activeFilterCount,
-                searchPlaceholder = "Search tags...",
-                searchTestTag = "hashtag_directory_search",
-                toggleTestTag = "filter_toggle_button",
-                isSortExpanded = isSortExpanded,
-                onToggleSort = { isSortExpanded = !isSortExpanded },
-                isSortActive = !sortState.isDefault()
-            )
-
             val activeFilterChips = buildList {
                 if (entityTypeFilter != "all") {
                     val label = entityTypeOptions.find { it.first == entityTypeFilter }?.second ?: entityTypeFilter
@@ -465,33 +468,42 @@ fun HashtagsScreen(
                     entityTypeFilter = "all"
                     areaFilter = "all"
                     usageFilter = "all"
-                    searchQuery = ""
                 }
             )
 
+            AppActiveSortSummary(
+                sortState = sortState,
+                options = sortOptions,
+                onResetSort = { sortState = GlobalSortState() }
+            )
+
+            var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
             var draftEntityTypeFilter by remember(showFilterDrawer, entityTypeFilter) { mutableStateOf(entityTypeFilter) }
             var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
             var draftUsageFilter by remember(showFilterDrawer, usageFilter) { mutableStateOf(usageFilter) }
-            val hasDraftTagFilters = draftEntityTypeFilter != "all" || draftAreaFilter != "all" || draftUsageFilter != "all"
 
-            AppFilterDrawer(
+            com.example.ui.components.AppFilterSortSheet(
                 visible = showFilterDrawer,
-                hasActiveFilters = hasDraftTagFilters,
                 onDismiss = { showFilterDrawer = false },
-                onResetAll = {
+                sortOptions = sortOptions,
+                draftSortState = draftSortState,
+                onDraftSortChange = { draftSortState = it },
+                onResetDraft = {
+                    draftSortState = GlobalSortState()
                     draftEntityTypeFilter = "all"
                     draftAreaFilter = "all"
                     draftUsageFilter = "all"
                 },
                 onApply = {
+                    sortState = draftSortState
                     entityTypeFilter = draftEntityTypeFilter
                     areaFilter = draftAreaFilter
                     usageFilter = draftUsageFilter
                 },
-                detailedFiltersContent = {
+                filtersContent = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         AppDropdownFilterButton(
                             label = "Area",
@@ -521,21 +533,6 @@ fun HashtagsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
-            )
-
-            GlobalSortDrawer(
-                visible = isSortExpanded,
-                sortState = sortState,
-                options = sortOptions,
-                onSortStateChange = { sortState = it },
-                onClose = { isSortExpanded = false },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-
-            AppActiveSortSummary(
-                sortState = sortState,
-                options = sortOptions,
-                onResetSort = { sortState = GlobalSortState() }
             )
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

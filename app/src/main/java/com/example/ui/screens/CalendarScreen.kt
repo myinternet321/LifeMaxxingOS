@@ -206,10 +206,23 @@ fun CalendarScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // 1. Sticky Native Top Bar
+        val hasCalendarFilters = filterState.timeRange != TimeRangePreset.THIS_MONTH ||
+            filterState.typeFilter != ActivityTypeFilter.ALL ||
+            filterState.statusFilter != StatusFilter.ALL
+        val calendarActiveFilterCount = (if (filterState.timeRange != TimeRangePreset.THIS_MONTH) 1 else 0) +
+            (if (filterState.typeFilter != ActivityTypeFilter.ALL) 1 else 0) +
+            (if (filterState.statusFilter != StatusFilter.ALL) 1 else 0)
+
+        // 1. Sticky Native Top Bar with Expandable Header Search
         AppTopBar(
             title = "Calendar",
             onBack = onBack,
+            searchActive = isSearchBarOpen,
+            searchQuery = filterState.searchQuery,
+            onSearchQueryChange = { filterState = filterState.copy(searchQuery = it) },
+            onSearchActiveChange = { isSearchBarOpen = it },
+            searchPlaceholder = "Search calendar items...",
+            searchTestTag = "calendar_search_input",
             actions = {
                 // Today button
                 Button(
@@ -224,33 +237,22 @@ fun CalendarScreen(
                 ) {
                     Icon(AppIcons.Calendar, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text("Today", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Today", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
 
-                // Search toggle (Independent of filters)
-                com.example.ui.components.AppCircularIconButton(
-                    icon = AppIcons.Search,
-                    contentDescription = "Search",
-                    onClick = { isSearchBarOpen = !isSearchBarOpen },
-                    style = if (isSearchBarOpen || filterState.searchQuery.isNotEmpty()) {
-                        com.example.ui.components.CircularButtonStyle.Selected
-                    } else {
-                        com.example.ui.components.CircularButtonStyle.Neutral
-                    },
-                    modifier = Modifier.testTag("calendar_search_toggle_button")
+                // Expandable Header Search action (coherent with all other screens)
+                com.example.ui.components.AppHeaderSearchAction(
+                    onClick = { isSearchBarOpen = true },
+                    hasActiveQuery = filterState.searchQuery.isNotBlank(),
+                    testTag = "calendar_search_toggle_button"
                 )
 
-                // Filter toggle (Independent of search)
-                com.example.ui.components.AppCircularIconButton(
-                    icon = AppIcons.Filter,
-                    contentDescription = "Filter",
+                // Filter action (coherent with all other screens)
+                com.example.ui.components.AppFilterSortAction(
                     onClick = { isFilterBarOpen = !isFilterBarOpen },
-                    style = if (isFilterBarOpen) {
-                        com.example.ui.components.CircularButtonStyle.Selected
-                    } else {
-                        com.example.ui.components.CircularButtonStyle.Neutral
-                    },
-                    modifier = Modifier.testTag("calendar_filter_button")
+                    activeFilterCount = calendarActiveFilterCount,
+                    isOpen = isFilterBarOpen,
+                    testTag = "calendar_filter_button"
                 )
             }
         )
@@ -265,53 +267,7 @@ fun CalendarScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
-        // 3. Independent Search Bar (Closing Filters does NOT hide Search)
-        androidx.compose.animation.AnimatedVisibility(
-            visible = isSearchBarOpen || filterState.searchQuery.isNotEmpty(),
-            enter = androidx.compose.animation.expandVertically(
-                animationSpec = androidx.compose.animation.core.spring(
-                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioMediumBouncy,
-                    stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
-                )
-            ) + fadeIn(),
-            exit = androidx.compose.animation.shrinkVertically() + fadeOut()
-        ) {
-            Card(
-                shape = RoundedCornerShape(0.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppSearchField(
-                        value = filterState.searchQuery,
-                        onValueChange = { filterState = filterState.copy(searchQuery = it) },
-                        placeholder = "Search calendar items...",
-                        modifier = Modifier.weight(1f),
-                        testTag = "calendar_search_input"
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(
-                        onClick = {
-                            filterState = filterState.copy(searchQuery = "")
-                            isSearchBarOpen = false
-                        }
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = "Hide Search", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-
-        // 4. Removable applied-filter chips (shown only when Calendar filters are active)
-        val hasCalendarFilters = filterState.timeRange != TimeRangePreset.THIS_MONTH ||
-            filterState.typeFilter != ActivityTypeFilter.ALL ||
-            filterState.statusFilter != StatusFilter.ALL
+        // 3. Removable applied-filter chips (shown only when Calendar filters are active)
         val calendarFilterChips = buildList {
             if (filterState.timeRange != TimeRangePreset.THIS_MONTH) {
                 add(com.example.ui.components.ActiveFilterChip(filterState.timeRange.label) {
@@ -473,23 +429,22 @@ fun CalendarScreen(
             }
         }
 
-        // 6. View Mode Content Container (supports horizontal swipe between tabs)
-        Box(
+        // 6. View Mode Content Container (consistent directional slide on tab click and swipe)
+        com.example.ui.components.AppTabContent(
+            tabKeys = CalendarViewMode.values().toList(),
+            selectedKey = currentViewMode,
+            onSelect = { currentViewMode = it },
+            label = "calendar_tab_transition",
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .horizontalTabSwipe(
-                    tabKeys = CalendarViewMode.values().toList(),
-                    selectedKey = currentViewMode,
-                    onSelect = { currentViewMode = it }
-                )
-        ) {
+        ) { activeMode ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                when (currentViewMode) {
+                when (activeMode) {
                     CalendarViewMode.MONTH -> {
                         item {
                             MonthCalendarView(

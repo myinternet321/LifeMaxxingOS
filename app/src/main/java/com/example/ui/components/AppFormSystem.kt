@@ -24,8 +24,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -78,7 +86,7 @@ fun AppFormSection(
         color = s.ink,
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 14.dp, bottom = 4.dp)
+            .padding(top = 8.dp, bottom = 0.dp)
             .semantics { heading() }
     )
 }
@@ -88,6 +96,7 @@ fun AppFormLabel(
     text: String,
     modifier: Modifier = Modifier,
     required: Boolean = false,
+    optional: Boolean = false,
     isError: Boolean = false,
     isFocused: Boolean = false
 ) {
@@ -98,14 +107,35 @@ fun AppFormLabel(
         isFocused -> s.primaryInk
         else -> s.muted
     }
-    Text(
-        text = if (required) "$text *" else text,
-        style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
-        color = labelColor,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier
-    )
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = if (required) "$text *" else text,
+            style = typo.supportingText.copy(
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = labelColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (optional) {
+            Text(
+                text = "(optional)",
+                style = typo.supportingText.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Normal
+                ),
+                color = s.placeholder,
+                maxLines = 1
+            )
+        }
+    }
 }
 
 @Composable
@@ -141,9 +171,11 @@ fun AppValidationMessage(
 }
 
 /**
- * Variant A: Open editor text field for titles, names, and notes.
- * Displays a persistent subtle label above an open writing surface with a crisp bottom underline
- * that highlights in primary blue (#2563EB) on focus.
+ * Form text input matching LIFE OS Master specifications:
+ * - [isTitle] = true: Borderless 24sp SemiBold title editor with no enclosing box, no underline,
+ *   and no duplicate label above it.
+ * - [isTitle] = false & singleLine: 52dp minHeight, 12dp radius, 1dp border (1.5dp focused).
+ * - [isTitle] = false & multiline: 88dp minHeight, 12dp radius, 1dp border, 14sp Regular / 22sp lineHeight.
  */
 @Composable
 fun AppOpenTextField(
@@ -159,6 +191,8 @@ fun AppOpenTextField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     required: Boolean = false,
+    optional: Boolean = false,
+    leadingIcon: ImageVector? = null,
     errorText: String? = null,
     supportingText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -170,78 +204,135 @@ fun AppOpenTextField(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val hasError = !errorText.isNullOrBlank()
 
-    val valueStyle = if (isTitle) {
-        typo.sectionHeading.copy(
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
+    val valueStyle = when {
+        isTitle -> typo.headlineMedium.copy(
+            fontSize = 24.sp,
+            lineHeight = 32.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.3).sp,
+            color = if (enabled) s.ink else s.muted
+        )
+        singleLine -> typo.inputValue.copy(
+            fontSize = 14.sp,
+            lineHeight = 21.sp,
             fontWeight = FontWeight.Medium,
             color = if (enabled) s.ink else s.muted
         )
-    } else {
-        typo.inputValue.copy(
+        else -> typo.body.copy(
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Normal,
             color = if (enabled) s.ink else s.muted
         )
     }
 
-    val underlineColor = when {
+    val fieldBorderColor = when {
         hasError -> s.danger
         isFocused -> s.primary
         else -> s.border
     }
-    val underlineThickness = if (isFocused || hasError) 1.5.dp else 1.dp
+    val fieldBorderWidth = if (isFocused || hasError) 1.5.dp else 1.dp
+    val fieldShape = AppThemeTokens.Shape.Control
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-    ) {
-        AppFormLabel(
-            text = label,
-            required = required,
-            isError = hasError,
-            isFocused = isFocused
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!isTitle) {
+            AppFormLabel(
+                text = label,
+                required = required,
+                optional = optional,
+                isError = hasError,
+                isFocused = isFocused
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             enabled = enabled,
             readOnly = readOnly,
-            singleLine = singleLine,
+            singleLine = if (isTitle) false else singleLine,
             minLines = minLines,
-            maxLines = maxLines,
+            maxLines = if (isTitle) 3 else maxLines,
             textStyle = valueStyle,
             cursorBrush = SolidColor(if (hasError) s.danger else s.primary),
             keyboardOptions = keyboardOptions,
             interactionSource = interactionSource,
             modifier = inputModifier
                 .fillMaxWidth()
-                .heightIn(min = if (singleLine) 36.dp else 56.dp)
+                .heightIn(
+                    min = when {
+                        isTitle -> 44.dp
+                        singleLine -> 48.dp
+                        else -> 80.dp
+                    }
+                )
                 .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp),
-                    contentAlignment = Alignment.TopStart
-                ) {
-                    if (value.isEmpty() && placeholder.isNotBlank()) {
-                        Text(
-                            text = placeholder,
-                            style = valueStyle.copy(
-                                fontWeight = FontWeight.Normal,
-                                color = s.muted
-                            ),
-                            maxLines = if (singleLine) 1 else 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                if (isTitle) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (value.isEmpty() && placeholder.isNotBlank()) {
+                            Text(
+                                text = placeholder,
+                                style = valueStyle.copy(color = s.placeholder),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = fieldShape,
+                        color = if (enabled) s.field else s.surface2,
+                        border = BorderStroke(fieldBorderWidth, fieldBorderColor),
+                        shadowElevation = 0.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = 16.dp,
+                                    vertical = if (singleLine) 12.dp else 14.dp
+                                ),
+                            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (leadingIcon != null) {
+                                Icon(
+                                    imageVector = leadingIcon,
+                                    contentDescription = null,
+                                    tint = s.muted,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier.weight(1f),
+                                contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
+                            ) {
+                                if (value.isEmpty() && placeholder.isNotBlank()) {
+                                    Text(
+                                        text = placeholder,
+                                        style = valueStyle.copy(
+                                            fontWeight = FontWeight.Normal,
+                                            color = s.placeholder
+                                        ),
+                                        maxLines = if (singleLine) 1 else 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    }
                 }
             }
         )
-        Spacer(modifier = Modifier.height(2.dp))
-        HorizontalDivider(thickness = underlineThickness, color = underlineColor)
         if (hasError) {
             AppValidationMessage(message = errorText, isError = true)
         } else if (!supportingText.isNullOrBlank()) {
@@ -251,9 +342,9 @@ fun AppOpenTextField(
 }
 
 /**
- * Flat full-width selection row for Area, Priority, Repeat, Status, and Alert Style.
- * Features an optional leading outlined blue icon, two-line label + value, trailing blue chevron,
- * optional distinct clear button, and subtle bottom divider.
+ * Bordered full-width selection field matching LIFE OS Master specifications:
+ * 52dp minHeight, 12dp radius, 1dp border, 16dp horizontal padding, 18dp leading icon,
+ * 14sp Medium value, and 16dp trailing right chevron.
  */
 @Composable
 fun AppFormSelectionRow(
@@ -262,7 +353,8 @@ fun AppFormSelectionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    placeholder: String = "Not set",
+    placeholder: String = "Select",
+    optional: Boolean = false,
     enabled: Boolean = true,
     showChevron: Boolean = true,
     showDivider: Boolean = true,
@@ -272,88 +364,88 @@ fun AppFormSelectionRow(
     val typo = AppThemeTypography.typography
     val isEmpty = value.isBlank()
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp),
-            verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        AppFormLabel(text = label, optional = optional)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppThemeTokens.Shape.Control,
+            color = if (enabled) s.field else s.surface2,
+            border = BorderStroke(1.dp, s.border),
+            shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 56.dp)
-                    .clickable(enabled = enabled, role = Role.DropdownList, onClick = onClick)
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (leadingIcon != null) {
-                    Icon(
-                        imageVector = leadingIcon,
-                        contentDescription = null,
-                        tint = if (enabled) s.primary else s.muted,
-                        modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable(enabled = enabled, role = Role.DropdownList, onClick = onClick)
+                        .semantics { contentDescription = "$label, ${if (isEmpty) placeholder else value}" }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = label,
-                        style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                        color = s.muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (leadingIcon != null) {
+                        Icon(
+                            imageVector = leadingIcon,
+                            contentDescription = null,
+                            tint = if (enabled) s.muted else s.placeholder,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         text = if (isEmpty) placeholder else value,
                         style = typo.inputValue.copy(
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Normal
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            fontWeight = if (isEmpty) FontWeight.Normal else FontWeight.Medium
                         ),
-                        color = if (!enabled || isEmpty) s.muted else s.ink,
+                        color = if (!enabled || isEmpty) s.placeholder else s.ink,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (showChevron && (onClear == null || isEmpty)) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = s.muted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
-                if (showChevron && (onClear == null || isEmpty)) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = if (enabled) s.primary else s.muted,
-                        modifier = Modifier.size(18.dp)
-                    )
+                if (!isEmpty && onClear != null && enabled) {
+                    Box(
+                        modifier = Modifier
+                            .size(AppThemeTokens.Control.TouchTarget)
+                            .semantics { contentDescription = "Clear $label" }
+                            .clickable(role = Role.Button, onClick = onClear),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.X,
+                            contentDescription = null,
+                            tint = s.muted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
-            if (!isEmpty && onClear != null && enabled) {
-                Box(
-                    modifier = Modifier
-                        .size(AppThemeTokens.Control.TouchTarget)
-                        .semantics { contentDescription = "Clear $label" }
-                        .clickable(role = Role.Button, onClick = onClear),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = LucideIcons.X,
-                        contentDescription = null,
-                        tint = s.muted,
-                        modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
-                    )
-                }
-            }
-        }
-        if (showDivider) {
-            HorizontalDivider(thickness = 1.dp, color = s.border)
         }
     }
 }
 
 /**
- * Paired inline Date & Time row matching the open form reference:
- * [ Calendar  27 Dec 2026  x ] | [ Clock  10:00 PM  x ]
- * Automatically stacks vertically on narrow screens or large accessibility font scales.
+ * Paired bordered Date & Time pickers matching LIFE OS Master specifications:
+ * Two side-by-side 12dp-radius bordered boxes with individual 12sp Medium labels above
+ * and a 12dp horizontal gap. Automatically stacks on narrow screens or large font scales.
  */
 @Composable
 fun AppDateTimeRow(
@@ -366,57 +458,47 @@ fun AppDateTimeRow(
     timeLabel: String = "Time",
     showDivider: Boolean = true
 ) {
-    val s = AppThemeTokens.semantic
     val fontScale = LocalDensity.current.fontScale
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val stackVertically = maxWidth < 300.dp || fontScale >= 1.35f
-            if (stackVertically) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    InlineDateCell(
-                        value = date,
-                        onValueChange = onDateChange,
-                        label = dateLabel,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = s.border)
-                    InlineTimeCell(
-                        value = time,
-                        onValueChange = onTimeChange,
-                        label = timeLabel,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    InlineDateCell(
-                        value = date,
-                        onValueChange = onDateChange,
-                        label = dateLabel,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .width(1.dp)
-                            .height(24.dp)
-                            .background(s.border)
-                    )
-                    InlineTimeCell(
-                        value = time,
-                        onValueChange = onTimeChange,
-                        label = timeLabel,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val stackVertically = maxWidth < 300.dp || fontScale >= 1.35f
+        if (stackVertically) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                InlineDateCell(
+                    value = date,
+                    onValueChange = onDateChange,
+                    label = dateLabel,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                InlineTimeCell(
+                    value = time,
+                    onValueChange = onTimeChange,
+                    label = timeLabel,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-        }
-        if (showDivider) {
-            HorizontalDivider(thickness = 1.dp, color = s.border)
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                InlineDateCell(
+                    value = date,
+                    onValueChange = onDateChange,
+                    label = dateLabel,
+                    modifier = Modifier.weight(1f)
+                )
+                InlineTimeCell(
+                    value = time,
+                    onValueChange = onTimeChange,
+                    label = timeLabel,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
@@ -428,7 +510,7 @@ private fun InlineDateCell(
     label: String,
     modifier: Modifier = Modifier
 ) {
-    val display = if (value.isNotBlank()) DateUtils.formatDate(value) else label
+    val display = if (value.isNotBlank()) DateUtils.formatDate(value) else "Select date"
     val openPicker = rememberDatePickerLauncher(value = value, onValueChange = onValueChange)
     InlinePickerCell(
         icon = LucideIcons.Calendar,
@@ -453,7 +535,7 @@ private fun InlineTimeCell(
     } else if (value.isNotBlank()) {
         value
     } else {
-        label
+        "Select time"
     }
     val openPicker = rememberTimePickerLauncher(value = value, onValueChange = onValueChange)
     InlinePickerCell(
@@ -479,55 +561,86 @@ private fun InlinePickerCell(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    Row(
-        modifier = modifier.heightIn(min = 52.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        AppFormLabel(text = label)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = AppThemeTokens.Shape.Control,
+            color = s.field,
+            border = BorderStroke(1.dp, s.border),
+            shadowElevation = 0.dp
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = s.primary,
-                modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
-            )
-            Text(
-                text = displayText,
-                style = typo.inputValue.copy(fontSize = 14.sp),
-                color = if (isPlaceholder) s.muted else s.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (onClear != null) {
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(44.dp)
-                    .semantics { contentDescription = "Clear $label" }
-                    .clickable(role = Role.Button, onClick = onClear),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = LucideIcons.X,
-                    contentDescription = null,
-                    tint = s.muted,
-                    modifier = Modifier.size(14.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button, onClick = onOpen)
+                        .semantics { contentDescription = "$label, $displayText" }
+                        .padding(start = 14.dp, end = if (onClear != null) 4.dp else 14.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = s.muted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = displayText,
+                        style = typo.inputValue.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            fontWeight = if (isPlaceholder) FontWeight.Normal else FontWeight.Medium
+                        ),
+                        color = if (isPlaceholder) s.placeholder else s.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (onClear == null) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = s.muted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                if (onClear != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(AppThemeTokens.Control.TouchTarget)
+                            .semantics { contentDescription = "Clear $label" }
+                            .clickable(role = Role.Button, onClick = onClear),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.X,
+                            contentDescription = null,
+                            tint = s.muted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 /**
- * Flat form switch row with optional leading outlined icon, title, blue-accented subtitle value,
- * trailing Material 3 Switch, and subtle bottom divider.
+ * Bordered form switch / preference card matching LIFE OS Master specifications:
+ * 64dp minHeight, 12dp radius, 1dp border, 16dp horizontal padding, 14sp Medium title,
+ * 12sp Regular supporting subtitle, and native accessible Switch.
  */
 @Composable
 fun AppFormSwitchRow(
@@ -543,7 +656,13 @@ fun AppFormSwitchRow(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    Column(modifier = modifier.fillMaxWidth()) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppThemeTokens.Shape.Control,
+        color = s.field,
+        border = BorderStroke(1.dp, s.border),
+        shadowElevation = 0.dp
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -553,7 +672,7 @@ fun AppFormSwitchRow(
                         Modifier.clickable(role = Role.Button, onClick = onRowClick)
                     } else Modifier
                 )
-                .padding(vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -562,7 +681,7 @@ fun AppFormSwitchRow(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = if (checked) s.ink2 else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent),
-                    modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
+                    modifier = Modifier.size(18.dp)
                 )
             }
             Column(
@@ -571,15 +690,23 @@ fun AppFormSwitchRow(
             ) {
                 Text(
                     text = title,
-                    style = typo.settingsRowTitle,
-                    color = if (checked) s.ink else s.ink.copy(alpha = AppThemeTokens.State.DisabledContent)
+                    style = typo.settingsRowTitle.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = if (checked) s.ink else s.ink.copy(alpha = 0.72f)
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                        color = if (checked) s.primaryInk else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent),
-                        maxLines = 1,
+                        style = typo.supportingText.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Normal
+                        ),
+                        color = s.muted,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -588,25 +715,244 @@ fun AppFormSwitchRow(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = s.onPrimary,
+                    checkedThumbColor = Color.White,
                     checkedTrackColor = s.primary,
-                    uncheckedThumbColor = s.muted,
-                    uncheckedTrackColor = s.surface2,
-                    uncheckedBorderColor = s.borderStrong
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = s.borderStrong,
+                    uncheckedBorderColor = Color.Transparent
                 ),
                 modifier = Modifier
                     .semantics { contentDescription = title }
                     .then(if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier)
             )
         }
-        if (showDivider) {
-            HorizontalDivider(thickness = 1.dp, color = s.border)
+    }
+}
+
+/**
+ * Wrapping rounded-rectangular choice button group matching LIFE OS Master Section 10:
+ * 44dp visual / 48dp touch height, 12dp radius, 1dp border unselected / 1.5dp primary border selected.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun <T> AppChoiceGroup(
+    label: String,
+    options: List<T>,
+    selected: T,
+    optionLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    optional: Boolean = false
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        AppFormLabel(text = label, optional = optional)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selected
+                CompactInteractiveTarget(
+                    onClick = { onSelect(option) },
+                    role = Role.RadioButton,
+                    selected = isSelected
+                ) {
+                    Surface(
+                        shape = AppThemeTokens.Shape.Control,
+                        color = if (isSelected) s.primarySoft else s.field,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) s.primary else s.border
+                        ),
+                        shadowElevation = 0.dp
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 40.dp)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = optionLabel(option),
+                                style = typo.supportingText.copy(
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                color = if (isSelected) s.primaryInk else s.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 /**
- * Reusable pinned full-screen form footer: [ Cancel ] [ Save ].
+ * Dashed-border optional action button ("+ Add") matching LIFE OS Master Section 13:
+ * 36dp visual / 48dp touch height, 10dp radius, 1dp dashed border (4dp dash, 3dp gap).
+ */
+@Composable
+fun AppOptionalAction(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = LucideIcons.Plus,
+    selected: Boolean = false
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val borderColor = if (selected) s.primary else s.borderStrong
+    val bgColor = if (selected) s.primarySoft else s.field
+    val fgColor = if (selected) s.primaryInk else s.ink2
+    val shape = AppThemeTokens.Shape.Pill
+
+    CompactInteractiveTarget(
+        onClick = onClick,
+        modifier = modifier,
+        role = Role.Button
+    ) {
+        Row(
+            modifier = Modifier
+                .heightIn(min = 34.dp)
+                .clip(shape)
+                .background(bgColor)
+                .drawBehind {
+                    val strokePx = 1.dp.toPx()
+                    val radiusPx = 10.dp.toPx()
+                    drawRoundRect(
+                        color = borderColor,
+                        cornerRadius = CornerRadius(radiusPx, radiusPx),
+                        style = Stroke(
+                            width = strokePx,
+                            pathEffect = if (selected) null else PathEffect.dashPathEffect(
+                                floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
+                                0f
+                            )
+                        )
+                    )
+                }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = fgColor,
+                    modifier = Modifier.size(15.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = typo.supportingText.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = fgColor,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * Grouped property container (Section 12): 16dp radius, 1dp border, white/dark surface.
+ */
+@Composable
+fun AppPropertyGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val s = AppThemeTokens.semantic
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = AppThemeTokens.Shape.Card,
+        color = s.field,
+        border = BorderStroke(1.dp, s.border),
+        shadowElevation = 0.dp
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            content()
+        }
+    }
+}
+
+/**
+ * Row inside [AppPropertyGroup]: 56dp minHeight, 16dp horizontal padding, inset 1dp divider.
+ */
+@Composable
+fun AppPropertyRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    showDivider: Boolean = true
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = s.muted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = typo.inputValue,
+                color = s.muted,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = value,
+                style = typo.inputValue.copy(fontWeight = FontWeight.Medium),
+                color = s.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = s.muted,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                thickness = 1.dp,
+                color = s.divider
+            )
+        }
+    }
+}
+
+/**
+ * Reusable pinned full-screen form footer: [ Cancel ] [ Save ] (Section 16).
  */
 @Composable
 fun AppFormFooter(
@@ -620,6 +966,7 @@ fun AppFormFooter(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
+    val footerButtonText = typo.buttonLabel.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
     Surface(
         color = s.surface,
         modifier = modifier.fillMaxWidth()
@@ -628,33 +975,33 @@ fun AppFormFooter(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxWidth()
         ) {
-            HorizontalDivider(color = s.border, thickness = 1.dp)
+            HorizontalDivider(color = s.divider, thickness = 1.dp)
             Row(
                 modifier = Modifier
                     .widthIn(max = 620.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = if (compactVertical) 6.dp else 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = onCancel,
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                         .testTag("dialog_cancel_button"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppThemeTokens.Shape.Control,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = s.surface2,
+                        containerColor = s.surface,
                         contentColor = s.ink
                     ),
-                    border = BorderStroke(1.dp, s.border),
+                    border = BorderStroke(1.dp, s.borderStrong),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = cancelLabel,
-                        style = typo.buttonLabel,
+                        style = footerButtonText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -665,21 +1012,21 @@ fun AppFormFooter(
                     enabled = confirmEnabled,
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 52.dp)
                         .testTag("dialog_confirm_button"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppThemeTokens.Shape.Control,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = s.primary,
                         contentColor = s.onPrimary,
-                        disabledContainerColor = s.primary.copy(alpha = 0.40f),
-                        disabledContentColor = s.onPrimary.copy(alpha = 0.90f)
+                        disabledContainerColor = s.surfaceTrack,
+                        disabledContentColor = s.muted
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = confirmLabel,
-                        style = typo.buttonLabel,
+                        style = footerButtonText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

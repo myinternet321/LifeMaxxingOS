@@ -147,6 +147,8 @@ fun AreasScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedAreaIds = remember(displayAreas) { displayAreas.map { it.id } }
+        var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+
         AppTopBar(
             title = "Life Areas",
             onBack = onBack,
@@ -154,8 +156,25 @@ fun AreasScreen(
             allDisplayedIds = displayedAreaIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedAreaIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search areas...",
+            searchTestTag = "area_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "area_filter_toggle_button"
+                    )
                     com.example.ui.components.AppCircularIconButton(
                         icon = Icons.Default.Add,
                         contentDescription = "Add Area",
@@ -165,21 +184,6 @@ fun AreasScreen(
                     )
                 }
             }
-        )
-
-        // Unified Search & Filter Bar
-        AppFilterBar(
-            searchQuery = searchQuery,
-            onSearchChange = { searchQuery = it },
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search areas...",
-            searchTestTag = "area_search_input",
-            toggleTestTag = "area_filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
         )
 
         // Removable applied-filter chips
@@ -203,27 +207,38 @@ fun AreasScreen(
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge (if not default)
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { sortState = GlobalSortState() }
+        )
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftStatusFilter by remember(showFilterDrawer, statusFilter) { mutableStateOf(statusFilter) }
         var draftWeightFilter by remember(showFilterDrawer, weightFilter) { mutableStateOf(weightFilter) }
-        val hasDraftAreaFilters = draftStatusFilter != "all" || draftWeightFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftAreaFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftStatusFilter = "all"
                 draftWeightFilter = "all"
             },
             onApply = {
+                sortState = draftSortState
                 statusFilter = draftStatusFilter
                 weightFilter = draftWeightFilter
             },
-            detailedFiltersContent = {
+            filtersContent = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     AppDropdownFilterButton(
                         label = "Status",
@@ -256,23 +271,6 @@ fun AreasScreen(
                     )
                 }
             }
-        )
-
-        // Global Sort Drawer
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = { sortState = it },
-            onClose = { isSortExpanded = false },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge (if not default)
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { sortState = GlobalSortState() }
         )
 
         val listState = rememberPreservedLazyListState(

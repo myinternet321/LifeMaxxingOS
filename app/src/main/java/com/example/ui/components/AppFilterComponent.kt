@@ -16,6 +16,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -29,6 +37,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -99,7 +108,7 @@ fun AppSearchField(
     val typo = AppThemeTypography.typography
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val fieldShape = RoundedCornerShape(12.dp)
+    val fieldShape = AppThemeTokens.Shape.HeaderAction
     val textStyle = typo.inputValue.copy(color = s.ink)
 
     BasicTextField(
@@ -121,11 +130,11 @@ fun AppSearchField(
                     .clip(fieldShape)
                     .background(s.field)
                     .border(
-                        width = 1.dp,
-                        color = if (isFocused) s.primary else s.borderStrong,
+                        width = if (isFocused) 1.5.dp else 1.dp,
+                        color = if (isFocused) s.primary else s.border,
                         shape = fieldShape
                     )
-                    .padding(start = 12.dp, end = if (value.isNotEmpty()) 0.dp else 12.dp),
+                    .padding(start = 14.dp, end = if (value.isNotEmpty()) 4.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
@@ -134,7 +143,7 @@ fun AppSearchField(
                     tint = s.muted,
                     modifier = Modifier.size(AppThemeTokens.IconSize.SearchFilterSort)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(10.dp))
                 Box(
                     modifier = Modifier.weight(1f),
                     contentAlignment = Alignment.CenterStart
@@ -142,7 +151,7 @@ fun AppSearchField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = typo.searchPlaceholder.copy(color = s.muted),
+                            style = typo.searchPlaceholder.copy(color = s.placeholder),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -160,12 +169,20 @@ fun AppSearchField(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = AppIcons.Clear,
-                            contentDescription = null,
-                            tint = s.muted,
-                            modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(AppShapes.Full)
+                                .background(s.surfaceTrack),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = AppIcons.Clear,
+                                contentDescription = null,
+                                tint = s.ink2,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -332,7 +349,7 @@ internal fun AppControlSheetApplyFooter(
         ) {
             Button(
                 onClick = onApply,
-                shape = RoundedCornerShape(12.dp),
+                shape = AppThemeTokens.Shape.ActionButton,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = s.primary,
                     contentColor = s.onPrimary
@@ -340,7 +357,7 @@ internal fun AppControlSheetApplyFooter(
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 50.dp)
+                    .heightIn(min = AppThemeTokens.Form.ButtonHeight)
                     .testTag("sheet_apply_button")
             ) {
                 Text(
@@ -497,6 +514,437 @@ fun AppFilterBottomSheet(
                 },
                 applyLabel = "Apply filters"
             )
+        }
+    }
+}
+
+/**
+ * Header Search action button for expandable app-bar search.
+ */
+@Composable
+fun AppHeaderSearchAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    hasActiveQuery: Boolean = false,
+    testTag: String = "header_search_button"
+) {
+    AppCircularIconButton(
+        icon = AppIcons.Search,
+        contentDescription = "Search",
+        onClick = onClick,
+        style = if (hasActiveQuery) CircularButtonStyle.Tinted else CircularButtonStyle.Neutral,
+        showDot = hasActiveQuery,
+        shape = IconButtonShape.RoundedSquare,
+        modifier = modifier.testTag(testTag)
+    )
+}
+
+/**
+ * Combined Filter & Sort header action button.
+ * Shows an active indicator dot and accessibility state when filters or non-default sorting are applied.
+ */
+@Composable
+fun AppFilterSortAction(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    activeFilterCount: Int = 0,
+    isSortActive: Boolean = false,
+    isOpen: Boolean = false,
+    testTag: String = "filter_toggle_button"
+) {
+    val totalActive = activeFilterCount + if (isSortActive) 1 else 0
+    val isActive = isOpen || totalActive > 0
+    AppCircularIconButton(
+        icon = Icons.Default.Tune,
+        contentDescription = if (isOpen) "Close filter and sort" else "Filter and sort",
+        onClick = onClick,
+        style = if (isActive) CircularButtonStyle.Tinted else CircularButtonStyle.Neutral,
+        showDot = totalActive > 0 && !isOpen,
+        shape = IconButtonShape.RoundedSquare,
+        modifier = modifier
+            .semantics { stateDescription = "$totalActive active" }
+            .testTag(testTag)
+    )
+}
+
+/**
+ * Unified Filter & Sort Modal Bottom Sheet:
+ * - Drag handle, 18sp Semibold "Filter & sort" header + rounded close button
+ * - Sort by dropdown + Order segmented control (using module's exact SortFieldDefinitions)
+ * - Module-specific Filters section
+ * - Sticky 2-column Reset (outlined) + Apply (primary blue) footer (52dp height, 12dp radius)
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> AppFilterSortSheet(
+    visible: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = "Filter & sort",
+    sortOptions: List<SortFieldDefinition<T>> = emptyList(),
+    draftSortState: GlobalSortState = GlobalSortState(),
+    onDraftSortChange: ((GlobalSortState) -> Unit)? = null,
+    onResetDraft: () -> Unit,
+    onApply: () -> Unit,
+    filtersContent: (@Composable () -> Unit)? = null
+) {
+    if (!visible) return
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = s.surface,
+        contentColor = s.ink,
+        tonalElevation = 0.dp,
+        dragHandle = { AppControlSheetDragHandle() },
+        modifier = modifier.testTag("app_filter_bottom_sheet")
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Header: Title + Close button
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 14.dp, top = 4.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = typo.sectionHeading.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
+                    color = s.ink,
+                    modifier = Modifier.semantics { heading() }
+                )
+                AppCircularIconButton(
+                    icon = Icons.Default.Close,
+                    contentDescription = "Close",
+                    onClick = onDismiss,
+                    style = CircularButtonStyle.Neutral,
+                    shape = IconButtonShape.RoundedSquare,
+                    size = 38.dp,
+                    modifier = Modifier.testTag("sheet_close_button")
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (sortOptions.isNotEmpty() && onDraftSortChange != null) {
+                    val activeOption = sortOptions.find { it.id == draftSortState.fieldId } ?: sortOptions.first()
+                    AppSortSelector(
+                        options = sortOptions,
+                        selectedFieldId = activeOption.id,
+                        onSelectField = { newId ->
+                            val picked = sortOptions.find { it.id == newId } ?: activeOption
+                            onDraftSortChange(GlobalSortState(fieldId = picked.id, direction = picked.defaultDirection))
+                        }
+                    )
+                    AppSortOrderControl(
+                        direction = draftSortState.direction,
+                        descLabel = activeOption.descLabel,
+                        ascLabel = activeOption.ascLabel,
+                        onDirectionChange = { dir ->
+                            onDraftSortChange(draftSortState.copy(direction = dir))
+                        }
+                    )
+                }
+
+                if (filtersContent != null) {
+                    Text(
+                        text = "Filters",
+                        style = typo.subsectionHeading.copy(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+                        color = s.ink,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .semantics { heading() }
+                    )
+                    filtersContent()
+                }
+            }
+
+            AppFilterSheetFooter(
+                onReset = onResetDraft,
+                onApply = {
+                    onApply()
+                    onDismiss()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun <T> AppSortSelector(
+    options: List<SortFieldDefinition<T>>,
+    selectedFieldId: String,
+    onSelectField: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.find { it.id == selectedFieldId }?.label ?: options.firstOrNull()?.label ?: ""
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "Sort by",
+            style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+            color = s.muted
+        )
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppShapes.Control,
+                color = s.field,
+                border = BorderStroke(1.dp, s.border),
+                shadowElevation = 0.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.DropdownList) { expanded = true }
+                        .semantics { contentDescription = "Sort by, $selectedLabel" }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = selectedLabel,
+                        style = typo.inputValue.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        color = s.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = s.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            AppSelectionMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                items = options.map { AppSelectionMenuItem(key = it.id, label = it.label) },
+                selectedKey = selectedFieldId,
+                onSelect = onSelectField
+            )
+        }
+    }
+}
+
+@Composable
+fun AppSortOrderControl(
+    direction: SortDirection,
+    descLabel: String,
+    ascLabel: String,
+    onDirectionChange: (SortDirection) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val items = listOf(
+        SortDirection.DESCENDING to descLabel,
+        SortDirection.ASCENDING to ascLabel
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "Order",
+            style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+            color = s.muted
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .heightIn(min = 48.dp)
+                .selectableGroup()
+                .clip(AppShapes.Control)
+                .background(s.surfaceTrack)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (dir, label) ->
+                val isSelected = dir == direction
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(AppShapes.Pill)
+                        .background(if (isSelected) (if (s.isDark) s.surface2 else s.surface) else Color.Transparent)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.RadioButton,
+                            onClick = { onDirectionChange(dir) }
+                        )
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                tint = s.ink,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Text(
+                            text = label,
+                            style = typo.supportingText.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = if (isSelected) s.ink else s.muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AppFilterChoiceGroup(
+    label: String,
+    options: List<Pair<String, String>>,
+    selectedKey: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = typo.supportingText.copy(fontSize = 12.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
+            color = s.muted
+        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            options.forEach { (key, display) ->
+                val isSelected = key.equals(selectedKey, ignoreCase = true)
+                CompactInteractiveTarget(
+                    onClick = { onSelect(key) },
+                    role = Role.RadioButton,
+                    selected = isSelected
+                ) {
+                    Surface(
+                        shape = AppShapes.Pill,
+                        color = if (isSelected) s.primarySoft else s.field,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) s.primary else s.border
+                        ),
+                        shadowElevation = 0.dp
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 38.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = display,
+                                style = typo.supportingText.copy(
+                                    fontSize = 13.sp,
+                                    lineHeight = 20.sp,
+                                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+                                ),
+                                color = if (isSelected) s.primaryInk else s.ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppFilterSheetFooter(
+    onReset: () -> Unit,
+    onApply: () -> Unit,
+    modifier: Modifier = Modifier,
+    resetLabel: String = "Reset",
+    applyLabel: String = "Apply"
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val btnStyle = typo.buttonLabel.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    Column(modifier = modifier.fillMaxWidth().background(s.surface)) {
+        HorizontalDivider(thickness = 1.dp, color = s.divider)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedButton(
+                onClick = onReset,
+                shape = AppShapes.Control,
+                border = BorderStroke(1.dp, s.borderStrong),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = s.surface,
+                    contentColor = s.ink
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp)
+                    .testTag("sheet_reset_button")
+            ) {
+                Text(text = resetLabel, style = btnStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Button(
+                onClick = onApply,
+                shape = AppShapes.Control,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = s.primary,
+                    contentColor = s.onPrimary
+                ),
+                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 52.dp)
+                    .testTag("sheet_apply_button")
+            ) {
+                Text(text = applyLabel, style = btnStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

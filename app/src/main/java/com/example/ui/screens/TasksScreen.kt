@@ -85,7 +85,6 @@ import com.example.ui.components.GlobalSortEngine
 import com.example.ui.components.GlobalSortState
 import com.example.ui.components.SortDirection
 import com.example.ui.components.SlidingPillTabControl
-import com.example.ui.components.staggeredEntrance
 import com.example.ui.components.tactileBounce
 import com.example.data.model.Area
 import com.example.data.model.Reminder
@@ -203,7 +202,9 @@ fun TasksScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedTaskIds = remember(displayTasks) { displayTasks.map { it.id } }
-        // Sticky Header
+        var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + Add
         AppTopBar(
             title = "Tasks",
             onBack = onBack,
@@ -211,8 +212,25 @@ fun TasksScreen(
             allDisplayedIds = displayedTaskIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedTaskIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = onSearchChange,
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search tasks...",
+            searchTestTag = "task_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     com.example.ui.components.AppCircularIconButton(
                         icon = Icons.Default.Add,
                         contentDescription = "Add Task",
@@ -222,23 +240,6 @@ fun TasksScreen(
                     )
                 }
             }
-        )
-
-        var isSortExpanded by remember { mutableStateOf(false) }
-
-        // Unified Search & Filter Bar
-        AppFilterBar(
-            searchQuery = searchQuery,
-            onSearchChange = onSearchChange,
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search tasks...",
-            searchTestTag = "task_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
         )
 
         // Active | Completed | All Segmented Tabs
@@ -273,31 +274,54 @@ fun TasksScreen(
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge (if not default)
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { onSortStateChange(GlobalSortState()) }
+        )
+
+        // Combined Filter & Sort Bottom Sheet (draft state committed only on Apply)
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
         var draftPriorityFilter by remember(showFilterDrawer, priorityFilter) { mutableStateOf(priorityFilter) }
         var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
-        val hasDraftFilters = draftAreaFilter != "all" || draftPriorityFilter != "all" || draftDateFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftAreaFilter = "all"
                 draftPriorityFilter = "all"
                 draftDateFilter = "all"
             },
             onApply = {
+                onSortStateChange(draftSortState)
                 onAreaFilterChange(draftAreaFilter)
                 onPriorityFilterChange(draftPriorityFilter)
                 onDateFilterChange(draftDateFilter)
             },
-            detailedFiltersContent = {
-                // Row 1: Area & Priority side by side
+            filtersContent = {
+                com.example.ui.components.AppFilterChoiceGroup(
+                    label = "Priority",
+                    options = listOf(
+                        "all" to "All priorities",
+                        "Low" to "Low",
+                        "Medium" to "Medium",
+                        "High" to "High",
+                        "Critical" to "Critical"
+                    ),
+                    selectedKey = draftPriorityFilter,
+                    onSelect = { draftPriorityFilter = it }
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     val areaOptions = listOf("all" to "All areas") + activeAreas.map { it.id to it.name }
                     AppDropdownFilterButton(
@@ -309,85 +333,52 @@ fun TasksScreen(
                         modifier = Modifier.weight(1f)
                     )
 
-                    val priorityOptions = listOf(
-                        "all" to "All priorities",
-                        "Critical" to "Critical",
-                        "High" to "High",
-                        "Medium" to "Medium",
-                        "Low" to "Low"
+                    val dateOptions = listOf(
+                        "all" to "Any date",
+                        "today" to "Today",
+                        "upcoming" to "Upcoming",
+                        "overdue" to "Overdue"
                     )
                     AppDropdownFilterButton(
-                        label = "Priority",
-                        selectedValue = draftPriorityFilter,
-                        options = priorityOptions,
-                        onOptionSelected = { draftPriorityFilter = it },
-                        isHighlighted = draftPriorityFilter != "all",
+                        label = "Date",
+                        selectedValue = draftDateFilter,
+                        options = dateOptions,
+                        onOptionSelected = { draftDateFilter = it },
+                        isHighlighted = draftDateFilter != "all",
                         modifier = Modifier.weight(1f)
                     )
                 }
-
-                // Row 2: Date full width
-                val dateOptions = listOf(
-                    "all" to "Any date",
-                    "today" to "Today",
-                    "upcoming" to "Upcoming",
-                    "overdue" to "Overdue"
-                )
-                AppDropdownFilterButton(
-                    label = "Date",
-                    selectedValue = draftDateFilter,
-                    options = dateOptions,
-                    onOptionSelected = { draftDateFilter = it },
-                    isHighlighted = draftDateFilter != "all",
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         )
 
-        // Global Sort Bar (Dedicated, decoupled from filtering)
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = onSortStateChange,
-            onClose = { isSortExpanded = false },
-            title = "Sort tasks",
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge (if not default)
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { onSortStateChange(GlobalSortState()) }
-        )
-
-        // Scrollable List
-        val listState = com.example.ui.components.rememberPreservedLazyListState(
-            itemCount = displayTasks.size,
-            filterOrSortKey = displayTasks
-        )
-        LazyColumn(
-            state = listState,
+        // Scrollable List with consistent directional slide on tab click and horizontal swipe
+        com.example.ui.components.AppTabContent(
+            tabKeys = listOf("Active", "Completed", "All"),
+            selectedKey = selectedSegment,
+            onSelect = { tab ->
+                onStatusFilterChange(
+                    when (tab) {
+                        "Active" -> "open"
+                        "Completed" -> "done"
+                        else -> "all"
+                    }
+                )
+            },
+            label = "tasks_tab_transition",
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .horizontalTabSwipe(
-                    tabKeys = listOf("Active", "Completed", "All"),
-                    selectedKey = selectedSegment,
-                    onSelect = { tab ->
-                        onStatusFilterChange(
-                            when (tab) {
-                                "Active" -> "open"
-                                "Completed" -> "done"
-                                else -> "all"
-                            }
-                        )
-                    }
-                ),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        ) { _ ->
+            val listState = com.example.ui.components.rememberPreservedLazyListState(
+                itemCount = displayTasks.size,
+                filterOrSortKey = displayTasks
+            )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             if (displayTasks.isEmpty()) {
                 item {
                     Card(
@@ -524,6 +515,7 @@ fun TasksScreen(
                             if (taskReminders.isNotEmpty()) onOpenReminder(taskReminders.first())
                             else onAddReminderForTask(task)
                         },
+                        showFooter = !task.done,
                         isSelected = isSelected,
                         onClick = {
                             if (inSelectionMode) onToggleSelection(task.id) else onEditTask(task)
@@ -531,8 +523,7 @@ fun TasksScreen(
                         onLongClick = {
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                             if (!inSelectionMode) onStartMultiSelect("tasks", task.id) else onToggleSelection(task.id)
-                        },
-                        modifier = Modifier.staggeredEntrance(index = index)
+                        }
                     )
                 }
             }
@@ -540,6 +531,7 @@ fun TasksScreen(
             item {
                 Spacer(modifier = Modifier.height(64.dp))
             }
+        }
         }
     }
 }

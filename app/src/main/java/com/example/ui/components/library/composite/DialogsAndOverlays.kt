@@ -80,16 +80,16 @@ fun AppAlertDialog(
     val typo = AppThemeTypography.typography
     val fontScale = LocalDensity.current.fontScale
 
-    val dialogSurface = if (s.isDark) Color(0xFF212736) else Color(0xFFFFFFFF)
-    val titleColor = if (s.isDark) Color(0xFFF1F5F9) else Color(0xFF202536)
-    val bodyColor = if (s.isDark) Color(0xFFB4C0D2) else Color(0xFF59647E)
-    val borderColor = if (s.isDark) Color(0xFF384359) else Color(0xFFD5DFF0)
-    val safeBg = if (s.isDark) Color(0xFF2B3D61) else Color(0xFFEDF4FF)
-    val safeText = if (s.isDark) Color(0xFFB9D0FF) else Color(0xFF1D4ED8)
-    val destructiveText = if (s.isDark) Color(0xFFFFAAA8) else Color(0xFFB42318)
+    val dialogSurface = s.surface
+    val titleColor = s.ink
+    val bodyColor = s.muted
+    val borderColor = s.border
+    val safeBg = s.primarySoft
+    val safeText = s.primaryInk
+    val destructiveText = s.danger
 
-    val dialogShape = RoundedCornerShape(20.dp)
-    val buttonShape = RoundedCornerShape(12.dp)
+    val dialogShape = AppThemeTokens.Shape.Dialog
+    val buttonShape = AppThemeTokens.Shape.ActionButton
     val buttonTextStyle = typo.buttonLabel.copy(
         fontSize = 14.sp,
         lineHeight = 20.sp,

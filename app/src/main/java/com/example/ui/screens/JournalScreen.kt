@@ -671,7 +671,9 @@ private fun JournalListingView(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedJournalIds = remember(displayEntries) { displayEntries.map { it.id } }
-        // Sticky Header with Title and '+' action
+        var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + '+' action
         AppTopBar(
             title = "Daily Journal",
             onBack = onBack,
@@ -679,8 +681,25 @@ private fun JournalListingView(
             allDisplayedIds = displayedJournalIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedJournalIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = { searchQuery = it },
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search notes...",
+            searchTestTag = "journal_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     com.example.ui.components.AppCircularIconButton(
                         icon = com.example.ui.components.AppIcons.Add,
                         contentDescription = "New Note",
@@ -690,21 +709,6 @@ private fun JournalListingView(
                     )
                 }
             }
-        )
-
-        // Unified Filter Bar
-        AppFilterBar(
-            searchQuery = searchQuery,
-            onSearchChange = { searchQuery = it },
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search notes...",
-            searchTestTag = "journal_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
         )
 
         // Removable applied-filter chips
@@ -726,51 +730,44 @@ private fun JournalListingView(
             }
         )
 
-        // Filter Bottom Sheet (draft state committed only on Apply filters)
+        // Active Sort Indicator Badge
+        AppActiveSortSummary(
+            sortState = sortState,
+            options = sortOptions,
+            onResetSort = { sortState = GlobalSortState() }
+        )
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = draftDateFilter != "all",
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = sortOptions,
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftDateFilter = "all"
             },
             onApply = {
+                sortState = draftSortState
                 dateFilter = draftDateFilter
             },
-            detailedFiltersContent = {
-                AppDropdownFilterButton(
+            filtersContent = {
+                com.example.ui.components.AppFilterChoiceGroup(
                     label = "Date",
-                    selectedValue = draftDateFilter,
                     options = listOf(
                         "all" to "All time",
                         "today" to "Today",
                         "week" to "This week",
                         "month" to "This month"
                     ),
-                    onOptionSelected = { draftDateFilter = it },
-                    isHighlighted = draftDateFilter != "all",
-                    modifier = Modifier.fillMaxWidth()
+                    selectedKey = draftDateFilter,
+                    onSelect = { draftDateFilter = it }
                 )
             }
-        )
-
-        // Global Sort Drawer
-        GlobalSortDrawer(
-            visible = isSortExpanded,
-            sortState = sortState,
-            options = sortOptions,
-            onSortStateChange = { sortState = it },
-            onClose = { isSortExpanded = false },
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-        )
-
-        // Active Sort Indicator Badge
-        AppActiveSortSummary(
-            sortState = sortState,
-            options = sortOptions,
-            onResetSort = { sortState = GlobalSortState() }
         )
 
         // Scrollable Notes List

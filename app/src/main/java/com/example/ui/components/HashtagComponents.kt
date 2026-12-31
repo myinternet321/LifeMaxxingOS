@@ -181,9 +181,9 @@ fun AppTagChip(
     val cleanLabel = HashtagUtils.normalize(tag).ifBlank { tag.trim().removePrefix("#") }
     if (cleanLabel.isBlank()) return
 
-    val chipBg = if (s.isDark) s.primarySoft else Color(0xFFEAF1FF)
-    val chipInk = if (s.isDark) s.primaryInk else Color(0xFF1D4ED8)
-    val chipBorder = if (s.isDark) s.primary.copy(alpha = 0.35f) else Color(0xFFC8DCFF)
+    val chipBg = s.primarySoft
+    val chipInk = s.primaryInk
+    val chipBorder = s.primary.copy(alpha = 0.25f)
     val chipShape = RoundedCornerShape(8.dp)
 
     Row(
@@ -200,7 +200,7 @@ fun AppTagChip(
         Text(
             text = cleanLabel,
             style = typo.supportingText.copy(
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium
             ),
@@ -221,7 +221,7 @@ fun AppTagChip(
                     imageVector = LucideIcons.X,
                     contentDescription = null,
                     tint = chipInk,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
@@ -256,58 +256,28 @@ fun HashtagPickerField(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = typo.supportingText.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                color = s.muted
-            )
-            TextButton(
-                onClick = { showManageSheet = true },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                modifier = Modifier
-                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
-                    .testTag(testTag)
-            ) {
-                Icon(
-                    imageVector = LucideIcons.Plus,
-                    contentDescription = null,
-                    tint = s.primaryInk,
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Add tag",
-                    style = typo.buttonLabel,
-                    color = s.primaryInk
-                )
-            }
-        }
+        AppFormLabel(text = label, optional = true)
 
-        if (selectedHashtags.isNotEmpty()) {
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                selectedHashtags.forEach { tag ->
-                    AppTagChip(
-                        tag = tag,
-                        onRemove = { removeTag(tag) },
-                        testTag = "selected_hashtag_$tag"
-                    )
-                }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            selectedHashtags.forEach { tag ->
+                AppTagChip(
+                    tag = tag,
+                    onRemove = { removeTag(tag) },
+                    testTag = "selected_hashtag_$tag"
+                )
             }
+            AppOptionalAction(
+                label = "Add",
+                onClick = { showManageSheet = true },
+                modifier = Modifier.testTag(testTag)
+            )
         }
     }
 

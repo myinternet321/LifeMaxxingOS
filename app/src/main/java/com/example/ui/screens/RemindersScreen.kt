@@ -196,7 +196,15 @@ fun RemindersScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         val displayedReminderIds = remember(sortedReminders) { sortedReminders.map { it.id } }
-        // Sticky Header with Title & Action Button
+        var isSearchActive by remember { mutableStateOf(searchQuery.isNotEmpty()) }
+        val activeFilterCount = (if (statusFilter != "all") 1 else 0) +
+            (if (areaFilter != "all") 1 else 0) +
+            (if (priorityFilter != "all") 1 else 0) +
+            (if (dateFilter != "all") 1 else 0) +
+            (if (timeOfDayFilter != "all") 1 else 0) +
+            (if (sourceFilter != "all") 1 else 0)
+
+        // Sticky Header with Expandable Search + Combined Filter & Sort + Add
         AppTopBar(
             title = "Reminders",
             onBack = onBack,
@@ -204,8 +212,25 @@ fun RemindersScreen(
             allDisplayedIds = displayedReminderIds,
             onSelectAllToggle = { onToggleSelectAll?.invoke(displayedReminderIds) },
             onClearMultiSelect = onClearMultiSelect,
+            searchActive = isSearchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = onSearchQueryChange,
+            onSearchActiveChange = { isSearchActive = it },
+            searchPlaceholder = "Search reminders, tasks, notes...",
+            searchTestTag = "reminder_search_input",
             actions = {
                 if (!inSelectionMode) {
+                    com.example.ui.components.AppHeaderSearchAction(
+                        onClick = { isSearchActive = true },
+                        hasActiveQuery = searchQuery.isNotBlank()
+                    )
+                    com.example.ui.components.AppFilterSortAction(
+                        onClick = { showFilterDrawer = true },
+                        activeFilterCount = activeFilterCount,
+                        isSortActive = !sortState.isDefault(),
+                        isOpen = showFilterDrawer,
+                        testTag = "filter_toggle_button"
+                    )
                     AppCircularIconButton(
                         icon = Icons.Default.Add,
                         contentDescription = "Add Reminder",
@@ -228,30 +253,6 @@ fun RemindersScreen(
             selectedKey = viewMode,
             onSelect = onViewModeChange,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        var isSortExpanded by remember { mutableStateOf(false) }
-
-        val activeFilterCount = (if (statusFilter != "all") 1 else 0) +
-            (if (areaFilter != "all") 1 else 0) +
-            (if (priorityFilter != "all") 1 else 0) +
-            (if (dateFilter != "all") 1 else 0) +
-            (if (timeOfDayFilter != "all") 1 else 0) +
-            (if (sourceFilter != "all") 1 else 0)
-
-        // Unified Search & Filter Bar
-        AppFilterBar(
-            searchQuery = searchQuery,
-            onSearchChange = onSearchQueryChange,
-            isFilterDrawerOpen = showFilterDrawer,
-            onToggleFilterDrawer = { showFilterDrawer = !showFilterDrawer },
-            activeFilterCount = activeFilterCount,
-            searchPlaceholder = "Search reminders, tasks, notes...",
-            searchTestTag = "reminder_search_input",
-            toggleTestTag = "filter_toggle_button",
-            isSortExpanded = isSortExpanded,
-            onToggleSort = { isSortExpanded = !isSortExpanded },
-            isSortActive = !sortState.isDefault()
         )
 
         // Removable applied-filter chips
@@ -295,23 +296,30 @@ fun RemindersScreen(
             }
         )
 
-        // Filter Bottom Sheet
+        if (viewMode == "list" || viewMode == "grouped") {
+            AppActiveSortSummary(
+                sortState = sortState,
+                options = sortOptions,
+                onResetSort = { onSortStateChange(GlobalSortState()) }
+            )
+        }
+
+        // Combined Filter & Sort Bottom Sheet
+        var draftSortState by remember(showFilterDrawer, sortState) { mutableStateOf(sortState) }
         var draftStatusFilter by remember(showFilterDrawer, statusFilter) { mutableStateOf(statusFilter) }
         var draftAreaFilter by remember(showFilterDrawer, areaFilter) { mutableStateOf(areaFilter) }
         var draftPriorityFilter by remember(showFilterDrawer, priorityFilter) { mutableStateOf(priorityFilter) }
         var draftDateFilter by remember(showFilterDrawer, dateFilter) { mutableStateOf(dateFilter) }
         var draftTimeOfDayFilter by remember(showFilterDrawer, timeOfDayFilter) { mutableStateOf(timeOfDayFilter) }
-        val hasDraftReminderFilters = draftStatusFilter != "all" ||
-            draftAreaFilter != "all" ||
-            draftPriorityFilter != "all" ||
-            draftDateFilter != "all" ||
-            draftTimeOfDayFilter != "all"
 
-        AppFilterDrawer(
+        com.example.ui.components.AppFilterSortSheet(
             visible = showFilterDrawer,
-            hasActiveFilters = hasDraftReminderFilters,
             onDismiss = { showFilterDrawer = false },
-            onResetAll = {
+            sortOptions = if (viewMode == "list" || viewMode == "grouped") sortOptions else emptyList(),
+            draftSortState = draftSortState,
+            onDraftSortChange = { draftSortState = it },
+            onResetDraft = {
+                draftSortState = GlobalSortState()
                 draftStatusFilter = "all"
                 draftAreaFilter = "all"
                 draftPriorityFilter = "all"
@@ -319,13 +327,16 @@ fun RemindersScreen(
                 draftTimeOfDayFilter = "all"
             },
             onApply = {
+                if (viewMode == "list" || viewMode == "grouped") {
+                    onSortStateChange(draftSortState)
+                }
                 onStatusFilterChange(draftStatusFilter)
                 onAreaFilterChange(draftAreaFilter)
                 onPriorityFilterChange(draftPriorityFilter)
                 onDateFilterChange(draftDateFilter)
                 onTimeOfDayFilterChange(draftTimeOfDayFilter)
             },
-            detailedFiltersContent = {
+            filtersContent = {
                 val statusOptions = listOf(
                     "all" to "All status",
                     "today" to "Today",
@@ -421,37 +432,17 @@ fun RemindersScreen(
             }
         )
 
-        // Global Sort Bar (Dedicated, completely separate from filters)
-        if (viewMode == "list" || viewMode == "grouped") {
-            GlobalSortDrawer(
-                visible = isSortExpanded,
-                sortState = sortState,
-                options = sortOptions,
-                onSortStateChange = onSortStateChange,
-                onClose = { isSortExpanded = false },
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-            )
-
-            // Active Sort Indicator Badge (if not default)
-            AppActiveSortSummary(
-                sortState = sortState,
-                options = sortOptions,
-                onResetSort = { onSortStateChange(GlobalSortState()) }
-            )
-        }
-
-        // Main Content Area based on ViewMode (supports horizontal swipe between tabs)
-        Box(
+        // Main Content Area based on ViewMode (consistent directional slide on tab click and swipe)
+        com.example.ui.components.AppTabContent(
+            tabKeys = listOf("list", "grouped", "timeline", "calendar"),
+            selectedKey = viewMode,
+            onSelect = onViewModeChange,
+            label = "reminders_tab_transition",
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .horizontalTabSwipe(
-                    tabKeys = listOf("list", "grouped", "timeline", "calendar"),
-                    selectedKey = viewMode,
-                    onSelect = onViewModeChange
-                )
-        ) {
-        when (viewMode) {
+        ) { activeViewMode ->
+        when (activeViewMode) {
             "grouped" -> {
                 GroupedRemindersView(
                     reminders = sortedReminders,
@@ -1223,11 +1214,7 @@ fun ReminderItemCard(
     } else {
         BorderStroke(1.dp, s.borderStrong)
     }
-    val cardContainerColor = if (isSelected) {
-        if (s.isDark) s.primarySoft else androidx.compose.ui.graphics.Color(0xFFEDF4FF)
-    } else {
-        s.surface
-    }
+    val cardContainerColor = if (isSelected) s.primarySoft else s.surface
 
     val (scheduleStatusLabel, scheduleStatusStyle, scheduleStatusIcon) = when {
         isDismissed -> Triple("Dismissed", ChipStyle.Neutral, Icons.Default.Close)

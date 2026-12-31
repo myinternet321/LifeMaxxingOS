@@ -1,60 +1,31 @@
 package com.example.ui.theme
 
-import android.os.Build
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontSynthesis
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-// Variations require API 26. Below that, declare only the bundled default (400) face:
-// synthesis is an approximation, not exact 500/600/700/800 static-weight rendering.
-@OptIn(ExperimentalTextApi::class)
-val PlusJakartaSansFontFamily: FontFamily = if (Build.VERSION.SDK_INT >= 26) {
-    FontFamily(
-        Font(
-            resId = R.font.plus_jakarta_sans,
-            weight = FontWeight.Normal,
-            variationSettings = FontVariation.Settings(FontVariation.weight(400))
-        ),
-        Font(
-            resId = R.font.plus_jakarta_sans,
-            weight = FontWeight.Medium,
-            variationSettings = FontVariation.Settings(FontVariation.weight(500))
-        ),
-        Font(
-            resId = R.font.plus_jakarta_sans,
-            weight = FontWeight.SemiBold,
-            variationSettings = FontVariation.Settings(FontVariation.weight(600))
-        ),
-        Font(
-            resId = R.font.plus_jakarta_sans,
-            weight = FontWeight.Bold,
-            variationSettings = FontVariation.Settings(FontVariation.weight(700))
-        ),
-        Font(
-            resId = R.font.plus_jakarta_sans,
-            weight = FontWeight.ExtraBold,
-            variationSettings = FontVariation.Settings(FontVariation.weight(800))
-        )
-    )
-} else {
-    FontFamily(Font(resId = R.font.plus_jakarta_sans, weight = FontWeight.Normal))
-}
+// LIFE OS Master Design System Font Family: bundled static Poppins weights (400/500/600/700)
+val PoppinsFontFamily: FontFamily = FontFamily(
+    Font(resId = R.font.poppins_regular, weight = FontWeight.Normal),
+    Font(resId = R.font.poppins_medium, weight = FontWeight.Medium),
+    Font(resId = R.font.poppins_semibold, weight = FontWeight.SemiBold),
+    Font(resId = R.font.poppins_bold, weight = FontWeight.Bold)
+)
 
-// Primary application font family & backward-compatible alias
-val AppFontFamily: FontFamily = PlusJakartaSansFontFamily
-val InterFontFamily: FontFamily = PlusJakartaSansFontFamily
+// Primary application font family & backward-compatible aliases
+val AppFontFamily: FontFamily = PoppinsFontFamily
+val PlusJakartaSansFontFamily: FontFamily = PoppinsFontFamily
+val InterFontFamily: FontFamily = PoppinsFontFamily
 
 private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float = 0f) = TextStyle(
     fontFamily = AppFontFamily,
@@ -65,23 +36,23 @@ private fun style(size: Int, leading: Int, weight: FontWeight, trackingEm: Float
     letterSpacing = trackingEm.em
 )
 
-// Centralized Material 3 typography scale (Roboto, compact native Android hierarchy).
+// Centralized Material 3 typography scale (Poppins, LIFE OS Master hierarchy).
 val Typography = Typography(
-    displayLarge = style(28, 36, FontWeight.SemiBold, -0.02f),
-    displayMedium = style(24, 32, FontWeight.SemiBold, -0.02f),
-    displaySmall = style(20, 28, FontWeight.SemiBold, -0.015f),
-    headlineLarge = style(20, 28, FontWeight.SemiBold, -0.015f),  // screen title / stat value
-    headlineMedium = style(20, 28, FontWeight.SemiBold, -0.015f), // screen title
-    headlineSmall = style(16, 22, FontWeight.SemiBold, -0.01f),   // section heading
-    titleLarge = style(20, 28, FontWeight.SemiBold, -0.015f),     // ScreenTitle
-    titleMedium = style(16, 22, FontWeight.SemiBold, -0.01f),     // SectionHeading
+    displayLarge = style(28, 34, FontWeight.SemiBold, -0.01f),
+    displayMedium = style(26, 32, FontWeight.SemiBold, -0.01f),
+    displaySmall = style(22, 28, FontWeight.SemiBold, -0.01f),
+    headlineLarge = style(26, 32, FontWeight.SemiBold, -0.01f),   // main tab title / hero stat
+    headlineMedium = style(22, 28, FontWeight.SemiBold, -0.01f),  // sheet / form title
+    headlineSmall = style(18, 24, FontWeight.SemiBold, -0.01f),   // section heading
+    titleLarge = style(20, 26, FontWeight.SemiBold, -0.01f),      // ScreenTitle
+    titleMedium = style(16, 22, FontWeight.SemiBold, -0.005f),    // SectionHeading
     titleSmall = style(15, 21, FontWeight.SemiBold, 0f),          // SubsectionHeading
-    bodyLarge = style(14, 20, FontWeight.Normal, 0f),             // Body / InputValue
-    bodyMedium = style(14, 20, FontWeight.Normal, 0f),            // Body
-    bodySmall = style(13, 18, FontWeight.Normal, 0f),             // SupportingText
-    labelLarge = style(14, 20, FontWeight.Medium, 0f),            // ButtonLabel
-    labelMedium = style(12, 16, FontWeight.Medium, 0f),           // BadgeLabel / NavigationLabel
-    labelSmall = style(12, 16, FontWeight.Medium, 0f)             // NavigationLabel / SectionLabel
+    bodyLarge = style(15, 22, FontWeight.Normal, 0f),             // Primary row / body
+    bodyMedium = style(14, 21, FontWeight.Normal, 0f),            // Body / InputValue
+    bodySmall = style(12, 17, FontWeight.Normal, 0f),             // SupportingText / Meta
+    labelLarge = style(15, 20, FontWeight.SemiBold, 0f),          // Action ButtonLabel
+    labelMedium = style(12, 16, FontWeight.Medium, 0f),           // NavigationLabel / Chip
+    labelSmall = style(11, 15, FontWeight.SemiBold, 0.04f)        // BadgeLabel / Eyebrow
 )
 
 @Immutable
@@ -119,19 +90,19 @@ data class ExtendedTypography(
     val labelExtraSmall: TextStyle
 )
 
-private val CanonicalScreenTitle = style(20, 28, FontWeight.SemiBold, -0.015f)
-private val CanonicalSectionHeading = style(16, 22, FontWeight.SemiBold, -0.01f)
+private val CanonicalScreenTitle = style(20, 26, FontWeight.SemiBold, -0.01f)
+private val CanonicalSectionHeading = style(18, 24, FontWeight.SemiBold, -0.01f)
 private val CanonicalSubsectionHeading = style(15, 21, FontWeight.SemiBold, 0f)
-private val CanonicalCardTitle = style(14, 20, FontWeight.Medium, 0f)
-private val CanonicalSettingsRowTitle = style(14, 20, FontWeight.Medium, 0f)
-private val CanonicalBody = style(14, 20, FontWeight.Normal, 0f)
+private val CanonicalCardTitle = style(15, 21, FontWeight.Medium, 0f)
+private val CanonicalSettingsRowTitle = style(15, 21, FontWeight.Medium, 0f)
+private val CanonicalBody = style(14, 21, FontWeight.Normal, 0f)
 private val CanonicalInputValue = style(14, 20, FontWeight.Normal, 0f)
 private val CanonicalSearchPlaceholder = style(14, 20, FontWeight.Normal, 0f)
-private val CanonicalSupportingText = style(13, 18, FontWeight.Normal, 0f)
-private val CanonicalSectionLabel = style(12, 16, FontWeight.SemiBold, 0.04f)
-private val CanonicalButtonLabel = style(14, 20, FontWeight.Medium, 0f)
+private val CanonicalSupportingText = style(12, 17, FontWeight.Normal, 0f)
+private val CanonicalSectionLabel = style(12, 16, FontWeight.SemiBold, 0.08f)
+private val CanonicalButtonLabel = style(15, 20, FontWeight.SemiBold, 0f)
 private val CanonicalNavigationLabel = style(12, 16, FontWeight.Medium, 0f)
-private val CanonicalBadgeLabel = style(12, 16, FontWeight.Medium, 0f)
+private val CanonicalBadgeLabel = style(11, 15, FontWeight.SemiBold, 0f)
 
 val AppTypographyTokens = ExtendedTypography(
     screenTitle = CanonicalScreenTitle,

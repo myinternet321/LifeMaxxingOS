@@ -148,15 +148,19 @@ fun DashboardScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Greeting & Date Banner
+            // Hero Summary Banner (LIFE OS Master 24dp Hero Card)
             val semantic = com.example.ui.theme.AppThemeTokens.semantic
+            val heroShape = com.example.ui.theme.AppThemeTokens.Shape.HeroCard
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(com.example.ui.theme.AppThemeTokens.Shape.Card)
-                    .background(semantic.surface)
-                    .border(1.dp, semantic.border, com.example.ui.theme.AppThemeTokens.Shape.Card)
-                    .padding(18.dp)
+                    .clip(heroShape)
+                    .background(semantic.heroSurface)
+                    .then(
+                        if (!semantic.isDark) Modifier.border(1.dp, semantic.border, heroShape)
+                        else Modifier
+                    )
+                    .padding(20.dp)
             ) {
                 Column {
                     Row(
@@ -236,9 +240,9 @@ fun DashboardScreen(
 
             // 2. TODAY OVERVIEW — FIRST PRIORITY
             Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
+                shape = com.example.ui.theme.AppThemeTokens.Shape.CardGroup,
+                colors = CardDefaults.cardColors(containerColor = semantic.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, semantic.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -731,25 +735,34 @@ private fun QuickButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val extended = LocalExtendedColors.current
+    val s = com.example.ui.theme.AppThemeTokens.semantic
+    val shape = com.example.ui.theme.AppThemeTokens.Shape.HeaderAction
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, extended.line, RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(s.surface)
+            .border(1.dp, s.border, shape)
             .tactileBounce(onClick = onClick)
             .padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(com.example.ui.theme.AppThemeTokens.IconSize.Toolbar)
-        )
-        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(com.example.ui.theme.AppThemeTokens.Shape.TileIcon)
+                .background(s.primarySoft),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = s.primaryInk,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = label,
             fontSize = 11.sp,
@@ -770,10 +783,11 @@ private fun TodayMetricTile(
     onClick: () -> Unit
 ) {
     val extended = LocalExtendedColors.current
+    val s = com.example.ui.theme.AppThemeTokens.semantic
     Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, extended.line),
+        shape = com.example.ui.theme.AppThemeTokens.Shape.HeaderAction,
+        colors = CardDefaults.cardColors(containerColor = s.surface2),
+        border = androidx.compose.foundation.BorderStroke(1.dp, s.border),
         modifier = modifier.tactileBounce(onClick = onClick)
     ) {
         Column(
