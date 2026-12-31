@@ -306,132 +306,7 @@ fun DashboardScreen(
                 }
             }
 
-            // 3. NEXT UP (Next best action + upcoming queue)
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Next Up",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                        CompactOutlinedButton(
-                            onClick = { onNavigate("tasks") },
-                            text = "View all"
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Persistent task list so completing a task NEVER causes the card to disappear
-                    var displayedTaskIds by remember { mutableStateOf<List<String>>(emptyList()) }
-                    val upcomingTasks = remember(tasks, today, displayedTaskIds) {
-                        val todayTasksList = tasks.filter { it.date == today }
-                        val baseCandidateIds = if (todayTasksList.isNotEmpty()) {
-                            todayTasksList.sortedBy { it.time.ifBlank { "23:59" } }.map { it.id }
-                        } else {
-                            tasks.filter { it.date.isBlank() || !it.done }.take(6).map { it.id }
-                        }
-                        val persistentIds = (displayedTaskIds + baseCandidateIds).distinct()
-                        val matchingTasks = tasks.filter { it.id in persistentIds }
-                        val currentList = matchingTasks.sortedWith(
-                            compareBy<Task> { t ->
-                                val idx = displayedTaskIds.indexOf(t.id)
-                                if (idx >= 0) idx else 1000
-                            }.thenBy { it.time.ifBlank { "23:59" } }
-                        ).take(8)
-                        if (displayedTaskIds.isEmpty() || !displayedTaskIds.containsAll(currentList.map { it.id })) {
-                            displayedTaskIds = currentList.map { it.id }
-                        }
-                        currentList
-                    }
-
-                    if (upcomingTasks.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "All caught up for now!",
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Add a task or plan your day to stay focused.",
-                                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Button(
-                                    onClick = onNewTask,
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text("Add Task")
-                                }
-                            }
-                        }
-                    } else {
-                        upcomingTasks.forEach { t ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 3.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (t.done) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                    )
-                                    .minimumInteractiveComponentSize()
-                                    .clickable { onOpenTask(t) }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                androidx.compose.material3.Checkbox(
-                                    checked = t.done,
-                                    onCheckedChange = { onToggleTask(t.id) }
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = t.title,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (t.done) extended.muted else MaterialTheme.colorScheme.onSurface,
-                                            textDecoration = if (t.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
-                                        ),
-                                        maxLines = 1
-                                    )
-                                    val areaName = areas.find { it.id == t.cat }?.name ?: t.cat
-                                    val timeStr = if (t.time.isNotBlank()) " · ${com.example.ui.theme.formatTime(t.time)}" else ""
-                                    Text(
-                                        text = "$areaName$timeStr",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = extended.muted,
-                                            fontSize = 11.sp
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 4. UPCOMING REMINDERS
+            // 3. UPCOMING REMINDERS (Shown above Upcoming Tasks)
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -562,6 +437,131 @@ fun DashboardScreen(
                 }
             }
 
+            // 4. NEXT UP (Next best action + upcoming queue)
+            Card(
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Next Up",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                        CompactOutlinedButton(
+                            onClick = { onNavigate("tasks") },
+                            text = "View all"
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Persistent task list so completing a task NEVER causes the card to disappear
+                    var displayedTaskIds by remember { mutableStateOf<List<String>>(emptyList()) }
+                    val upcomingTasks = remember(tasks, today, displayedTaskIds) {
+                        val todayTasksList = tasks.filter { it.date == today }
+                        val baseCandidateIds = if (todayTasksList.isNotEmpty()) {
+                            todayTasksList.sortedBy { it.time.ifBlank { "23:59" } }.map { it.id }
+                        } else {
+                            tasks.filter { it.date.isBlank() || !it.done }.take(6).map { it.id }
+                        }
+                        val persistentIds = (displayedTaskIds + baseCandidateIds).distinct()
+                        val matchingTasks = tasks.filter { it.id in persistentIds }
+                        val currentList = matchingTasks.sortedWith(
+                            compareBy<Task> { t ->
+                                val idx = displayedTaskIds.indexOf(t.id)
+                                if (idx >= 0) idx else 1000
+                            }.thenBy { it.time.ifBlank { "23:59" } }
+                        ).take(8)
+                        if (displayedTaskIds.isEmpty() || !displayedTaskIds.containsAll(currentList.map { it.id })) {
+                            displayedTaskIds = currentList.map { it.id }
+                        }
+                        currentList
+                    }
+
+                    if (upcomingTasks.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "All caught up for now!",
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Add a task or plan your day to stay focused.",
+                                    style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Button(
+                                    onClick = onNewTask,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Add Task")
+                                }
+                            }
+                        }
+                    } else {
+                        upcomingTasks.forEach { t ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (t.done) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                    )
+                                    .minimumInteractiveComponentSize()
+                                    .clickable { onOpenTask(t) }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                androidx.compose.material3.Checkbox(
+                                    checked = t.done,
+                                    onCheckedChange = { onToggleTask(t.id) }
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = t.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (t.done) extended.muted else MaterialTheme.colorScheme.onSurface,
+                                            textDecoration = if (t.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null
+                                        ),
+                                        maxLines = 1
+                                    )
+                                    val areaName = areas.find { it.id == t.cat }?.name ?: t.cat
+                                    val timeStr = if (t.time.isNotBlank()) " · ${com.example.ui.theme.formatTime(t.time)}" else ""
+                                    Text(
+                                        text = "$areaName$timeStr",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = extended.muted,
+                                            fontSize = 11.sp
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 5. LIFE PROGRESS (Goals & Life Areas)
             Card(
                 shape = RoundedCornerShape(18.dp),
@@ -668,92 +668,7 @@ fun DashboardScreen(
                 }
             }
 
-            // 6. LIFE INTELLIGENCE (Actionable Insights)
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, extended.line),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize().clickable { onNavigate("coach") }
-                        .padding(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Life Intelligence",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        )
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    val displayInsights = insights.take(2)
-                    if (displayInsights.isEmpty()) {
-                        Text(
-                            text = "System is running optimally. No critical flags.",
-                            style = MaterialTheme.typography.bodySmall.copy(color = extended.muted)
-                        )
-                    } else {
-                        displayInsights.forEach { ins ->
-                            val borderColor = when (ins.type) {
-                                "bad" -> extended.bad
-                                "warn" -> extended.warn
-                                else -> extended.good
-                            }
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                    .border(0.5.dp, extended.line, RoundedCornerShape(10.dp))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .width(4.dp)
-                                        .height(48.dp)
-                                        .background(borderColor)
-                                )
-                                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
-                                    Text(
-                                        text = ins.title,
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    )
-                                    Text(
-                                        text = ins.text,
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            color = extended.muted,
-                                            fontSize = 11.sp
-                                        ),
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 7. WEEKLY PROGRESS
+            // 6. WEEKLY PROGRESS
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

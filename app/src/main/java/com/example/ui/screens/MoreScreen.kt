@@ -97,30 +97,11 @@ fun MoreScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             MoreFeatureCard(
-                                title = "Tasks",
-                                desc = "Action items",
-                                icon = Icons.Default.CheckCircle,
-                                modifier = Modifier.weight(1f)
-                            ) { onNavigate("tasks") }
-
-                            MoreFeatureCard(
                                 title = "Habits",
                                 desc = "Daily habits",
                                 icon = Icons.Default.FitnessCenter,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("habits") }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            MoreFeatureCard(
-                                title = "Calendar",
-                                desc = "Time tracking",
-                                icon = Icons.Default.CalendarToday,
-                                modifier = Modifier.weight(1f)
-                            ) { onNavigate("calendar") }
 
                             MoreFeatureCard(
                                 title = "Goals",
@@ -186,18 +167,39 @@ fun MoreScreen(
             }
 
             item {
+                val activeAreas = areas.filter { it.active }
+                val displayedAreas = activeAreas.take(6)
+                val hasMoreAreas = activeAreas.size > 6
+
                 Column(modifier = Modifier.padding(horizontal = AppThemeTokens.Spacing.Gutter)) {
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceXS))
-                    Text(
-                        text = "LIFE AREAS",
-                        style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
-                        color = s.muted,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "LIFE AREAS",
+                            style = com.example.ui.theme.AppThemeTypography.typography.sectionLabel,
+                            color = s.muted,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        if (hasMoreAreas) {
+                            androidx.compose.material3.TextButton(
+                                onClick = { onNavigate("areas") },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "View all",
+                                    style = com.example.ui.theme.AppThemeTypography.typography.buttonLabel.copy(fontSize = 13.sp),
+                                    color = s.primaryInk
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(AppThemeTokens.Spacing.SpaceSM))
 
-                    val activeAreas = areas.filter { it.active }
-                    val areaChunks = activeAreas.chunked(2)
+                    val areaChunks = displayedAreas.chunked(2)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         areaChunks.forEach { pair ->
                             Row(

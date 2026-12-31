@@ -251,6 +251,7 @@ fun SettingsNavigationRow(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     enabled: Boolean = true,
+    isDestructive: Boolean = false,
     leadingIcon: ImageVector? = null,
     leadingTint: Color? = null,
     trailingIcon: ImageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -259,10 +260,26 @@ fun SettingsNavigationRow(
     horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp
 ) {
     val s = AppThemeTokens.semantic
-    val titleColor = if (enabled) s.ink else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
-    val subtitleColor = if (enabled) s.muted else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
-    val leadingColor = if (enabled) (leadingTint ?: s.primary) else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
-    val iconColor = if (enabled) (trailingTint ?: s.ink2) else s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+    val titleColor = when {
+        !enabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+        isDestructive -> s.danger
+        else -> s.ink
+    }
+    val subtitleColor = when {
+        !enabled -> s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+        isDestructive -> s.danger.copy(alpha = 0.82f)
+        else -> s.muted
+    }
+    val leadingColor = if (enabled) {
+        leadingTint ?: if (isDestructive) s.danger else s.primary
+    } else {
+        s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+    }
+    val iconColor = if (enabled) {
+        trailingTint ?: if (isDestructive) s.danger else s.ink2
+    } else {
+        s.muted.copy(alpha = AppThemeTokens.State.DisabledContent)
+    }
 
     Row(
         modifier = modifier

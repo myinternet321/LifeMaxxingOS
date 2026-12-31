@@ -376,119 +376,50 @@ fun HabitsScreen(
                     }
                 }
             } else {
+                item(key = "habits_this_week_header") {
+                    Text(
+                        text = "This week",
+                        style = com.example.ui.theme.AppThemeTypography.typography.cardTitle.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = com.example.ui.theme.AppThemeTokens.semantic.muted,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    )
+                }
+
                 items(displayHabits, key = { it.id }) { habit ->
                     val isSelected = multiSelectState.isSelected(habit.id)
                     val logsCount = habitLogs.count { it.habitId == habit.id && it.date >= recentStart }
                     val isTodayLogged = habitLogs.any { it.habitId == habit.id && it.date == today }
                     val target = maxOf(1, habit.target)
-                    val percent = minOf(100, ((logsCount.toDouble() / target) * 100).roundToInt())
                     val areaName = areaMap[habit.cat]?.name ?: habit.cat
 
-                    val cardBorder = if (isSelected) {
-                        androidx.compose.foundation.BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary)
-                    } else {
-                        androidx.compose.foundation.BorderStroke(1.dp, extended.line)
-                    }
-
-                    val cardContainerColor = if (isSelected) {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = cardContainerColor),
-                        border = cardBorder,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .combinedClickable(
-                                onClick = {
-                                    if (inSelectionMode) {
-                                        onToggleSelection(habit.id)
-                                    } else {
-                                        onEditHabit(habit)
-                                    }
-                                },
-                                onLongClick = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                                    if (!inSelectionMode) {
-                                        onStartMultiSelect("habits", habit.id)
-                                    } else {
-                                        onToggleSelection(habit.id)
-                                    }
-                                }
-                            )
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    AppCardSelectionBadge(
-                                        isSelected = isSelected,
-                                        inSelectionMode = inSelectionMode
-                                    )
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = habit.name,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onSurface
-                                            )
-                                        )
-                                        Text(
-                                            text = "$areaName · ${habit.target} ${habit.unit}",
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                        )
-                                    }
-                                }
-
-                                SemanticChip(
-                                    text = "$logsCount/${habit.target} ($percent%)",
-                                    style = ChipStyle.Accent
-                                )
+                    com.example.ui.components.library.composite.HabitCard(
+                        title = habit.name,
+                        count = logsCount,
+                        target = target,
+                        isDoneToday = isTodayLogged,
+                        onCheckIn = { onToggleHabitToday(habit.id) },
+                        areaName = areaName,
+                        unit = habit.unit,
+                        isSelected = isSelected,
+                        inSelectionMode = inSelectionMode,
+                        onClick = {
+                            if (inSelectionMode) {
+                                onToggleSelection(habit.id)
+                            } else {
+                                onEditHabit(habit)
                             }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Bottom Actions: Check in / Undo Check in (Today) + Edit Button
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Button(
-                                    onClick = { onToggleHabitToday(habit.id) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isTodayLogged) extended.good.copy(alpha = 0.16f)
-                                        else MaterialTheme.colorScheme.primary,
-                                        contentColor = if (isTodayLogged) extended.good
-                                        else MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    modifier = Modifier.height(36.dp)
-                                ) {
-                                    Text(
-                                        text = if (isTodayLogged) "Completed Today (Undo)" else "Check in Today",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                        },
+                        onLongClick = {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            if (!inSelectionMode) {
+                                onStartMultiSelect("habits", habit.id)
+                            } else {
+                                onToggleSelection(habit.id)
                             }
                         }
-                    }
+                    )
                 }
             }
 

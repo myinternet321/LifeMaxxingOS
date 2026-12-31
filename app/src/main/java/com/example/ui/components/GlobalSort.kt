@@ -692,7 +692,7 @@ fun <T> GlobalSortBottomSheet(
         containerColor = s.surface,
         contentColor = s.ink,
         tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = s.borderStrong) },
+        dragHandle = { AppControlSheetDragHandle() },
         modifier = modifier.fillMaxWidth().testTag("global_sort_bar")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -707,7 +707,7 @@ fun <T> GlobalSortBottomSheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 AppDropdownFilterButton(

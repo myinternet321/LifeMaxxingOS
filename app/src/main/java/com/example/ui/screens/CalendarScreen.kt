@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Today
 import com.example.ui.components.AppIcons
 import com.example.ui.components.AppSearchField
+import com.example.ui.components.horizontalTabSwipe
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -472,11 +473,16 @@ fun CalendarScreen(
             }
         }
 
-        // 6. View Mode Content Container
+        // 6. View Mode Content Container (supports horizontal swipe between tabs)
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .horizontalTabSwipe(
+                    tabKeys = CalendarViewMode.values().toList(),
+                    selectedKey = currentViewMode,
+                    onSelect = { currentViewMode = it }
+                )
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

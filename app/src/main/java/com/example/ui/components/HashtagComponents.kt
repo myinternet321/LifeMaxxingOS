@@ -10,37 +10,43 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Tag
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,17 +55,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
+import com.example.ui.theme.AppThemeTokens
+import com.example.ui.theme.AppThemeTypography
 import com.example.ui.theme.LocalExtendedColors
 import com.example.util.HashtagUtils
 
@@ -164,12 +166,74 @@ fun HashtagChip(
 }
 
 /**
- * Universal Hashtag Picker & Input Field for creation and edit forms.
- * - Exact placeholder: "Add tag"
- * - Compact "+" button at END/right side (disabled when input is empty/whitespace only)
- * - Retains input focus & keeps soft keyboard open
- * - Filters existing hashtags in a non-focusable dropdown menu without "Create New" item
- * - Prevents duplicates & normalizes tags
+ * Compact content-width blue tag chip for form editors.
+ * Background #EAF1FF, text #1D4ED8 (Light), 8dp radius, 13sp Medium, optional remove X.
+ */
+@Composable
+fun AppTagChip(
+    tag: String,
+    modifier: Modifier = Modifier,
+    onRemove: (() -> Unit)? = null,
+    testTag: String? = null
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val cleanLabel = HashtagUtils.normalize(tag).ifBlank { tag.trim().removePrefix("#") }
+    if (cleanLabel.isBlank()) return
+
+    val chipBg = if (s.isDark) s.primarySoft else Color(0xFFEAF1FF)
+    val chipInk = if (s.isDark) s.primaryInk else Color(0xFF1D4ED8)
+    val chipBorder = if (s.isDark) s.primary.copy(alpha = 0.35f) else Color(0xFFC8DCFF)
+    val chipShape = RoundedCornerShape(8.dp)
+
+    Row(
+        modifier = modifier
+            .heightIn(min = 30.dp)
+            .clip(chipShape)
+            .background(chipBg)
+            .border(BorderStroke(1.dp, chipBorder), chipShape)
+            .padding(start = 10.dp, end = if (onRemove != null) 4.dp else 10.dp, top = 4.dp, bottom = 4.dp)
+            .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = cleanLabel,
+            style = typo.supportingText.copy(
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = chipInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (onRemove != null) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .semantics { contentDescription = "Remove $cleanLabel" }
+                    .clickable(role = Role.Button, onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = LucideIcons.X,
+                    contentDescription = null,
+                    tint = chipInk,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Reusable Tag Picker field for forms:
+ * - Header row: "Tags" label on left + "+ Add tag" blue button on right (48dp target)
+ * - Wrapping FlowRow of compact content-width blue AppTagChips with inline remove X
+ * - Tapping "+ Add tag" opens the "Manage tags" ModalBottomSheet supporting search,
+ *   multi-select, and inline "+ Create \"...\"" draft tag creation.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -179,51 +243,23 @@ fun HashtagPickerField(
     availableHashtags: List<String>,
     modifier: Modifier = Modifier,
     label: String = "Tags",
-    placeholder: String = "Add tag",
+    placeholder: String = "Search or create a tag",
     testTag: String = "hashtag_picker_field"
 ) {
-    val extended = LocalExtendedColors.current
-    var inputText by remember { mutableStateOf("") }
-    var isFocused by remember { mutableStateOf(false) }
-    var isDropdownOpen by remember { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
-
-    val normalizedInput = HashtagUtils.normalize(inputText)
-    val isAddEnabled = inputText.trim().isNotEmpty()
-
-    // Filter available tags matching current input that are NOT already selected
-    val matchingExisting = remember(inputText, availableHashtags, selectedHashtags) {
-        val normSelected = selectedHashtags.map { HashtagUtils.normalize(it) }.toSet()
-        val distinctAvailable = availableHashtags.map { HashtagUtils.normalize(it) }.distinct()
-        if (normalizedInput.isBlank()) {
-            distinctAvailable.filter { !normSelected.contains(it) }
-        } else {
-            distinctAvailable.filter {
-                it.contains(normalizedInput, ignoreCase = true) && !normSelected.contains(it)
-            }
-        }
-    }
-
-    val showDropdown = isFocused && isDropdownOpen && matchingExisting.isNotEmpty()
-
-    fun addCurrentTag(rawTag: String) {
-        val norm = HashtagUtils.normalize(rawTag)
-        if (norm.isNotBlank() && !selectedHashtags.any { HashtagUtils.normalize(it) == norm }) {
-            onHashtagsChange(selectedHashtags + norm)
-        }
-        inputText = ""
-        try {
-            focusRequester.requestFocus()
-        } catch (_: Exception) {}
-    }
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    var showManageSheet by remember { mutableStateOf(false) }
 
     fun removeTag(tag: String) {
         val norm = HashtagUtils.normalize(tag)
         onHashtagsChange(selectedHashtags.filter { HashtagUtils.normalize(it) != norm })
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        // Label Header
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -231,171 +267,298 @@ fun HashtagPickerField(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                style = typo.supportingText.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                color = s.muted
             )
-            if (selectedHashtags.isNotEmpty()) {
+            TextButton(
+                onClick = { showManageSheet = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                    .testTag(testTag)
+            ) {
+                Icon(
+                    imageVector = LucideIcons.Plus,
+                    contentDescription = null,
+                    tint = s.primaryInk,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${selectedHashtags.size} selected",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = extended.muted,
-                        fontSize = 11.sp
-                    )
+                    text = "Add tag",
+                    style = typo.buttonLabel,
+                    color = s.primaryInk
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        // Selected Hashtag Chips Flow
         if (selectedHashtags.isNotEmpty()) {
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(top = 2.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 selectedHashtags.forEach { tag ->
-                    HashtagChip(
+                    AppTagChip(
                         tag = tag,
-                        isSelected = true,
                         onRemove = { removeTag(tag) },
                         testTag = "selected_hashtag_$tag"
                     )
                 }
             }
         }
+    }
 
-        // Input Box Container
-        Box(modifier = Modifier.fillMaxWidth()) {
+    if (showManageSheet) {
+        AppTagPickerSheet(
+            selectedTags = selectedHashtags,
+            availableTags = availableHashtags,
+            searchPlaceholder = placeholder,
+            onDismiss = { showManageSheet = false },
+            onApply = { updatedTags ->
+                onHashtagsChange(updatedTags)
+                showManageSheet = false
+            }
+        )
+    }
+}
+
+/**
+ * Reusable "Manage tags" Modal Bottom Sheet supporting search, multi-select, and
+ * inline "+ Create \"...\"" draft tag creation without leaving orphaned tags on Cancel.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppTagPickerSheet(
+    selectedTags: List<String>,
+    availableTags: List<String>,
+    onDismiss: () -> Unit,
+    onApply: (List<String>) -> Unit,
+    searchPlaceholder: String = "Search or create a tag"
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var searchQuery by remember { mutableStateOf("") }
+    var draftSelected by remember(selectedTags) {
+        mutableStateOf(selectedTags.map { HashtagUtils.normalize(it) }.filter { it.isNotBlank() }.distinct())
+    }
+    var draftCreated by remember { mutableStateOf<List<String>>(emptyList()) }
+
+    val allKnownTags = remember(availableTags, draftSelected, draftCreated) {
+        (availableTags.map { HashtagUtils.normalize(it) } + draftSelected + draftCreated)
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sortedBy { it.lowercase() }
+    }
+
+    val normalizedQuery = remember(searchQuery) { HashtagUtils.normalize(searchQuery) }
+    val filteredTags = remember(allKnownTags, normalizedQuery) {
+        if (normalizedQuery.isBlank()) {
+            allKnownTags
+        } else {
+            allKnownTags.filter { it.contains(normalizedQuery, ignoreCase = true) }
+        }
+    }
+
+    val hasExactMatch = remember(allKnownTags, normalizedQuery) {
+        normalizedQuery.isNotBlank() && allKnownTags.any { it.equals(normalizedQuery, ignoreCase = true) }
+    }
+    val canCreate = normalizedQuery.isNotBlank() && !hasExactMatch
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = s.surface,
+        contentColor = s.ink,
+        tonalElevation = 0.dp,
+        dragHandle = { AppControlSheetDragHandle() },
+        modifier = Modifier.testTag("manage_tags_bottom_sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+        ) {
+            // Header: "Manage tags" + Close X
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(
-                        width = 1.dp,
-                        color = if (isFocused) MaterialTheme.colorScheme.primary else extended.line,
-                        shape = MaterialTheme.shapes.medium
-                    )
-                    .padding(horizontal = 10.dp),
+                    .padding(start = 16.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Tag,
-                    contentDescription = null,
-                    tint = if (isFocused || inputText.isNotBlank()) MaterialTheme.colorScheme.primary else extended.muted,
-                    modifier = Modifier.size(16.dp)
+                Text(
+                    text = "Manage tags",
+                    style = typo.sectionHeading.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                    color = s.ink,
+                    modifier = Modifier.semantics { heading() }
                 )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
                 Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart
-                ) {
-                    if (inputText.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = extended.muted,
-                                fontSize = 13.sp
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    BasicTextField(
-                        value = inputText,
-                        onValueChange = {
-                            inputText = it
-                            isDropdownOpen = true
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = placeholder }
-                            .focusRequester(focusRequester)
-                            .onFocusChanged {
-                                isFocused = it.isFocused
-                                isDropdownOpen = it.isFocused
-                            }
-                            .testTag(testTag),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 13.sp
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                if (isAddEnabled) {
-                                    addCurrentTag(inputText)
-                                }
-                            }
-                        )
-                    )
-                }
-
-                // Compact '+' button on the right side
-                IconButton(
-                    onClick = {
-                        if (isAddEnabled) {
-                            addCurrentTag(inputText)
-                        }
-                    },
-                    enabled = isAddEnabled,
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier
+                        .size(AppThemeTokens.Control.TouchTarget)
+                        .semantics { contentDescription = "Close" }
+                        .clickable(role = Role.Button, onClick = onDismiss),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add tag",
-                        tint = if (isAddEnabled) MaterialTheme.colorScheme.primary else extended.muted.copy(alpha = 0.4f),
-                        modifier = Modifier.size(18.dp)
+                        imageVector = LucideIcons.X,
+                        contentDescription = null,
+                        tint = s.ink2,
+                        modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
                     )
                 }
             }
 
-            // Dropdown Menu for existing tags only
-            // PopupProperties(focusable = false, dismissOnClickOutside = true) closes on outside click while keeping IME open
-            DropdownMenu(
-                expanded = showDropdown,
-                onDismissRequest = { isDropdownOpen = false },
-                properties = PopupProperties(
-                    focusable = false,
-                    dismissOnBackPress = true,
-                    dismissOnClickOutside = true
-                ),
+            // Search or create input
+            AppSearchField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = searchPlaceholder,
+                testTag = "manage_tags_search_input",
                 modifier = Modifier
-                    .widthIn(min = 200.dp, max = 300.dp)
-                    .background(MaterialTheme.colorScheme.surface)
-            ) {
-                matchingExisting.take(6).forEach { tag ->
-                    DropdownMenuItem(
-                        text = {
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+
+            // Inline "+ Create \"...\"" action when query has no exact match
+            if (canCreate) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                        .clickable(role = Role.Button) {
+                            draftCreated = (draftCreated + normalizedQuery).distinctBy { it.lowercase() }
+                            if (!draftSelected.any { it.equals(normalizedQuery, ignoreCase = true) }) {
+                                draftSelected = draftSelected + normalizedQuery
+                            }
+                            searchQuery = ""
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .testTag("create_new_tag_row"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = LucideIcons.Plus,
+                        contentDescription = null,
+                        tint = s.primaryInk,
+                        modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                    )
+                    Text(
+                        text = "Create \"$normalizedQuery\"",
+                        style = typo.buttonLabel,
+                        color = s.primaryInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = s.border,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
+            // Selectable tag rows
+            if (filteredTags.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = "No matching tags",
+                        style = typo.supportingText,
+                        color = s.muted
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 260.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    items(filteredTags, key = { it.lowercase() }) { tag ->
+                        val isChecked = draftSelected.any { it.equals(tag, ignoreCase = true) }
+                        Column {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                    .toggleable(
+                                        value = isChecked,
+                                        role = Role.Checkbox,
+                                        onValueChange = { checked ->
+                                            draftSelected = if (checked) {
+                                                (draftSelected + tag).distinctBy { it.lowercase() }
+                                            } else {
+                                                draftSelected.filterNot { it.equals(tag, ignoreCase = true) }
+                                            }
+                                        }
+                                    )
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                Icon(
+                                    imageVector = LucideIcons.Tag,
+                                    contentDescription = null,
+                                    tint = s.primary,
+                                    modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
+                                )
                                 Text(
-                                    text = HashtagUtils.formatDisplay(tag),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 13.sp
+                                    text = tag,
+                                    style = typo.body,
+                                    color = s.ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Checkbox(
+                                    checked = isChecked,
+                                    onCheckedChange = null,
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = s.primary,
+                                        checkmarkColor = s.onPrimary,
+                                        uncheckedColor = s.borderStrong
                                     )
                                 )
                             }
-                        },
-                        onClick = {
-                            addCurrentTag(tag)
+                            HorizontalDivider(thickness = 1.dp, color = s.border)
                         }
+                    }
+                }
+            }
+
+            // Pinned "Apply tags" button
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                Button(
+                    onClick = { onApply(draftSelected) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = s.primary,
+                        contentColor = s.onPrimary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                        .testTag("apply_tags_button")
+                ) {
+                    Text(
+                        text = "Apply tags",
+                        style = typo.buttonLabel
                     )
                 }
             }

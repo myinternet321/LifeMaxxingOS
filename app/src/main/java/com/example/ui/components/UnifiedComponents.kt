@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,11 +80,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -574,15 +577,23 @@ fun CategoryCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    isSelected: Boolean = false
+    isSelected: Boolean = false,
+    isActive: Boolean = true
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
-    val bannerColor = if (isAlternate) s.catB else s.catA
+    val bannerColor = when {
+        !isActive -> s.surface2
+        isAlternate -> s.catB
+        else -> s.catA
+    }
+    val bannerTitleColor = if (isActive) s.catInk else s.muted
+    val bannerSubColor = if (isActive) s.catSub else s.muted.copy(alpha = 0.8f)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (isActive) 1f else 0.65f)
             .clip(AppThemeTokens.Shape.Card)
             .combinedClickable(
                 onClick = onClick,
@@ -594,7 +605,7 @@ fun CategoryCard(
             if (isSelected) 2.dp else 1.dp,
             if (isSelected) s.primary else s.border
         ),
-        shadowElevation = if (s.isDark) 0.dp else 1.dp
+        shadowElevation = if (s.isDark || !isActive) 0.dp else 1.dp
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -604,17 +615,40 @@ fun CategoryCard(
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = name,
-                    style = typo.body.copy(fontWeight = FontWeight.Bold),
-                    color = s.catInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = name,
+                        style = typo.cardTitle.copy(fontWeight = FontWeight.SemiBold),
+                        color = bannerTitleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!isActive) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .clip(AppThemeTokens.Shape.Pill)
+                                .background(s.border.copy(alpha = 0.7f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Disabled",
+                                style = typo.badgeLabel.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                                color = s.muted,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = if (itemCount == 1) "1 Item" else "$itemCount Items",
-                    style = typo.chip.copy(fontWeight = FontWeight.Medium),
-                    color = s.catSub,
+                    style = typo.badgeLabel,
+                    color = bannerSubColor,
                     maxLines = 1
                 )
             }
@@ -1426,44 +1460,18 @@ fun <T> AppDropdown(
                 modifier = Modifier.size(form.IconSize)
             )
         }
-        DropdownMenu(
+        AppSelectionMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = s.surface
-        ) {
-            options.forEach { option ->
-                val isSelected = option == selected
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = optionLabel(option),
-                                style = typo.body.copy(
-                                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
-                                ),
-                                color = if (isSelected) s.primaryInk else s.ink
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Selected",
-                                    tint = s.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    }
+            items = options.map { option ->
+                AppSelectionMenuItem(
+                    key = option,
+                    label = optionLabel(option)
                 )
-            }
-        }
+            },
+            selectedKey = selected,
+            onSelect = onSelect
+        )
     }
 }
 
@@ -1578,6 +1586,43 @@ fun Modifier.keyboardAwareFooterInsets(): Modifier =
             .union(WindowInsets.navigationBars)
             .only(WindowInsetsSides.Bottom)
     )
+
+/**
+ * Reusable horizontal swipe modifier for navigating between adjacent tabs.
+ * Triggers when cumulative horizontal drag exceeds [thresholdDp] without
+ * interfering with vertical scrolling inside LazyColumn / Scrollable content.
+ */
+fun <K> Modifier.horizontalTabSwipe(
+    tabKeys: List<K>,
+    selectedKey: K,
+    onSelect: (K) -> Unit,
+    thresholdDp: Dp = 64.dp
+): Modifier = this.pointerInput(tabKeys, selectedKey) {
+    val thresholdPx = thresholdDp.toPx()
+    var totalDrag = 0f
+    var handled = false
+    detectHorizontalDragGestures(
+        onDragStart = {
+            totalDrag = 0f
+            handled = false
+        },
+        onHorizontalDrag = { _, dragAmount ->
+            if (!handled) {
+                totalDrag += dragAmount
+                val currentIdx = tabKeys.indexOf(selectedKey)
+                if (currentIdx >= 0) {
+                    if (totalDrag <= -thresholdPx && currentIdx < tabKeys.lastIndex) {
+                        handled = true
+                        onSelect(tabKeys[currentIdx + 1])
+                    } else if (totalDrag >= thresholdPx && currentIdx > 0) {
+                        handled = true
+                        onSelect(tabKeys[currentIdx - 1])
+                    }
+                }
+            }
+        }
+    )
+}
 
 /**
  * 2-column sticky bottom action bar for Create/Edit forms.

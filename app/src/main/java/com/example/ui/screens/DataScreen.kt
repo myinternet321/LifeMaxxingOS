@@ -109,6 +109,7 @@ import com.example.data.repository.ImportMode
 import com.example.ui.components.AppIcons
 import com.example.ui.components.AppSegmentedTabItem
 import com.example.ui.components.AppSegmentedTabs
+import com.example.ui.components.horizontalTabSwipe
 import com.example.ui.components.GlobalScreenTransitions
 import com.example.ui.components.library.composite.SettingsDivider
 import com.example.ui.components.library.composite.SettingsNavigationRow
@@ -317,6 +318,11 @@ fun DataScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .horizontalTabSwipe(
+                                tabKeys = listOf(0, 1),
+                                selectedKey = selectedMainTab,
+                                onSelect = { selectedMainTab = it }
+                            )
                     ) { tab ->
                         if (tab == 0) {
                             // TAB 1: WORKSPACES
@@ -640,7 +646,7 @@ fun DataScreen(
                                     }
                                 }
 
-                                // Maintenance & Diagnostics rows (preserving all existing actions cleanly)
+                                // Maintenance & Diagnostics rows (destructive Clear workspace placed last)
                                 item {
                                     Spacer(modifier = Modifier.height(8.dp))
                                     SettingsDivider()
@@ -648,25 +654,16 @@ fun DataScreen(
                                         title = "Load demo",
                                         subtitle = "Populate sample tasks, habits and alarms",
                                         onClick = onLoadDemo,
-                                        trailingIcon = Icons.Default.Refresh,
+                                        trailingIcon = com.example.ui.components.LucideIcons.RefreshCw,
                                         trailingTint = s.primary,
                                         modifier = Modifier.testTag("load_demo_button")
-                                    )
-                                    SettingsDivider()
-                                    SettingsNavigationRow(
-                                        title = "Clear workspace",
-                                        subtitle = "Remove all items from the active dataset",
-                                        onClick = { showResetConfirmDialog = true },
-                                        trailingIcon = Icons.Default.Delete,
-                                        trailingTint = s.danger,
-                                        modifier = Modifier.testTag("reset_all_button")
                                     )
                                     SettingsDivider()
                                     SettingsNavigationRow(
                                         title = "Diagnostics",
                                         subtitle = "Check stored data for errors",
                                         onClick = { selfTestOutput = onRunSelfTest() },
-                                        trailingIcon = Icons.Default.CheckCircle,
+                                        trailingIcon = com.example.ui.components.LucideIcons.CheckCircle,
                                         trailingTint = s.primary,
                                         modifier = Modifier.testTag("run_selftest_button")
                                     )
@@ -687,7 +684,18 @@ fun DataScreen(
                                                 color = s.ink
                                             )
                                         }
+                                        Spacer(modifier = Modifier.height(8.dp))
                                     }
+                                    SettingsDivider()
+                                    SettingsNavigationRow(
+                                        title = "Clear workspace",
+                                        subtitle = "Remove all items from the active dataset",
+                                        onClick = { showResetConfirmDialog = true },
+                                        isDestructive = true,
+                                        trailingIcon = com.example.ui.components.LucideIcons.Trash2,
+                                        trailingTint = s.danger,
+                                        modifier = Modifier.testTag("reset_all_button")
+                                    )
                                 }
                             }
                         } else {
@@ -811,39 +819,15 @@ fun DataScreen(
                                             }
                                         }
 
-                                        DropdownMenu(
+                                        com.example.ui.components.AppSelectionMenu(
                                             expanded = exportFormatMenuExpanded,
                                             onDismissRequest = { exportFormatMenuExpanded = false },
-                                            containerColor = s.surface
-                                        ) {
-                                            exportFormatLabels.forEachIndexed { idx, label ->
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = label,
-                                                            style = SettingsTypography.settingTitle.copy(
-                                                                fontWeight = if (idx == exportFormatTab) FontWeight.SemiBold else FontWeight.Normal
-                                                            ),
-                                                            color = if (idx == exportFormatTab) s.primary else s.ink
-                                                        )
-                                                    },
-                                                    trailingIcon = if (idx == exportFormatTab) {
-                                                        {
-                                                            Icon(
-                                                                imageVector = Icons.Default.Check,
-                                                                contentDescription = null,
-                                                                tint = s.primary,
-                                                                modifier = Modifier.size(18.dp)
-                                                            )
-                                                        }
-                                                    } else null,
-                                                    onClick = {
-                                                        exportFormatTab = idx
-                                                        exportFormatMenuExpanded = false
-                                                    }
-                                                )
-                                            }
-                                        }
+                                            items = exportFormatLabels.mapIndexed { idx, label ->
+                                                com.example.ui.components.AppSelectionMenuItem(key = idx, label = label)
+                                            },
+                                            selectedKey = exportFormatTab,
+                                            onSelect = { exportFormatTab = it }
+                                        )
                                     }
 
                                     Spacer(modifier = Modifier.height(10.dp))
@@ -1845,7 +1829,10 @@ fun DataScreen(
                 ) {
                     Text("Import Date", style = MaterialTheme.typography.bodySmall, color = extended.muted)
                     val importDateStr = if (targetDs.createdAt > 0L) {
-                        val sdf = java.text.SimpleDateFormat("MMM dd, yyyy · HH:mm", java.util.Locale.getDefault())
+                        val sdf = java.text.SimpleDateFormat(
+                            if (is24HourFormat) "MMM dd, yyyy · HH:mm" else "MMM dd, yyyy · h:mm a",
+                            java.util.Locale.getDefault()
+                        )
                         sdf.format(java.util.Date(targetDs.createdAt))
                     } else "Default Installation"
                     Text(importDateStr, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)

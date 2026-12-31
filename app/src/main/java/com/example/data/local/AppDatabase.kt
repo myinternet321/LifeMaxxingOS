@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReminderEntity::class,
         JournalEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -84,6 +84,10 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE reminders ADD COLUMN historyJson TEXT NOT NULL DEFAULT '[]'")
                 db.execSQL("ALTER TABLE reminders ADD COLUMN customDaysOfWeek TEXT NOT NULL DEFAULT ''")
             }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) = Unit
         }
 
         val MIGRATION_6_7 = object : Migration(6, 7) {
@@ -187,6 +191,64 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val tables = listOf(
+                    Triple(
+                        "areas",
+                        "id TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, weight INTEGER NOT NULL, active INTEGER NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default'",
+                        "id, name, icon, weight, active, datasetId"
+                    ),
+                    Triple(
+                        "tasks",
+                        "id TEXT NOT NULL, title TEXT NOT NULL, cat TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, priority TEXT NOT NULL, done INTEGER NOT NULL, notes TEXT NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default', createdAt INTEGER NOT NULL DEFAULT 0, hashtags TEXT NOT NULL DEFAULT ''",
+                        "id, title, cat, date, time, priority, done, notes, datasetId, createdAt, hashtags"
+                    ),
+                    Triple(
+                        "habits",
+                        "id TEXT NOT NULL, name TEXT NOT NULL, cat TEXT NOT NULL, target INTEGER NOT NULL, unit TEXT NOT NULL, active INTEGER NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default', createdAt INTEGER NOT NULL DEFAULT 0, hashtags TEXT NOT NULL DEFAULT ''",
+                        "id, name, cat, target, unit, active, datasetId, createdAt, hashtags"
+                    ),
+                    Triple(
+                        "habit_logs",
+                        "id TEXT NOT NULL, habitId TEXT NOT NULL, date TEXT NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default'",
+                        "id, habitId, date, datasetId"
+                    ),
+                    Triple(
+                        "goals",
+                        "id TEXT NOT NULL, title TEXT NOT NULL, cat TEXT NOT NULL, progress INTEGER NOT NULL, importance INTEGER NOT NULL, weeklyHours REAL NOT NULL, deadline TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default', createdAt INTEGER NOT NULL DEFAULT 0, hashtags TEXT NOT NULL DEFAULT ''",
+                        "id, title, cat, progress, importance, weeklyHours, deadline, status, notes, datasetId, createdAt, hashtags"
+                    ),
+                    Triple(
+                        "events",
+                        "id TEXT NOT NULL, title TEXT NOT NULL, cat TEXT NOT NULL, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, notes TEXT NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default', createdAt INTEGER NOT NULL DEFAULT 0, hashtags TEXT NOT NULL DEFAULT ''",
+                        "id, title, cat, date, start, end, notes, datasetId, createdAt, hashtags"
+                    ),
+                    Triple(
+                        "reminders",
+                        "id TEXT NOT NULL, title TEXT NOT NULL, time TEXT NOT NULL, date TEXT NOT NULL, `repeat` TEXT NOT NULL, enabled INTEGER NOT NULL, soundUri TEXT NOT NULL DEFAULT '', soundName TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', datasetId TEXT NOT NULL DEFAULT 'default', status TEXT NOT NULL DEFAULT 'scheduled', priority TEXT NOT NULL DEFAULT 'Medium', cat TEXT NOT NULL DEFAULT 'mindset', taskId TEXT NOT NULL DEFAULT '', goalId TEXT NOT NULL DEFAULT '', projectId TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'Direct', createdAt INTEGER NOT NULL DEFAULT 0, completedAt INTEGER NOT NULL DEFAULT 0, missedAt INTEGER NOT NULL DEFAULT 0, snoozedUntil INTEGER NOT NULL DEFAULT 0, rescheduledAt INTEGER NOT NULL DEFAULT 0, commentsJson TEXT NOT NULL DEFAULT '[]', historyJson TEXT NOT NULL DEFAULT '[]', customDaysOfWeek TEXT NOT NULL DEFAULT '', occurrencesJson TEXT NOT NULL DEFAULT '[]', alertLevel TEXT NOT NULL DEFAULT 'normal', soundEnabled INTEGER NOT NULL DEFAULT 1, vibrationEnabled INTEGER NOT NULL DEFAULT 1, snoozeEnabled INTEGER NOT NULL DEFAULT 1, vibrationPattern TEXT NOT NULL DEFAULT 'Short', snoozeDurationMinutes INTEGER NOT NULL DEFAULT 5, hashtags TEXT NOT NULL DEFAULT ''",
+                        "id, title, time, date, `repeat`, enabled, soundUri, soundName, notes, datasetId, status, priority, cat, taskId, goalId, projectId, source, createdAt, completedAt, missedAt, snoozedUntil, rescheduledAt, commentsJson, historyJson, customDaysOfWeek, occurrencesJson, alertLevel, soundEnabled, vibrationEnabled, snoozeEnabled, vibrationPattern, snoozeDurationMinutes, hashtags"
+                    ),
+                    Triple(
+                        "journal",
+                        "id TEXT NOT NULL, date TEXT NOT NULL, text TEXT NOT NULL, createdAt INTEGER NOT NULL, datasetId TEXT NOT NULL DEFAULT 'default', hashtags TEXT NOT NULL DEFAULT '', title TEXT NOT NULL DEFAULT '', updatedAt INTEGER NOT NULL DEFAULT 0",
+                        "id, date, text, createdAt, datasetId, hashtags, title, updatedAt"
+                    )
+                )
+                tables.forEach { (table, columns, selectedColumns) ->
+                    val replacement = "${table}_migration_16"
+                    db.execSQL(
+                        "CREATE TABLE `$replacement` ($columns, PRIMARY KEY(`id`, `datasetId`))"
+                    )
+                    db.execSQL(
+                        "INSERT INTO `$replacement` ($selectedColumns) SELECT $selectedColumns FROM `$table`"
+                    )
+                    db.execSQL("DROP TABLE `$table`")
+                    db.execSQL("ALTER TABLE `$replacement` RENAME TO `$table`")
+                }
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -194,8 +256,23 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "lifemaxxing_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
-                    .fallbackToDestructiveMigration(true)
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        MIGRATION_2_3,
+                        MIGRATION_3_4,
+                        MIGRATION_4_5,
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9,
+                        MIGRATION_9_10,
+                        MIGRATION_10_11,
+                        MIGRATION_11_12,
+                        MIGRATION_12_13,
+                        MIGRATION_13_14,
+                        MIGRATION_14_15,
+                        MIGRATION_15_16
+                    )
                     .build()
                 INSTANCE = instance
                 instance

@@ -272,20 +272,19 @@ fun ContextualMultiSelectActionBar(
                                     enabled = hasSelection,
                                     onClick = { showPriorityMenu = true }
                                 )
-                                DropdownMenu(
+                                AppSelectionMenu(
                                     expanded = showPriorityMenu,
-                                    onDismissRequest = { showPriorityMenu = false }
-                                ) {
-                                    listOf("Critical", "High", "Medium", "Low").forEach { p ->
-                                        DropdownMenuItem(
-                                            text = { Text(p, fontWeight = FontWeight.SemiBold) },
-                                            onClick = {
-                                                showPriorityMenu = false
-                                                onBulkChangeTaskPriority?.invoke(p)
-                                            }
+                                    onDismissRequest = { showPriorityMenu = false },
+                                    items = listOf("Low", "Medium", "High", "Critical").map { p ->
+                                        AppSelectionMenuItem(
+                                            key = p,
+                                            label = p,
+                                            indicator = AppMenuIndicator.Dot(priorityMenuDotColor(p))
                                         )
-                                    }
-                                }
+                                    },
+                                    selectedKey = "",
+                                    onSelect = { p -> onBulkChangeTaskPriority?.invoke(p) }
+                                )
                             }
                         }
                         if (areas.isNotEmpty()) {
@@ -297,20 +296,15 @@ fun ContextualMultiSelectActionBar(
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
-                                    DropdownMenu(
+                                    AppSelectionMenu(
                                         expanded = showAreaMenu,
-                                        onDismissRequest = { showAreaMenu = false }
-                                    ) {
-                                        areas.forEach { area ->
-                                            DropdownMenuItem(
-                                                text = { Text(area.name) },
-                                                onClick = {
-                                                    showAreaMenu = false
-                                                    onBulkChangeTaskArea?.invoke(area.id)
-                                                }
-                                            )
-                                        }
-                                    }
+                                        onDismissRequest = { showAreaMenu = false },
+                                        items = areas.map { area ->
+                                            AppSelectionMenuItem(key = area.id, label = area.name)
+                                        },
+                                        selectedKey = "",
+                                        onSelect = { areaId -> onBulkChangeTaskArea?.invoke(areaId) }
+                                    )
                                 }
                             }
                         }
@@ -333,20 +327,15 @@ fun ContextualMultiSelectActionBar(
                                     enabled = hasSelection,
                                     onClick = { showSnoozeMenu = true }
                                 )
-                                DropdownMenu(
+                                AppSelectionMenu(
                                     expanded = showSnoozeMenu,
-                                    onDismissRequest = { showSnoozeMenu = false }
-                                ) {
-                                    listOf(5 to "5 min", 15 to "15 min", 60 to "1 hour", 1440 to "1 day").forEach { (mins, label) ->
-                                        DropdownMenuItem(
-                                            text = { Text(label) },
-                                            onClick = {
-                                                showSnoozeMenu = false
-                                                onBulkSnoozeReminders?.invoke(mins)
-                                            }
-                                        )
-                                    }
-                                }
+                                    onDismissRequest = { showSnoozeMenu = false },
+                                    items = listOf(5 to "5 min", 15 to "15 min", 60 to "1 hour", 1440 to "1 day").map { (mins, label) ->
+                                        AppSelectionMenuItem(key = mins, label = label)
+                                    },
+                                    selectedKey = -1,
+                                    onSelect = { mins -> onBulkSnoozeReminders?.invoke(mins) }
+                                )
                             }
                         }
                         ActionItem {
@@ -409,20 +398,13 @@ fun ContextualMultiSelectActionBar(
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
-                                    DropdownMenu(
+                                    AppSelectionMenu(
                                         expanded = showAreaMenu,
-                                        onDismissRequest = { showAreaMenu = false }
-                                    ) {
-                                        areas.forEach { area ->
-                                            DropdownMenuItem(
-                                                text = { Text(area.name) },
-                                                onClick = {
-                                                    showAreaMenu = false
-                                                    onBulkChangeGoalArea?.invoke(area.id)
-                                                }
-                                            )
-                                        }
-                                    }
+                                        onDismissRequest = { showAreaMenu = false },
+                                        items = areas.map { area -> AppSelectionMenuItem(key = area.id, label = area.name) },
+                                        selectedKey = "",
+                                        onSelect = { areaId -> onBulkChangeGoalArea?.invoke(areaId) }
+                                    )
                                 }
                             }
                         }
@@ -446,20 +428,13 @@ fun ContextualMultiSelectActionBar(
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
-                                    DropdownMenu(
+                                    AppSelectionMenu(
                                         expanded = showAreaMenu,
-                                        onDismissRequest = { showAreaMenu = false }
-                                    ) {
-                                        areas.forEach { area ->
-                                            DropdownMenuItem(
-                                                text = { Text(area.name) },
-                                                onClick = {
-                                                    showAreaMenu = false
-                                                    onBulkChangeHabitArea?.invoke(area.id)
-                                                }
-                                            )
-                                        }
-                                    }
+                                        onDismissRequest = { showAreaMenu = false },
+                                        items = areas.map { area -> AppSelectionMenuItem(key = area.id, label = area.name) },
+                                        selectedKey = "",
+                                        onSelect = { areaId -> onBulkChangeHabitArea?.invoke(areaId) }
+                                    )
                                 }
                             }
                         }
@@ -475,20 +450,13 @@ fun ContextualMultiSelectActionBar(
                                         enabled = hasSelection,
                                         onClick = { showAreaMenu = true }
                                     )
-                                    DropdownMenu(
+                                    AppSelectionMenu(
                                         expanded = showAreaMenu,
-                                        onDismissRequest = { showAreaMenu = false }
-                                    ) {
-                                        areas.forEach { area ->
-                                            DropdownMenuItem(
-                                                text = { Text(area.name) },
-                                                onClick = {
-                                                    showAreaMenu = false
-                                                    onBulkChangeEventArea?.invoke(area.id)
-                                                }
-                                            )
-                                        }
-                                    }
+                                        onDismissRequest = { showAreaMenu = false },
+                                        items = areas.map { area -> AppSelectionMenuItem(key = area.id, label = area.name) },
+                                        selectedKey = "",
+                                        onSelect = { areaId -> onBulkChangeEventArea?.invoke(areaId) }
+                                    )
                                 }
                             }
                         }

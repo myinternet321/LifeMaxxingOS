@@ -4,23 +4,28 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import com.example.data.local.AppDatabase
 import com.example.data.model.Reminder
 import com.example.data.preferences.PreferencesManager
 import com.example.receiver.ReminderReceiver
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 object ReminderScheduler {
 
-    fun schedule(context: Context, reminder: Reminder) {
+    fun schedule(
+        context: Context,
+        reminder: Reminder,
+        datasetId: String = PreferencesManager(context).currentDatasetId
+    ) {
         if (!reminder.enabled || reminder.status.equals("cancelled", ignoreCase = true) || reminder.status.equals("paused", ignoreCase = true) || (reminder.status.equals("completed", ignoreCase = true) && reminder.repeat.equals("once", ignoreCase = true))) {
-            cancel(context, reminder.id)
+            cancel(context, reminder.id, datasetId)
             return
         }
+        if (datasetId != PreferencesManager(context).currentDatasetId) return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
@@ -48,12 +53,15 @@ object ReminderScheduler {
         // CRITICAL: Reminders must NEVER trigger merely when app opens, refreshes, or reschedules!
         // If trigger time is not strictly in the future (or within 1 sec of now), do NOT schedule with AlarmManager.
         if (triggerAtMillis <= now + 1000L) {
+            cancel(context, reminder.id, datasetId)
             return
         }
 
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             action = ReminderReceiver.ACTION_TRIGGER_REMINDER
+            data = reminderUri(datasetId, reminder.id)
             putExtra(ReminderReceiver.EXTRA_REMINDER_ID, reminder.id)
+            putExtra(ReminderReceiver.EXTRA_DATASET_ID, datasetId)
             putExtra(ReminderReceiver.EXTRA_REMINDER_TITLE, reminder.title)
             putExtra(ReminderReceiver.EXTRA_REMINDER_TIME, scheduledTimeStr)
             putExtra(ReminderReceiver.EXTRA_REMINDER_DATE, scheduledDateStr)
@@ -76,7 +84,7 @@ object ReminderScheduler {
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            reminder.id.hashCode(),
+            0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -119,39 +127,54 @@ object ReminderScheduler {
     }
 
     fun cancel(context: Context, reminderId: String) {
+        cancel(context, reminderId, PreferencesManager(context).currentDatasetId)
+    }
+
+    fun cancel(context: Context, reminderId: String, datasetId: String) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, ReminderReceiver::class.java)
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            action = ReminderReceiver.ACTION_TRIGGER_REMINDER
+            data = reminderUri(datasetId, reminderId)
+        }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            reminderId.hashCode(),
+            0,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.cancel(pendingIntent)
     }
 
-    fun cancelAllForList(context: Context, reminderIds: List<String>) {
+    fun cancelAllForList(
+        context: Context,
+        reminderIds: List<String>,
+        datasetId: String = PreferencesManager(context).currentDatasetId
+    ) {
         for (id in reminderIds) {
-            cancel(context, id)
+            cancel(context, id, datasetId)
         }
     }
 
-    fun rescheduleForDataset(context: Context, datasetId: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val db = AppDatabase.getDatabase(context)
-                val list = db.dao().getRemindersForDatasetSync(datasetId)
-                for (entity in list) {
-                    val domain = entity.toDomain()
-                    if (domain.enabled && domain.status != "cancelled" && domain.status != "paused" && (domain.repeat != "once" || domain.status != "completed")) {
-                        schedule(context, domain)
-                    }
-                }
-            } catch (_: Exception) {}
+    private fun reminderUri(datasetId: String, reminderId: String): Uri =
+        Uri.Builder()
+            .scheme("lifemaxxing")
+            .authority("reminder")
+            .appendPath(datasetId)
+            .appendPath(reminderId)
+            .build()
+
+    suspend fun rescheduleForDataset(context: Context, datasetId: String) = withContext(Dispatchers.IO) {
+        val db = AppDatabase.getDatabase(context)
+        val list = db.dao().getRemindersForDatasetSync(datasetId)
+        for (entity in list) {
+            val domain = entity.toDomain()
+            if (domain.enabled && domain.status != "cancelled" && domain.status != "paused" && (domain.repeat != "once" || domain.status != "completed")) {
+                schedule(context, domain, datasetId)
+            }
         }
     }
 
-    fun rescheduleAll(context: Context) {
+    suspend fun rescheduleAll(context: Context) {
         val prefs = PreferencesManager(context)
         rescheduleForDataset(context, prefs.currentDatasetId)
     }

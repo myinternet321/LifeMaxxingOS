@@ -306,7 +306,7 @@ object AppThemeTokens {
         val Chevron: Dp = 14.dp
         val InlineMeta: Dp = 16.dp
         val Toolbar: Dp = 18.dp
-        val NavigationBack: Dp = 18.dp
+        val NavigationBack: Dp = 22.dp
         val SearchFilterSort: Dp = 18.dp
         val Selection: Dp = 20.dp
         val BottomNav: Dp = 20.dp

@@ -1500,39 +1500,28 @@ fun JournalNotepadEditor(
                             label = "Styles",
                             onClick = { showHeadingsDropdown = true }
                         )
-                        DropdownMenu(
+                        com.example.ui.components.AppContextMenu(
                             expanded = showHeadingsDropdown,
-                            onDismissRequest = { showHeadingsDropdown = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Title", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
-                                onClick = {
-                                    showHeadingsDropdown = false
-                                    applyParagraphStyle(ParagraphStyleType.TITLE)
-                                }
+                            onDismissRequest = { showHeadingsDropdown = false },
+                            items = listOf(
+                                com.example.ui.components.AppContextMenuItem(
+                                    label = "Title",
+                                    onClick = { applyParagraphStyle(ParagraphStyleType.TITLE) }
+                                ),
+                                com.example.ui.components.AppContextMenuItem(
+                                    label = "Heading",
+                                    onClick = { applyParagraphStyle(ParagraphStyleType.HEADING) }
+                                ),
+                                com.example.ui.components.AppContextMenuItem(
+                                    label = "Subheading",
+                                    onClick = { applyParagraphStyle(ParagraphStyleType.SUBHEADING) }
+                                ),
+                                com.example.ui.components.AppContextMenuItem(
+                                    label = "Body text",
+                                    onClick = { applyParagraphStyle(ParagraphStyleType.BODY) }
+                                )
                             )
-                            DropdownMenuItem(
-                                text = { Text("Heading", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-                                onClick = {
-                                    showHeadingsDropdown = false
-                                    applyParagraphStyle(ParagraphStyleType.HEADING)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Subheading", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) },
-                                onClick = {
-                                    showHeadingsDropdown = false
-                                    applyParagraphStyle(ParagraphStyleType.SUBHEADING)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Body Text", fontSize = 14.sp) },
-                                onClick = {
-                                    showHeadingsDropdown = false
-                                    applyParagraphStyle(ParagraphStyleType.BODY)
-                                }
-                            )
-                        }
+                        )
                     }
 
                     // Bold

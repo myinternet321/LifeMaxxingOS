@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.data.io.DataIOManager
 import com.example.data.local.AppDatabase
 import com.example.data.local.AreaEntity
@@ -110,17 +111,24 @@ class LifeMaxxingRepository(
                 isDefault = true,
                 description = "Primary active workspace"
             )
-            dao.insertDataset(defaultDataset)
-            loadDemoData()
+            database.withTransaction {
+                dao.insertDataset(defaultDataset)
+                insertPayloadForDataset("default", DefaultData.getDemoData())
+            }
+            currentDatasetId.value = "default"
+            com.example.data.preferences.PreferencesManager(context).currentDatasetId = "default"
+            ReminderScheduler.rescheduleForDataset(context, "default")
         }
     }
 
     suspend fun switchDataset(datasetId: String) = withContext(Dispatchers.IO) {
         val oldDatasetId = currentDatasetId.value
         if (oldDatasetId != datasetId) {
-            // Cancel reminders for previously active dataset
             val oldReminders = dao.getRemindersForDatasetSync(oldDatasetId)
-            ReminderScheduler.cancelAllForList(context, oldReminders.map { it.id })
+            oldReminders.forEach { ReminderScheduler.cancel(context, it.id, oldDatasetId) }
+            oldReminders.forEach {
+                com.example.receiver.ReminderReceiver.cancelNotification(context, oldDatasetId, it.id)
+            }
         }
 
         currentDatasetId.value = datasetId
@@ -131,7 +139,7 @@ class LifeMaxxingRepository(
         activeReminders.forEach { entity ->
             val domain = entity.toDomain()
             if (domain.enabled) {
-                ReminderScheduler.schedule(context, domain)
+                ReminderScheduler.schedule(context, domain, datasetId)
             }
         }
     }
@@ -152,8 +160,6 @@ class LifeMaxxingRepository(
             description = description,
             lastModified = now
         )
-        dao.insertDataset(entity)
-
         val dataToInsert = payload ?: DemoPayload(
             areas = emptyList(),
             habits = emptyList(),
@@ -164,7 +170,10 @@ class LifeMaxxingRepository(
             reminders = emptyList(),
             journal = emptyList()
         )
-        insertPayloadForDataset(newId, dataToInsert)
+        database.withTransaction {
+            dao.insertDataset(entity)
+            insertPayloadForDataset(newId, dataToInsert)
+        }
 
         if (switchToNew) {
             switchDataset(newId)
@@ -179,66 +188,76 @@ class LifeMaxxingRepository(
     suspend fun duplicateDataset(sourceId: String, newName: String): String = withContext(Dispatchers.IO) {
         val newId = "ds_" + UUID.randomUUID().toString().take(8)
         val now = System.currentTimeMillis()
-        val sourceDataset = dao.getDataset(sourceId)
-        val entity = DatasetEntity(
-            id = newId,
-            name = newName.ifBlank { "${sourceDataset?.name ?: "Dataset"} (Copy)" },
-            createdAt = now,
-            isDefault = false,
-            description = "Cloned from ${sourceDataset?.name ?: sourceId}",
-            lastModified = now
-        )
-        dao.insertDataset(entity)
+        database.withTransaction {
+            val sourceDataset = dao.getDataset(sourceId)
+            val sourceName = sourceDataset?.name ?: sourceId
+            dao.insertDataset(
+                DatasetEntity(
+                    id = newId,
+                    name = newName.ifBlank { "${sourceDataset?.name ?: "Dataset"} (Copy)" },
+                    createdAt = now,
+                    isDefault = false,
+                    description = "Cloned from $sourceName",
+                    lastModified = now
+                )
+            )
+            val areas = dao.getAreasForDatasetSync(sourceId).map { it.copy(datasetId = newId) }
+            val tasks = dao.getTasksForDatasetSync(sourceId)
+            val habits = dao.getHabitsForDatasetSync(sourceId)
+            val habitLogs = dao.getHabitLogsForDatasetSync(sourceId)
+            val goals = dao.getGoalsForDatasetSync(sourceId)
+            val events = dao.getEventsForDatasetSync(sourceId)
+            val reminders = dao.getRemindersForDatasetSync(sourceId)
+            val journal = dao.getJournalForDatasetSync(sourceId)
 
-        val areas = dao.getAreasForDatasetSync(sourceId)
-        val tasks = dao.getTasksForDatasetSync(sourceId)
-        val habits = dao.getHabitsForDatasetSync(sourceId)
-        val habitLogs = dao.getHabitLogsForDatasetSync(sourceId)
-        val goals = dao.getGoalsForDatasetSync(sourceId)
-        val events = dao.getEventsForDatasetSync(sourceId)
-        val reminders = dao.getRemindersForDatasetSync(sourceId)
-        val journal = dao.getJournalForDatasetSync(sourceId)
-
-        val habitIdMap = mutableMapOf<String, String>()
-        val newHabits = habits.map { h ->
-            val mappedId = "h_" + UUID.randomUUID().toString().take(8)
-            habitIdMap[h.id] = mappedId
-            h.copy(id = mappedId, datasetId = newId)
-        }
-        val newHabitLogs = habitLogs.map { l ->
-            l.copy(
-                id = "hl_" + UUID.randomUUID().toString().take(8),
-                habitId = habitIdMap[l.habitId] ?: l.habitId,
-                datasetId = newId
+            val habitIdMap = habits.associate { it.id to ("h_" + UUID.randomUUID().toString().take(8)) }
+            val taskIdMap = tasks.associate { it.id to ("t_" + UUID.randomUUID().toString().take(8)) }
+            val goalIdMap = goals.associate { it.id to ("g_" + UUID.randomUUID().toString().take(8)) }
+            dao.insertAreas(areas)
+            dao.insertHabits(habits.map { it.copy(id = habitIdMap.getValue(it.id), datasetId = newId) })
+            dao.insertHabitLogs(
+                habitLogs.mapNotNull { log ->
+                    habitIdMap[log.habitId]?.let { habitId ->
+                        log.copy(
+                            id = "hl_" + UUID.randomUUID().toString().take(8),
+                            habitId = habitId,
+                            datasetId = newId
+                        )
+                    }
+                }
+            )
+            dao.insertGoals(goals.map { it.copy(id = goalIdMap.getValue(it.id), datasetId = newId) })
+            dao.insertTasks(tasks.map { it.copy(id = taskIdMap.getValue(it.id), datasetId = newId) })
+            dao.insertEvents(events.map { it.copy(id = "e_" + UUID.randomUUID().toString().take(8), datasetId = newId) })
+            dao.insertReminders(
+                reminders.map {
+                    it.copy(
+                        id = "r_" + UUID.randomUUID().toString().take(8),
+                        taskId = taskIdMap[it.taskId] ?: "",
+                        goalId = goalIdMap[it.goalId] ?: "",
+                        datasetId = newId
+                    )
+                }
+            )
+            dao.insertJournalEntries(
+                journal.map { it.copy(id = "j_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
             )
         }
-        val newAreas = areas.map { it.copy(datasetId = newId) }
-        val newTasks = tasks.map { it.copy(id = "t_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
-        val newGoals = goals.map { it.copy(id = "g_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
-        val newEvents = events.map { it.copy(id = "e_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
-        val newReminders = reminders.map { it.copy(id = "r_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
-        val newJournal = journal.map { it.copy(id = "j_" + UUID.randomUUID().toString().take(8), datasetId = newId) }
-
-        dao.insertAreas(newAreas)
-        dao.insertHabits(newHabits)
-        dao.insertHabitLogs(newHabitLogs)
-        dao.insertGoals(newGoals)
-        dao.insertTasks(newTasks)
-        dao.insertEvents(newEvents)
-        dao.insertReminders(newReminders)
-        dao.insertJournalEntries(newJournal)
 
         newId
     }
 
     suspend fun deleteDataset(id: String) = withContext(Dispatchers.IO) {
         if (id == "default") return@withContext
-        // Cancel alarms for deleted dataset
         val oldReminders = dao.getRemindersForDatasetSync(id)
-        ReminderScheduler.cancelAllForList(context, oldReminders.map { it.id })
-
-        dao.deleteDataset(id)
-        dao.clearDataset(id)
+        database.withTransaction {
+            dao.clearDataset(id)
+            dao.deleteDataset(id)
+        }
+        oldReminders.forEach { ReminderScheduler.cancel(context, it.id, id) }
+        oldReminders.forEach {
+            com.example.receiver.ReminderReceiver.cancelNotification(context, id, it.id)
+        }
         if (currentDatasetId.value == id) {
             switchDataset("default")
         }
@@ -280,8 +299,13 @@ class LifeMaxxingRepository(
             )
         } else {
             val targetDatasetId = currentDatasetId.value
-            dao.clearDataset(targetDatasetId)
-            insertPayloadForDataset(targetDatasetId, sixMonthData)
+            val reminderIds = dao.getRemindersForDatasetSync(targetDatasetId).map { it.id }
+            database.withTransaction {
+                dao.clearDataset(targetDatasetId)
+                insertPayloadForDataset(targetDatasetId, sixMonthData)
+            }
+            cancelDatasetAlarms(targetDatasetId, reminderIds)
+            scheduleDatasetReminders(targetDatasetId)
             targetDatasetId
         }
     }
@@ -295,21 +319,43 @@ class LifeMaxxingRepository(
         dao.insertEvents(payload.events.map { EventEntity.fromDomain(it, datasetId) })
         dao.insertReminders(payload.reminders.map { ReminderEntity.fromDomain(it, datasetId) })
         dao.insertJournalEntries(payload.journal.map { JournalEntity.fromDomain(it, datasetId) })
+    }
 
-        // Schedule all enabled reminders
-        payload.reminders.forEach { reminder ->
-            if (reminder.enabled) {
-                ReminderScheduler.schedule(context, reminder)
-            }
+    private fun cancelDatasetAlarms(datasetId: String, reminderIds: List<String>) {
+        reminderIds.forEach { reminderId ->
+            ReminderScheduler.cancel(context, reminderId, datasetId)
+            com.example.receiver.ReminderReceiver.cancelNotification(context, datasetId, reminderId)
         }
+    }
+
+    private suspend fun scheduleDatasetReminders(datasetId: String) {
+        if (datasetId != currentDatasetId.value) return
+        dao.getRemindersForDatasetSync(datasetId)
+            .map { it.toDomain() }
+            .filter { it.enabled }
+            .forEach { ReminderScheduler.schedule(context, it, datasetId) }
+    }
+
+    private suspend fun isAreaInUse(areaId: String, datasetId: String): Boolean {
+        return dao.getTasksForDatasetSync(datasetId).any { it.cat == areaId } ||
+            dao.getHabitsForDatasetSync(datasetId).any { it.cat == areaId } ||
+            dao.getGoalsForDatasetSync(datasetId).any { it.cat == areaId } ||
+            dao.getEventsForDatasetSync(datasetId).any { it.cat == areaId } ||
+            dao.getRemindersForDatasetSync(datasetId).any { it.cat == areaId }
     }
 
     suspend fun saveArea(area: Area) = withContext(Dispatchers.IO) {
         dao.insertArea(AreaEntity.fromDomain(area, currentDatasetId.value))
     }
 
-    suspend fun deleteArea(id: String) = withContext(Dispatchers.IO) {
-        dao.deleteArea(id, currentDatasetId.value)
+    suspend fun deleteArea(id: String): Boolean = withContext(Dispatchers.IO) {
+        val datasetId = currentDatasetId.value
+        database.withTransaction {
+            val areas = dao.getAreasForDatasetSync(datasetId)
+            if (areas.size <= 1 || isAreaInUse(id, datasetId)) return@withTransaction false
+            dao.deleteArea(id, datasetId)
+            true
+        }
     }
 
     suspend fun saveTask(task: Task) = withContext(Dispatchers.IO) {
@@ -331,16 +377,17 @@ class LifeMaxxingRepository(
     }
 
     suspend fun deleteTask(id: String) = withContext(Dispatchers.IO) {
-        dao.deleteTask(id, currentDatasetId.value)
-        // Clean up any linked reminders to prevent ghost references
-        val datasetReminders = dao.getRemindersForDatasetSync(currentDatasetId.value)
-        for (r in datasetReminders) {
-            if (r.taskId == id) {
-                val updated = r.copy(
-                    taskId = "",
-                    source = if (r.source.equals("Task-linked", ignoreCase = true)) "Direct" else r.source
+        val datasetId = currentDatasetId.value
+        database.withTransaction {
+            dao.deleteTask(id, datasetId)
+            val datasetReminders = dao.getRemindersForDatasetSync(datasetId)
+            datasetReminders.filter { it.taskId == id }.forEach { reminder ->
+                dao.insertReminder(
+                    reminder.copy(
+                        taskId = "",
+                        source = if (reminder.source.equals("Task-linked", ignoreCase = true)) "Direct" else reminder.source
+                    )
                 )
-                dao.insertReminder(updated)
             }
         }
     }
@@ -358,17 +405,22 @@ class LifeMaxxingRepository(
     }
 
     suspend fun deleteHabit(id: String) = withContext(Dispatchers.IO) {
-        dao.deleteHabit(id, currentDatasetId.value)
-        dao.deleteHabitLogsForHabit(id, currentDatasetId.value)
+        database.withTransaction {
+            dao.deleteHabit(id, currentDatasetId.value)
+            dao.deleteHabitLogsForHabit(id, currentDatasetId.value)
+        }
     }
 
     suspend fun toggleHabitLog(habitId: String, date: String) = withContext(Dispatchers.IO) {
-        val existing = habitLogs.first().find { it.habitId == habitId && it.date == date }
-        if (existing != null) {
-            dao.deleteHabitLog(existing.id, currentDatasetId.value)
-        } else {
-            val newId = "l_" + System.currentTimeMillis().toString(36)
-            dao.insertHabitLog(HabitLogEntity(newId, habitId, date, currentDatasetId.value))
+        val datasetId = currentDatasetId.value
+        database.withTransaction {
+            val existing = dao.getHabitLogForDate(habitId, date, datasetId)
+            if (existing != null) {
+                dao.deleteHabitLog(existing.id, datasetId)
+            } else {
+                val newId = "hl_" + UUID.randomUUID().toString()
+                dao.insertHabitLog(HabitLogEntity(newId, habitId, date, datasetId))
+            }
         }
     }
 
@@ -385,7 +437,13 @@ class LifeMaxxingRepository(
     }
 
     suspend fun deleteGoal(id: String) = withContext(Dispatchers.IO) {
-        dao.deleteGoal(id, currentDatasetId.value)
+        val datasetId = currentDatasetId.value
+        database.withTransaction {
+            dao.deleteGoal(id, datasetId)
+            dao.getRemindersForDatasetSync(datasetId)
+                .filter { it.goalId == id }
+                .forEach { dao.insertReminder(it.copy(goalId = "")) }
+        }
     }
 
     suspend fun saveEvent(event: ScheduleEvent) = withContext(Dispatchers.IO) {
@@ -427,9 +485,9 @@ class LifeMaxxingRepository(
         val enriched = reminder.copy(historyJson = historyJson)
         dao.insertReminder(ReminderEntity.fromDomain(enriched, currentDatasetId.value))
         if (enriched.enabled && enriched.status != "cancelled" && enriched.status != "paused" && (enriched.repeat != "once" || enriched.status != "completed")) {
-            ReminderScheduler.schedule(context, enriched)
+            ReminderScheduler.schedule(context, enriched, currentDatasetId.value)
         } else {
-            ReminderScheduler.cancel(context, enriched.id)
+            ReminderScheduler.cancel(context, enriched.id, currentDatasetId.value)
         }
     }
 
@@ -439,30 +497,31 @@ class LifeMaxxingRepository(
         source: String = "App",
         andCompleteTask: Boolean = false
     ) = withContext(Dispatchers.IO) {
-        val entity = dao.getReminderById(id, currentDatasetId.value) ?: return@withContext
-        val domain = entity.toDomain()
-        val targetDate = if (dateStr.isNotBlank()) dateStr else DateUtils.today()
-        val updatedDomain = com.example.util.ReminderLifecycleManager.recordOccurrenceAction(
-            reminder = domain,
-            dateStr = targetDate,
-            action = "Completed",
-            source = source,
-            details = "Completed occurrence for $targetDate"
-        )
-        val updated = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
-        dao.insertReminder(updated)
+        val result = database.withTransaction {
+            val entity = dao.getReminderById(id, currentDatasetId.value) ?: return@withTransaction null
+            val domain = entity.toDomain()
+            val targetDate = if (dateStr.isNotBlank()) dateStr else DateUtils.today()
+            val updatedDomain = com.example.util.ReminderLifecycleManager.recordOccurrenceAction(
+                reminder = domain,
+                dateStr = targetDate,
+                action = "Completed",
+                source = source,
+                details = "Completed occurrence for $targetDate"
+            )
+            dao.insertReminder(ReminderEntity.fromDomain(updatedDomain, entity.datasetId))
 
-        if (domain.repeat.equals("once", ignoreCase = true)) {
-            ReminderScheduler.cancel(context, id)
-        } else {
-            ReminderScheduler.schedule(context, updatedDomain)
-        }
-
-        if (andCompleteTask && entity.taskId.isNotBlank()) {
-            val task = dao.getTaskById(entity.taskId, currentDatasetId.value)
-            if (task != null && !task.done) {
-                dao.insertTask(task.copy(done = true))
+            if (andCompleteTask && entity.taskId.isNotBlank()) {
+                val task = dao.getTaskById(entity.taskId, entity.datasetId)
+                if (task != null && !task.done) dao.insertTask(task.copy(done = true))
             }
+            entity to updatedDomain
+        } ?: return@withContext
+
+        val (entity, updatedDomain) = result
+        if (entity.repeat.equals("once", ignoreCase = true)) {
+            ReminderScheduler.cancel(context, id, entity.datasetId)
+        } else {
+            ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
         }
     }
 
@@ -483,7 +542,7 @@ class LifeMaxxingRepository(
         )
         val updated = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
         dao.insertReminder(updated)
-        ReminderScheduler.schedule(context, updatedDomain)
+        ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
     }
 
     suspend fun snoozeReminder(
@@ -506,7 +565,7 @@ class LifeMaxxingRepository(
         )
         val updated = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
         dao.insertReminder(updated)
-        ReminderScheduler.schedule(context, updatedDomain.copy(snoozedUntil = snoozedUntil))
+        ReminderScheduler.schedule(context, updatedDomain.copy(snoozedUntil = snoozedUntil), entity.datasetId)
     }
 
     suspend fun rescheduleReminder(
@@ -558,7 +617,7 @@ class LifeMaxxingRepository(
 
         val updatedEntity = ReminderEntity.fromDomain(updatedDomain, currentDatasetId.value)
         dao.insertReminder(updatedEntity)
-        ReminderScheduler.schedule(context, updatedDomain)
+        ReminderScheduler.schedule(context, updatedDomain, currentDatasetId.value)
     }
 
     suspend fun cancelReminder(
@@ -578,7 +637,7 @@ class LifeMaxxingRepository(
             historyJson = updatedHistory
         )
         dao.insertReminder(updated)
-        ReminderScheduler.cancel(context, id)
+        ReminderScheduler.cancel(context, id, currentDatasetId.value)
     }
 
     suspend fun skipOccurrence(
@@ -598,7 +657,7 @@ class LifeMaxxingRepository(
         )
         val updated = ReminderEntity.fromDomain(updatedDomain, entity.datasetId)
         dao.insertReminder(updated)
-        ReminderScheduler.schedule(context, updatedDomain)
+        ReminderScheduler.schedule(context, updatedDomain, entity.datasetId)
     }
 
     suspend fun addCommentToReminder(
@@ -671,15 +730,19 @@ class LifeMaxxingRepository(
         )
         dao.insertReminder(ReminderEntity.fromDomain(updated, currentDatasetId.value))
         if (updated.enabled) {
-            ReminderScheduler.schedule(context, updated)
+            ReminderScheduler.schedule(context, updated, currentDatasetId.value)
         } else {
-            ReminderScheduler.cancel(context, updated.id)
+            ReminderScheduler.cancel(context, updated.id, currentDatasetId.value)
         }
     }
 
     suspend fun deleteReminder(id: String) = withContext(Dispatchers.IO) {
-        ReminderScheduler.cancel(context, id)
-        dao.deleteReminder(id, currentDatasetId.value)
+        val datasetId = currentDatasetId.value
+        database.withTransaction {
+            dao.deleteReminder(id, datasetId)
+        }
+        ReminderScheduler.cancel(context, id, datasetId)
+        com.example.receiver.ReminderReceiver.cancelNotification(context, datasetId, id)
     }
 
     suspend fun saveJournal(entry: JournalEntry) = withContext(Dispatchers.IO) {
@@ -705,29 +768,28 @@ class LifeMaxxingRepository(
 
     suspend fun loadDemoData() = withContext(Dispatchers.IO) {
         val targetDatasetId = currentDatasetId.value
-        dao.clearDataset(targetDatasetId)
+        val reminderIds = dao.getRemindersForDatasetSync(targetDatasetId).map { it.id }
         val demo = DefaultData.getDemoData()
-        insertPayloadForDataset(targetDatasetId, demo)
+        database.withTransaction {
+            dao.clearDataset(targetDatasetId)
+            insertPayloadForDataset(targetDatasetId, demo)
+        }
+        cancelDatasetAlarms(targetDatasetId, reminderIds)
+        scheduleDatasetReminders(targetDatasetId)
     }
 
     suspend fun resetAllData() = withContext(Dispatchers.IO) {
         val targetDatasetId = currentDatasetId.value
-        dao.clearDataset(targetDatasetId)
-        dao.insertAreas(DefaultData.defaultAreas.map { AreaEntity.fromDomain(it, targetDatasetId) })
+        val reminderIds = dao.getRemindersForDatasetSync(targetDatasetId).map { it.id }
+        database.withTransaction {
+            dao.clearDataset(targetDatasetId)
+            dao.insertAreas(DefaultData.defaultAreas.map { AreaEntity.fromDomain(it, targetDatasetId) })
+        }
+        cancelDatasetAlarms(targetDatasetId, reminderIds)
     }
 
-    suspend fun getExportPayload(): DemoPayload = withContext(Dispatchers.IO) {
-        DemoPayload(
-            areas = areas.first(),
-            habits = habits.first(),
-            habitLogs = habitLogs.first(),
-            goals = goals.first(),
-            tasks = tasks.first(),
-            events = events.first(),
-            reminders = reminders.first(),
-            journal = journal.first()
-        )
-    }
+    suspend fun getExportPayload(): DemoPayload =
+        getExportPayloadForDataset(currentDatasetId.value)
 
     suspend fun exportJson(): String = withContext(Dispatchers.IO) {
         val payload = getExportPayload()
@@ -745,16 +807,18 @@ class LifeMaxxingRepository(
     }
 
     suspend fun getExportPayloadForDataset(datasetId: String): DemoPayload = withContext(Dispatchers.IO) {
-        DemoPayload(
-            areas = dao.getAreasForDatasetSync(datasetId).map { it.toDomain() },
-            habits = dao.getHabitsForDatasetSync(datasetId).map { it.toDomain() },
-            habitLogs = dao.getHabitLogsForDatasetSync(datasetId).map { it.toDomain() },
-            goals = dao.getGoalsForDatasetSync(datasetId).map { it.toDomain() },
-            tasks = dao.getTasksForDatasetSync(datasetId).map { it.toDomain() },
-            events = dao.getEventsForDatasetSync(datasetId).map { it.toDomain() },
-            reminders = dao.getRemindersForDatasetSync(datasetId).map { it.toDomain() },
-            journal = dao.getJournalForDatasetSync(datasetId).map { it.toDomain() }
-        )
+        database.withTransaction {
+            DemoPayload(
+                areas = dao.getAreasForDatasetSync(datasetId).map { it.toDomain() },
+                habits = dao.getHabitsForDatasetSync(datasetId).map { it.toDomain() },
+                habitLogs = dao.getHabitLogsForDatasetSync(datasetId).map { it.toDomain() },
+                goals = dao.getGoalsForDatasetSync(datasetId).map { it.toDomain() },
+                tasks = dao.getTasksForDatasetSync(datasetId).map { it.toDomain() },
+                events = dao.getEventsForDatasetSync(datasetId).map { it.toDomain() },
+                reminders = dao.getRemindersForDatasetSync(datasetId).map { it.toDomain() },
+                journal = dao.getJournalForDatasetSync(datasetId).map { it.toDomain() }
+            )
+        }
     }
 
     suspend fun exportDatasetJson(datasetId: String): String = withContext(Dispatchers.IO) {
@@ -768,12 +832,12 @@ class LifeMaxxingRepository(
     }
 
     suspend fun exportDatasetRemindersJson(datasetId: String): String = withContext(Dispatchers.IO) {
-        val reminders = dao.getRemindersForDatasetSync(datasetId).map { it.toDomain() }
+        val reminders = getExportPayloadForDataset(datasetId).reminders
         DataIOManager.exportRemindersJson(reminders)
     }
 
     suspend fun exportDatasetRemindersCsv(datasetId: String): String = withContext(Dispatchers.IO) {
-        val reminders = dao.getRemindersForDatasetSync(datasetId).map { it.toDomain() }
+        val reminders = getExportPayloadForDataset(datasetId).reminders
         DataIOManager.exportRemindersCsv(reminders)
     }
 
@@ -783,8 +847,10 @@ class LifeMaxxingRepository(
         newDatasetName: String? = null
     ): Boolean = withContext(Dispatchers.IO) {
         try {
+            if (hasDuplicatePayloadIds(payload)) return@withContext false
             when (mode) {
                 ImportMode.NEW_DATASET -> {
+                    if (hasInvalidPayloadReferences(payload)) return@withContext false
                     val dsName = newDatasetName?.ifBlank { "Imported Plan" } ?: "Imported Plan"
                     createDataset(
                         name = dsName,
@@ -794,19 +860,87 @@ class LifeMaxxingRepository(
                     )
                 }
                 ImportMode.REPLACE_CURRENT -> {
+                    if (hasInvalidPayloadReferences(payload)) return@withContext false
                     val activeId = currentDatasetId.value
-                    dao.clearDataset(activeId)
-                    insertPayloadForDataset(activeId, payload)
+                    val reminderIds = dao.getRemindersForDatasetSync(activeId).map { it.id }
+                    database.withTransaction {
+                        dao.clearDataset(activeId)
+                        insertPayloadForDataset(activeId, payload)
+                    }
+                    cancelDatasetAlarms(activeId, reminderIds)
+                    scheduleDatasetReminders(activeId)
                 }
                 ImportMode.MERGE_CURRENT -> {
                     val activeId = currentDatasetId.value
-                    // Insert items into current dataset without clearing existing items
-                    insertPayloadForDataset(activeId, payload)
+                    if (hasMergeIdCollision(activeId, payload)) return@withContext false
+                    if (hasInvalidPayloadReferences(payload, activeId)) return@withContext false
+                    database.withTransaction {
+                        insertPayloadForDataset(activeId, payload)
+                    }
+                    scheduleDatasetReminders(activeId)
                 }
             }
             true
         } catch (e: Exception) {
             false
+        }
+    }
+
+    private fun hasDuplicatePayloadIds(payload: DemoPayload): Boolean {
+        val entityIds = listOf(
+            payload.areas.map { it.id },
+            payload.habits.map { it.id },
+            payload.habitLogs.map { it.id },
+            payload.goals.map { it.id },
+            payload.tasks.map { it.id },
+            payload.events.map { it.id },
+            payload.reminders.map { it.id },
+            payload.journal.map { it.id }
+        )
+        return entityIds.any { ids -> ids.size != ids.distinct().size } ||
+            payload.habitLogs.map { it.habitId to it.date }.let { keys -> keys.size != keys.distinct().size }
+    }
+
+    private suspend fun hasInvalidPayloadReferences(
+        payload: DemoPayload,
+        existingDatasetId: String? = null
+    ): Boolean {
+        val existingTasks = existingDatasetId?.let { dao.getTasksForDatasetSync(it).map { task -> task.id }.toSet() }.orEmpty()
+        val existingHabits = existingDatasetId?.let { dao.getHabitsForDatasetSync(it).map { habit -> habit.id }.toSet() }.orEmpty()
+        val existingGoals = existingDatasetId?.let { dao.getGoalsForDatasetSync(it).map { goal -> goal.id }.toSet() }.orEmpty()
+        val knownTaskIds = payload.tasks.map { it.id }.toSet() + existingTasks
+        val knownHabitIds = payload.habits.map { it.id }.toSet() + existingHabits
+        val knownGoalIds = payload.goals.map { it.id }.toSet() + existingGoals
+        return payload.habitLogs.any { it.habitId !in knownHabitIds } ||
+            payload.reminders.any { reminder ->
+                (reminder.taskId.isNotBlank() && reminder.taskId !in knownTaskIds) ||
+                    (reminder.goalId.isNotBlank() && reminder.goalId !in knownGoalIds)
+            }
+    }
+
+    private suspend fun hasMergeIdCollision(datasetId: String, payload: DemoPayload): Boolean {
+        val existingIds = listOf(
+            dao.getAreasForDatasetSync(datasetId).map { it.id },
+            dao.getHabitsForDatasetSync(datasetId).map { it.id },
+            dao.getHabitLogsForDatasetSync(datasetId).map { it.id },
+            dao.getGoalsForDatasetSync(datasetId).map { it.id },
+            dao.getTasksForDatasetSync(datasetId).map { it.id },
+            dao.getEventsForDatasetSync(datasetId).map { it.id },
+            dao.getRemindersForDatasetSync(datasetId).map { it.id },
+            dao.getJournalForDatasetSync(datasetId).map { it.id }
+        )
+        val importedIds = listOf(
+            payload.areas.map { it.id },
+            payload.habits.map { it.id },
+            payload.habitLogs.map { it.id },
+            payload.goals.map { it.id },
+            payload.tasks.map { it.id },
+            payload.events.map { it.id },
+            payload.reminders.map { it.id },
+            payload.journal.map { it.id }
+        )
+        return existingIds.zip(importedIds).any { (existing, incoming) ->
+            incoming.any { it in existing }
         }
     }
 
@@ -818,7 +952,19 @@ class LifeMaxxingRepository(
         if (ids.isEmpty()) return@withContext
         val datasetId = currentDatasetId.value
         val list = ids.toList()
-        dao.deleteTasks(list, datasetId)
+        database.withTransaction {
+            dao.deleteTasks(list, datasetId)
+            dao.getRemindersForDatasetSync(datasetId)
+                .filter { it.taskId in ids }
+                .forEach { reminder ->
+                    dao.insertReminder(
+                        reminder.copy(
+                            taskId = "",
+                            source = if (reminder.source.equals("Task-linked", ignoreCase = true)) "Direct" else reminder.source
+                        )
+                    )
+                }
+        }
     }
 
     suspend fun bulkToggleTasks(ids: Set<String>, done: Boolean) = withContext(Dispatchers.IO) {
@@ -854,7 +1000,12 @@ class LifeMaxxingRepository(
     suspend fun bulkDeleteGoals(ids: Set<String>) = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext
         val datasetId = currentDatasetId.value
-        dao.deleteGoals(ids.toList(), datasetId)
+        database.withTransaction {
+            dao.deleteGoals(ids.toList(), datasetId)
+            dao.getRemindersForDatasetSync(datasetId)
+                .filter { it.goalId in ids }
+                .forEach { dao.insertReminder(it.copy(goalId = "")) }
+        }
     }
 
     suspend fun bulkChangeGoalStatus(ids: Set<String>, status: String) = withContext(Dispatchers.IO) {
@@ -881,9 +1032,11 @@ class LifeMaxxingRepository(
         if (ids.isEmpty()) return@withContext
         val datasetId = currentDatasetId.value
         val list = ids.toList()
-        dao.deleteHabits(list, datasetId)
-        list.forEach { habitId ->
-            dao.deleteHabitLogsForHabit(habitId, datasetId)
+        database.withTransaction {
+            dao.deleteHabits(list, datasetId)
+            list.forEach { habitId ->
+                dao.deleteHabitLogsForHabit(habitId, datasetId)
+            }
         }
     }
 
@@ -925,8 +1078,13 @@ class LifeMaxxingRepository(
         if (ids.isEmpty()) return@withContext
         val datasetId = currentDatasetId.value
         val list = ids.toList()
-        ReminderScheduler.cancelAllForList(context, list)
-        dao.deleteReminders(list, datasetId)
+        database.withTransaction {
+            dao.deleteReminders(list, datasetId)
+        }
+        list.forEach {
+            ReminderScheduler.cancel(context, it, datasetId)
+            com.example.receiver.ReminderReceiver.cancelNotification(context, datasetId, it)
+        }
     }
 
     suspend fun bulkCompleteReminders(ids: Set<String>, dateStr: String = DateUtils.today()) = withContext(Dispatchers.IO) {
@@ -955,7 +1113,7 @@ class LifeMaxxingRepository(
             if (domain.enabled) {
                 ReminderScheduler.schedule(context, domain)
             } else {
-                ReminderScheduler.cancel(context, domain.id)
+                ReminderScheduler.cancel(context, domain.id, datasetId)
             }
         }
     }
@@ -967,10 +1125,19 @@ class LifeMaxxingRepository(
         }
     }
 
-    suspend fun bulkDeleteAreas(ids: Set<String>) = withContext(Dispatchers.IO) {
-        if (ids.isEmpty()) return@withContext
+    suspend fun bulkDeleteAreas(ids: Set<String>): Boolean = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext false
         val datasetId = currentDatasetId.value
-        dao.deleteAreas(ids.toList(), datasetId)
+        database.withTransaction {
+            val areas = dao.getAreasForDatasetSync(datasetId)
+            val areaIds = ids.intersect(areas.map { it.id }.toSet())
+            if (areas.size - areaIds.size < 1) return@withTransaction false
+            for (areaId in areaIds) {
+                if (isAreaInUse(areaId, datasetId)) return@withTransaction false
+            }
+            dao.deleteAreas(areaIds.toList(), datasetId)
+            true
+        }
     }
 
     suspend fun bulkToggleAreasActive(ids: Set<String>, active: Boolean) = withContext(Dispatchers.IO) {

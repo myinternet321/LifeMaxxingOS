@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val navTarget = intent.getStringExtra("navigate_to")
+        val notificationDatasetId = intent.getStringExtra(com.example.receiver.ReminderReceiver.EXTRA_DATASET_ID)
 
         setContent {
             val viewModel: LifeMaxxingViewModel = viewModel()
@@ -119,15 +120,26 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(navTarget) {
-                if (!navTarget.isNullOrBlank()) {
+            LaunchedEffect(navTarget, notificationDatasetId) {
+                if (!notificationDatasetId.isNullOrBlank()) {
+                    viewModel.switchDataset(notificationDatasetId) {
+                        if (!navTarget.isNullOrBlank()) viewModel.navigateTo(navTarget)
+                    }
+                } else if (!navTarget.isNullOrBlank()) {
                     viewModel.navigateTo(navTarget)
                 }
             }
 
             LifeMaxxingTheme(darkTheme = darkTheme) {
                 androidx.compose.runtime.CompositionLocalProvider(com.example.ui.theme.LocalIs24HourFormat provides is24HourFormat) {
-                    LifeMaxxingApp(viewModel = viewModel)
+                    var showLaunchOverlay by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        LifeMaxxingApp(viewModel = viewModel)
+                        com.example.ui.components.LifeMaxxingLaunchOverlay(
+                            visible = showLaunchOverlay,
+                            onFinished = { showLaunchOverlay = false }
+                        )
+                    }
                 }
             }
         }

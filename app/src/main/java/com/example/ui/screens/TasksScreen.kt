@@ -78,6 +78,7 @@ import com.example.ui.components.AppPrimaryButton
 import com.example.ui.components.AppDropdownFilterButton
 import com.example.ui.components.AppFilterBar
 import com.example.ui.components.AppFilterDrawer
+import com.example.ui.components.horizontalTabSwipe
 import com.example.ui.components.AppTopBar
 import com.example.ui.components.GlobalSortDrawer
 import com.example.ui.components.GlobalSortEngine
@@ -370,7 +371,20 @@ fun TasksScreen(
             state = listState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .horizontalTabSwipe(
+                    tabKeys = listOf("Active", "Completed", "All"),
+                    selectedKey = selectedSegment,
+                    onSelect = { tab ->
+                        onStatusFilterChange(
+                            when (tab) {
+                                "Active" -> "open"
+                                "Completed" -> "done"
+                                else -> "all"
+                            }
+                        )
+                    }
+                ),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

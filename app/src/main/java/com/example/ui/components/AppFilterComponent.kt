@@ -244,7 +244,29 @@ fun AppFilterBar(
 }
 
 /**
- * Shared header for Filter & Sort bottom sheets (18sp Bold title + optional Reset action).
+ * Compact drag handle for Filter & Sort bottom sheets without M3's excessive 44dp vertical padding.
+ */
+@Composable
+internal fun AppControlSheetDragHandle() {
+    val s = AppThemeTokens.semantic
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp, bottom = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(36.dp)
+                .heightIn(min = 4.dp)
+                .clip(RoundedCornerShape(99.dp))
+                .background(s.borderStrong)
+        )
+    }
+}
+
+/**
+ * Shared header for Filter & Sort bottom sheets (16sp SemiBold title + optional Reset action).
  */
 @Composable
 internal fun AppControlSheetHeader(
@@ -258,7 +280,7 @@ internal fun AppControlSheetHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 0.dp, bottom = 0.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -446,7 +468,7 @@ fun AppFilterBottomSheet(
         containerColor = s.surface,
         contentColor = s.ink,
         tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = s.borderStrong) },
+        dragHandle = { AppControlSheetDragHandle() },
         modifier = modifier.testTag("app_filter_bottom_sheet")
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -461,7 +483,7 @@ fun AppFilterBottomSheet(
                     .fillMaxWidth()
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 primaryFilterContent?.invoke()
@@ -591,43 +613,28 @@ fun AppDropdownFilterButton(
             )
         }
 
-        DropdownMenu(
+        val isPriorityMenu = label.equals("Priority", ignoreCase = true)
+        val selectionItems = options.map { (code, title) ->
+            val dotIndicator = if (isPriorityMenu && !code.equals("all", ignoreCase = true)) {
+                AppMenuIndicator.Dot(priorityMenuDotColor(code))
+            } else null
+            AppSelectionMenuItem(
+                key = code.lowercase(),
+                label = title,
+                indicator = dotIndicator
+            )
+        }
+        AppSelectionMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
-            modifier = Modifier.background(s.surface)
-        ) {
-            options.forEach { (code, title) ->
-                val isSelected = code.equals(selectedValue, ignoreCase = true)
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = s.primaryInk,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Text(
-                                text = title,
-                                style = typo.body.copy(
-                                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
-                                ),
-                                color = if (isSelected) s.primaryInk else s.ink
-                            )
-                        }
-                    },
-                    onClick = {
-                        onOptionSelected(code)
-                        menuExpanded = false
-                    }
-                )
+            items = selectionItems,
+            selectedKey = selectedValue.lowercase(),
+            onSelect = { selectedLower ->
+                val originalCode = options.find { it.first.equals(selectedLower, ignoreCase = true) }?.first
+                    ?: selectedLower
+                onOptionSelected(originalCode)
             }
-        }
+        )
     }
 }
 

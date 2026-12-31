@@ -374,6 +374,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 val json = org.json.JSONObject()
                 json.put("exportedAt", System.currentTimeMillis())
+                json.put("datasetId", currentDatasetId.value)
                 json.put("tags", org.json.JSONArray(tags))
                 val itemsArr = org.json.JSONArray()
                 tags.forEach { tag ->
@@ -395,6 +396,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
                     tagObj.put("journalCount", matchedJournal.size)
                     itemsArr.put(tagObj)
                 }
+                json.put("items", itemsArr)
                 val success = shareFile("tags_export_${System.currentTimeMillis()}.json", json.toString(2))
                 if (success) {
                     showToast("Exported ${tags.size} tags")
@@ -840,8 +842,11 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
                     showToast("Deleted ${ids.size} activities")
                 }
                 "areas" -> {
-                    repository.bulkDeleteAreas(ids)
-                    showToast("Deleted ${ids.size} areas")
+                    if (repository.bulkDeleteAreas(ids)) {
+                        showToast("Deleted ${ids.size} areas")
+                    } else {
+                        showToast("Areas are in use or one area must remain")
+                    }
                 }
                 "journal" -> {
                     repository.bulkDeleteJournal(ids)
@@ -936,7 +941,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             curColors[normNew] = color
             _tagColors.value = curColors
             try {
-                val prefs = getApplication<Application>().getSharedPreferences("tag_colors", android.content.Context.MODE_PRIVATE)
+                val prefs = getApplication<Application>().getSharedPreferences("tag_colors_$dsId", android.content.Context.MODE_PRIVATE)
                 val editor = prefs.edit()
                 editor.remove(normOld)
                 editor.putLong(normNew, color)
@@ -1187,9 +1192,10 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun deleteCustomSound(soundId: String) {
+        val deletedSound = _customSounds.value.find { it.id == soundId }
         SoundLibraryManager.deleteCustomSound(getApplication(), soundId)
         loadCustomSounds()
-        if (_customSoundUri.value.contains(soundId)) {
+        if (deletedSound?.filePath == _customSoundUri.value) {
             clearCustomSound()
         }
         showToast("Custom sound deleted")
@@ -1392,7 +1398,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
-    fun switchDataset(id: String) {
+    fun switchDataset(id: String, onSwitched: (() -> Unit)? = null) {
         viewModelScope.launch {
             resetDatasetUiState()
             loadDatasetTagData(id)
@@ -1400,6 +1406,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             prefs.currentDatasetId = id
             showToast("Switched active dataset")
             refreshDatasetSummaries()
+            onSwitched?.invoke()
         }
     }
 
@@ -1426,6 +1433,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             resetDatasetUiState()
             val newId = repository.duplicateDataset(sourceId, newName)
+            repository.switchDataset(newId)
             prefs.currentDatasetId = newId
             try {
                 val appContext = getApplication<Application>()
@@ -1475,6 +1483,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             resetDatasetUiState()
             val newId = repository.loadSixMonthRealisticPlan(asNewDataset = true)
             prefs.currentDatasetId = newId
+            loadDatasetTagData(newId)
             showToast("Loaded 6-Month Realistic Plan dataset!")
             refreshDatasetSummaries()
         }
@@ -1618,7 +1627,8 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
         val inUse = tasks.value.any { it.cat == areaId } ||
                 habits.value.any { it.cat == areaId } ||
                 goals.value.any { it.cat == areaId } ||
-                events.value.any { it.cat == areaId }
+                events.value.any { it.cat == areaId } ||
+                reminders.value.any { it.cat == areaId }
         if (inUse) {
             showToast("Area is in use. Disable it instead.")
             return
@@ -1628,8 +1638,11 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             return
         }
         viewModelScope.launch {
-            repository.deleteArea(areaId)
-            showToast("Area deleted")
+            if (repository.deleteArea(areaId)) {
+                showToast("Area deleted")
+            } else {
+                showToast("Area is in use or one area must remain")
+            }
         }
     }
 
@@ -1994,8 +2007,7 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             val now = System.currentTimeMillis()
             val existing = journal.value.find { it.id == id }
             val createdAt = existing?.createdAt.let { if (it != null && it > 0L) it else now }
-            val existingCleanTags = existing?.hashtags?.filterNot { com.example.util.HashtagUtils.isInternalTag(it) } ?: emptyList()
-            val validTags = (existingCleanTags + explicitTags).filterNot { com.example.util.HashtagUtils.isInternalTag(it) }.distinct()
+            val validTags = explicitTags.filterNot { com.example.util.HashtagUtils.isInternalTag(it) }.distinct()
             repository.saveJournal(
                 JournalEntry(
                     id = id,
@@ -2047,8 +2059,21 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
     fun shareFile(filename: String, content: String): Boolean {
         return try {
             val cachePath = java.io.File(getApplication<Application>().cacheDir, "shared_plans")
-            if (!cachePath.exists()) cachePath.mkdirs()
-            val file = java.io.File(cachePath, filename)
+            if (!cachePath.exists() && !cachePath.mkdirs()) {
+                throw java.io.IOException("Could not create export cache")
+            }
+            val safeFilename = filename
+                .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .take(120)
+                .takeUnless { it.isBlank() || it == "." || it == ".." }
+                ?: throw IllegalArgumentException("Invalid export filename")
+            val canonicalDirectory = cachePath.canonicalFile
+            val file = java.io.File(canonicalDirectory, safeFilename).canonicalFile
+            require(file.parentFile == canonicalDirectory) { "Invalid export path" }
+            val expiry = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+            canonicalDirectory.listFiles()
+                ?.filter { it.isFile && it.lastModified() < expiry }
+                ?.forEach { it.delete() }
             file.writeText(content)
             val uri = androidx.core.content.FileProvider.getUriForFile(
                 getApplication(),
@@ -2056,9 +2081,9 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
                 file
             )
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = if (filename.endsWith(".json")) "application/json" else "text/csv"
+                type = if (safeFilename.endsWith(".json", ignoreCase = true)) "application/json" else "text/csv"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, "LifeMaxxing OS Plan: $filename")
+                putExtra(Intent.EXTRA_SUBJECT, "LifeMaxxing OS Plan: $safeFilename")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -2096,7 +2121,12 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             val ok = repository.importPayload(payload, mode, newDatasetName)
             if (ok) {
-                prefs.currentDatasetId = repository.currentDatasetId.value
+                val activeId = repository.currentDatasetId.value
+                prefs.currentDatasetId = activeId
+                if (mode == ImportMode.NEW_DATASET) {
+                    resetDatasetUiState()
+                    loadDatasetTagData(activeId)
+                }
                 val countSummary = when {
                     payload.reminders.isNotEmpty() && payload.tasks.isEmpty() && payload.goals.isEmpty() ->
                         "${payload.reminders.size} alarms imported"

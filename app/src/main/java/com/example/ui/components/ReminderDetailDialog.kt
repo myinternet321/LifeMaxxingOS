@@ -1,8 +1,8 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,11 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,12 +28,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Schedule
@@ -44,16 +42,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,19 +65,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.example.data.local.DateUtils
 import com.example.data.model.Area
 import com.example.data.model.Goal
 import com.example.data.model.Reminder
 import com.example.data.model.Task
+import com.example.ui.components.library.composite.AppAlertDialog
 import com.example.ui.theme.AppThemeTokens
 import com.example.ui.theme.AppThemeTypography
 import com.example.util.ReminderLifecycleManager
@@ -81,7 +88,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Compact native Android Modal Bottom Sheet for Reminder Quick Actions.
+ * Preserves the [ReminderDetailDialog] entry point for seamless caller compatibility.
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderDetailDialog(
     reminder: Reminder,
@@ -105,6 +116,7 @@ fun ReminderDetailDialog(
 ) {
     val s = AppThemeTokens.semantic
     val typo = AppThemeTypography.typography
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val now = remember { System.currentTimeMillis() }
     val effectiveStatus = remember(reminder, targetDate) {
         ReminderLifecycleManager.evaluateStatus(reminder, targetDate, now)
@@ -121,21 +133,33 @@ fun ReminderDetailDialog(
     }
 
     var commentText by remember { mutableStateOf("") }
+    var isAddNoteExpanded by remember { mutableStateOf(false) }
     var completeTaskAlso by remember { mutableStateOf(linkedTask != null && !linkedTask.done) }
     var isSnoozePickerOpen by remember { mutableStateOf(false) }
     var isReschedulePickerOpen by remember { mutableStateOf(false) }
+    var isMoreMenuExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var newDate by remember { mutableStateOf(if (reminder.date.isNotBlank()) reminder.date else DateUtils.today()) }
     var newTime by remember { mutableStateOf(if (reminder.time.isNotBlank()) reminder.time else "09:00") }
+    val noteFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(isAddNoteExpanded) {
+        if (isAddNoteExpanded) {
+            noteFocusRequester.requestFocus()
+        }
+    }
 
     val isPaused = !reminder.enabled || effectiveStatus.equals("paused", ignoreCase = true)
     val isCompleted = effectiveStatus.equals("completed", ignoreCase = true)
+    val isCancelled = effectiveStatus.equals("cancelled", ignoreCase = true)
     val isRecurring = reminder.repeat.lowercase() !in listOf("once", "")
+    val canSnooze = !isPaused && !isCompleted && !isCancelled
 
     val (statusLabel, statusIcon, statusBg, statusInk) = when {
         isCompleted -> Quadruple("Completed", Icons.Default.CheckCircle, s.goodBg, s.goodInk)
         effectiveStatus.equals("snoozed", ignoreCase = true) -> Quadruple("Snoozed", Icons.Default.Snooze, s.primarySoft, s.primaryInk)
         effectiveStatus.equals("dismissed", ignoreCase = true) -> Quadruple("Dismissed", Icons.Default.Close, s.surface2, s.muted)
-        effectiveStatus.equals("cancelled", ignoreCase = true) -> Quadruple("Cancelled", Icons.Default.Close, s.surface2, s.muted)
+        isCancelled -> Quadruple("Cancelled", Icons.Default.Close, s.surface2, s.muted)
         isPaused -> Quadruple("Paused", Icons.Default.Pause, s.highBg, s.highInk)
         effectiveStatus.equals("missed", ignoreCase = true) -> Quadruple("Missed", Icons.Default.NotificationsOff, s.lateBg, s.lateInk)
         effectiveStatus.equals("overdue", ignoreCase = true) -> Quadruple("Overdue", Icons.Default.Error, s.lateBg, s.lateInk)
@@ -165,31 +189,50 @@ fun ReminderDetailDialog(
         else -> "One-time reminder"
     }
 
-    val timeFormatter = remember { SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.US) }
+    val is24Hour = com.example.ui.theme.LocalIs24HourFormat.current
+    val timeFormatter = remember(is24Hour) {
+        SimpleDateFormat(if (is24Hour) "MMM d, yyyy · HH:mm" else "MMM d, yyyy · h:mm a", Locale.getDefault())
+    }
 
-    Dialog(
+    if (showDeleteConfirmDialog) {
+        AppAlertDialog(
+            title = "Delete reminder?",
+            message = "This will permanently remove '${reminder.title}' and cancel its scheduled alarms.",
+            dismissLabel = "Cancel",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            onDismiss = { showDeleteConfirmDialog = false },
+            onConfirm = {
+                showDeleteConfirmDialog = false
+                onDelete()
+            }
+        )
+    }
+
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = s.surface,
+        contentColor = s.ink,
+        tonalElevation = 0.dp,
+        dragHandle = { AppControlSheetDragHandle() },
+        modifier = Modifier.testTag("reminder_quick_actions_sheet")
     ) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = s.surface,
-            border = BorderStroke(1.dp, s.borderStrong),
-            shadowElevation = 0.dp,
+        Column(
             modifier = Modifier
-                .widthIn(max = 560.dp)
-                .fillMaxWidth(0.92f)
-                .imePadding()
-                .padding(vertical = 16.dp)
+                .fillMaxWidth()
+                .navigationBarsPadding()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 1. Status indicator + Close button
+                // 1. Status chip + Close button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -211,7 +254,7 @@ fun ReminderDetailDialog(
                         )
                         Text(
                             text = statusLabel,
-                            style = typo.chip.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                            style = typo.badgeLabel.copy(fontWeight = FontWeight.SemiBold),
                             color = statusInk,
                             maxLines = 1
                         )
@@ -219,7 +262,7 @@ fun ReminderDetailDialog(
 
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(AppThemeTokens.Control.TouchTarget)
                             .clickable(role = Role.Button, onClick = onDismiss),
                         contentAlignment = Alignment.CenterEnd
                     ) {
@@ -234,18 +277,23 @@ fun ReminderDetailDialog(
                                 imageVector = LucideIcons.X,
                                 contentDescription = "Close",
                                 tint = s.ink2,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
                             )
                         }
                     }
                 }
 
-                // 2. Title & 3. Priority / Area metadata
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // 2. Reminder title & 3. Priority / Life Area
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = reminder.title,
-                        style = typo.sectionHeading,
-                        color = s.ink
+                        style = typo.sectionHeading.copy(
+                            fontSize = 18.sp,
+                            lineHeight = 24.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = s.ink,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (metadataLine.isNotBlank()) {
                         Text(
@@ -257,10 +305,10 @@ fun ReminderDetailDialog(
                 }
 
                 // 4. Date, time, and recurrence
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = LucideIcons.Clock,
@@ -270,14 +318,14 @@ fun ReminderDetailDialog(
                         )
                         Text(
                             text = timeAndDateText,
-                            style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                            style = typo.body,
                             color = s.ink
                         )
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
                             imageVector = LucideIcons.Calendar,
@@ -287,7 +335,7 @@ fun ReminderDetailDialog(
                         )
                         Text(
                             text = repeatText,
-                            style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                            style = typo.body,
                             color = s.ink
                         )
                     }
@@ -295,7 +343,7 @@ fun ReminderDetailDialog(
                     if (reminder.soundName.isNotBlank() && reminder.soundName != "Default Sound") {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Audiotrack,
@@ -305,14 +353,14 @@ fun ReminderDetailDialog(
                             )
                             Text(
                                 text = reminder.soundName,
-                                style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                style = typo.body.copy(fontWeight = FontWeight.Medium),
                                 color = s.primaryInk
                             )
                         }
                     }
                 }
 
-                // Linked Task (flat compact row if present)
+                // Linked task compact row (if linked)
                 if (linkedTask != null) {
                     Row(
                         modifier = Modifier
@@ -332,19 +380,19 @@ fun ReminderDetailDialog(
                             imageVector = Icons.Default.TaskAlt,
                             contentDescription = null,
                             tint = if (linkedTask.done) s.goodInk else s.primaryInk,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = linkedTask.title,
-                                style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                style = typo.cardTitle,
                                 color = s.ink,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = if (linkedTask.done) "Task completed" else "Linked task",
-                                style = typo.chip.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal),
+                                style = typo.badgeLabel,
                                 color = if (linkedTask.done) s.goodInk else s.muted
                             )
                         }
@@ -353,46 +401,18 @@ fun ReminderDetailDialog(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = "Open linked task",
                                 tint = s.muted,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                             )
                         }
                     }
                 }
 
-                // 5. Notes / context
-                if (reminder.notes.isNotBlank()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Notes",
-                            style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                            color = s.ink2
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(s.surface2)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = reminder.notes,
-                                style = typo.body.copy(
-                                    fontSize = 14.sp,
-                                    lineHeight = 20.sp,
-                                    fontWeight = FontWeight.Normal
-                                ),
-                                color = s.ink
-                            )
-                        }
-                    }
-                }
-
-                // Optional linked task completion toggle
+                // Optional linked task completion checkbox
                 if (linkedTask != null && !linkedTask.done && !isCompleted && !isPaused) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = AppThemeTokens.Control.TouchTarget)
                             .toggleable(
                                 value = completeTaskAlso,
                                 role = Role.Checkbox,
@@ -408,233 +428,211 @@ fun ReminderDetailDialog(
                         )
                         Text(
                             text = "Complete linked task",
-                            style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
+                            style = typo.body,
                             color = s.ink
                         )
                     }
                 }
 
-                // 6. Primary + Secondary Actions
-                if (isPaused) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = onToggle,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = s.primary,
-                                contentColor = s.onPrimary
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                            modifier = Modifier
-                                .weight(1.3f)
-                                .heightIn(min = 48.dp)
-                                .testTag("reminder_detail_resume_button")
-                        ) {
-                            Text(
-                                text = "Resume",
-                                style = typo.buttonLabel,
-                                maxLines = 1
-                            )
-                        }
+                // 5. Notes section (existing notes + compact "+ Add note" toggle)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (reminder.notes.isNotBlank() || comments.isNotEmpty()) {
+                        Text(
+                            text = "Notes",
+                            style = typo.supportingText.copy(fontWeight = FontWeight.Medium),
+                            color = s.muted
+                        )
+                    }
 
-                        TextButton(
-                            onClick = onEdit,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .minimumInteractiveComponentSize()
-                        ) {
-                            Text(
-                                text = "Edit",
-                                style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                color = s.primaryInk,
-                                maxLines = 1
-                            )
-                        }
+                    if (reminder.notes.isNotBlank()) {
+                        Text(
+                            text = reminder.notes,
+                            style = typo.body,
+                            color = s.ink
+                        )
+                    }
 
-                        if (isRecurring) {
-                            TextButton(
-                                onClick = onSkipOccurrence,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .minimumInteractiveComponentSize()
-                            ) {
-                                Text(
-                                    text = "Skip",
-                                    style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                    color = s.primaryInk,
-                                    maxLines = 1
-                                )
+                    if (comments.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            comments.forEach { c ->
+                                var isEditing by remember(c.id) { mutableStateOf(false) }
+                                var editText by remember(c.id, c.text) { mutableStateOf(c.text) }
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(s.surface2)
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    if (isEditing) {
+                                        OutlinedTextField(
+                                            value = editText,
+                                            onValueChange = { editText = it },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            singleLine = true,
+                                            textStyle = typo.inputValue.copy(color = s.ink),
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            TextButton(
+                                                onClick = { isEditing = false },
+                                                modifier = Modifier.heightIn(min = 48.dp)
+                                            ) {
+                                                Text("Cancel", style = typo.buttonLabel, color = s.muted)
+                                            }
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Button(
+                                                onClick = {
+                                                    if (editText.isNotBlank()) {
+                                                        onEditComment(c.id, editText.trim())
+                                                        isEditing = false
+                                                    }
+                                                },
+                                                shape = RoundedCornerShape(10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp)
+                                            ) {
+                                                Text("Save", style = typo.buttonLabel)
+                                            }
+                                        }
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = c.text,
+                                                    style = typo.body,
+                                                    color = s.ink
+                                                )
+                                                Text(
+                                                    text = timeFormatter.format(Date(c.timestamp)),
+                                                    style = typo.supportingText.copy(fontSize = 11.sp),
+                                                    color = s.muted
+                                                )
+                                            }
+                                            Row {
+                                                IconButton(
+                                                    onClick = { isEditing = true },
+                                                    modifier = Modifier.size(48.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = LucideIcons.Pencil,
+                                                        contentDescription = "Edit note",
+                                                        tint = s.muted,
+                                                        modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                                                    )
+                                                }
+                                                IconButton(
+                                                    onClick = { onDeleteComment(c.id) },
+                                                    modifier = Modifier.size(48.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = LucideIcons.Trash2,
+                                                        contentDescription = "Delete note",
+                                                        tint = s.danger,
+                                                        modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+
+                    if (!isAddNoteExpanded) {
+                        TextButton(
+                            onClick = { isAddNoteExpanded = true },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                .testTag("reminder_add_note_toggle")
+                        ) {
+                            Icon(
+                                imageVector = LucideIcons.Plus,
+                                contentDescription = null,
+                                tint = s.primaryInk,
+                                modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Add note",
+                                style = typo.buttonLabel,
+                                color = s.primaryInk
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(visible = isAddNoteExpanded) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            if (isCompleted) {
-                                OutlinedButton(
-                                    onClick = { onComplete(false) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, s.borderStrong),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = s.ink),
-                                    modifier = Modifier
-                                        .weight(1.2f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag("reminder_undo_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.Undo,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                            OutlinedTextField(
+                                value = commentText,
+                                onValueChange = { commentText = it },
+                                placeholder = {
                                     Text(
-                                        text = "Undo",
-                                        style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                        maxLines = 1
-                                    )
-                                }
-                            } else {
-                                Button(
-                                    onClick = { onComplete(completeTaskAlso) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = s.primary,
-                                        contentColor = s.onPrimary
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                                    modifier = Modifier
-                                        .weight(1.3f)
-                                        .heightIn(min = 48.dp)
-                                        .testTag("reminder_complete_button")
-                                ) {
-                                    Text(
-                                        text = "Done",
-                                        style = typo.buttonLabel,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-
-                            TextButton(
-                                onClick = onEdit,
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .minimumInteractiveComponentSize()
-                            ) {
-                                Text(
-                                    text = "Edit",
-                                    style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                    color = s.primaryInk,
-                                    maxLines = 1
-                                )
-                            }
-
-                            if (isRecurring) {
-                                TextButton(
-                                    onClick = onSkipOccurrence,
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .minimumInteractiveComponentSize()
-                                ) {
-                                    Text(
-                                        text = "Skip",
-                                        style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                        color = s.primaryInk,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (!isCompleted) {
-                                TextButton(
-                                    onClick = {
-                                        isReschedulePickerOpen = false
-                                        isSnoozePickerOpen = !isSnoozePickerOpen
-                                    },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier
-                                        .heightIn(min = 48.dp)
-                                        .testTag("reminder_snooze_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Snooze,
-                                        contentDescription = null,
-                                        tint = s.primaryInk,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Snooze",
-                                        style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                        color = s.primaryInk
-                                    )
-                                }
-                            }
-
-                            TextButton(
-                                onClick = {
-                                    isSnoozePickerOpen = false
-                                    isReschedulePickerOpen = !isReschedulePickerOpen
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("reminder_reschedule_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Alarm,
-                                    contentDescription = null,
-                                    tint = s.primaryInk,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Postpone",
-                                    style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                                    color = s.primaryInk
-                                )
-                            }
-
-                            if (!effectiveStatus.equals("cancelled", ignoreCase = true) && !isCompleted) {
-                                TextButton(
-                                    onClick = onCancelReminder,
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    modifier = Modifier.heightIn(min = 48.dp)
-                                ) {
-                                    Text(
-                                        text = "Cancel",
-                                        style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                                        text = "Add a note",
+                                        style = typo.inputValue,
                                         color = s.muted
                                     )
-                                }
+                                },
+                                textStyle = typo.inputValue.copy(color = s.ink),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = s.primary,
+                                    unfocusedBorderColor = s.borderStrong,
+                                    focusedContainerColor = s.surface,
+                                    unfocusedContainerColor = s.surface,
+                                    cursorColor = s.primary
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = AppThemeTokens.Control.TouchTarget)
+                                    .focusRequester(noteFocusRequester)
+                            )
+                            Button(
+                                onClick = {
+                                    if (commentText.isNotBlank()) {
+                                        onAddComment(commentText.trim())
+                                        commentText = ""
+                                        isAddNoteExpanded = false
+                                    }
+                                },
+                                enabled = commentText.isNotBlank(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = s.primary,
+                                    contentColor = s.onPrimary,
+                                    disabledContainerColor = s.primary.copy(alpha = 0.45f),
+                                    disabledContentColor = s.onPrimary
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Text("Add", style = typo.buttonLabel)
                             }
                         }
                     }
                 }
 
-                // Expandable Snooze picker
-                if (isSnoozePickerOpen) {
+                // Expandable Snooze Picker
+                AnimatedVisibility(visible = isSnoozePickerOpen) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -645,8 +643,8 @@ fun ReminderDetailDialog(
                     ) {
                         Text(
                             text = "Snooze for",
-                            style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                            color = s.ink2
+                            style = typo.sectionLabel,
+                            color = s.muted
                         )
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -673,18 +671,15 @@ fun ReminderDetailDialog(
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.heightIn(min = 48.dp)
                                 ) {
-                                    Text(
-                                        text = label,
-                                        style = typo.body.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                    )
+                                    Text(label, style = typo.buttonLabel.copy(fontSize = 13.sp))
                                 }
                             }
                         }
                     }
                 }
 
-                // Expandable Reschedule picker
-                if (isReschedulePickerOpen) {
+                // Expandable Postpone / Reschedule Picker
+                AnimatedVisibility(visible = isReschedulePickerOpen) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -694,9 +689,9 @@ fun ReminderDetailDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "New schedule",
-                            style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                            color = s.ink2
+                            text = "Postpone to",
+                            style = typo.sectionLabel,
+                            color = s.muted
                         )
                         DatePickerField(
                             value = newDate,
@@ -725,195 +720,201 @@ fun ReminderDetailDialog(
                                     contentColor = s.onPrimary
                                 ),
                                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                                modifier = Modifier.heightIn(min = 48.dp)
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("reminder_reschedule_button")
                             ) {
-                                Text(
-                                    text = "Reschedule",
-                                    style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                )
+                                Text("Save schedule", style = typo.buttonLabel)
                             }
                         }
                     }
                 }
+            }
 
-                // 7. Add a note
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Add a note",
-                        style = typo.description.copy(fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                        color = s.ink2
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = commentText,
-                            onValueChange = { commentText = it },
-                            placeholder = {
-                                Text(
-                                    text = "Add a note",
-                                    style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
-                                    color = s.muted
-                                )
-                            },
-                            textStyle = typo.body.copy(fontSize = 14.sp, color = s.ink),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = s.primary,
-                                unfocusedBorderColor = s.borderStrong,
-                                focusedContainerColor = s.surface,
-                                unfocusedContainerColor = s.surface,
-                                cursorColor = s.primary
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                        )
+            // 6. Primary Action Row: [ Done / Resume / Undo ] [ Snooze ] [ ... More ]
+            HorizontalDivider(thickness = 1.dp, color = s.border)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Primary filled action based on reminder state
+                when {
+                    isPaused -> {
                         Button(
-                            onClick = {
-                                if (commentText.isNotBlank()) {
-                                    onAddComment(commentText.trim())
-                                    commentText = ""
-                                }
-                            },
-                            enabled = commentText.isNotBlank(),
+                            onClick = onToggle,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = s.primary,
-                                contentColor = s.onPrimary,
-                                disabledContainerColor = s.primary.copy(alpha = 0.45f),
-                                disabledContentColor = s.onPrimary
+                                contentColor = s.onPrimary
                             ),
                             elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            modifier = Modifier.height(48.dp)
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("reminder_detail_resume_button")
                         ) {
-                            Text(
-                                text = "Add",
-                                style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text("Resume", style = typo.buttonLabel, maxLines = 1)
+                        }
+                    }
+
+                    isCompleted -> {
+                        Button(
+                            onClick = { onComplete(false) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = s.primary,
+                                contentColor = s.onPrimary
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("reminder_undo_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Undo,
+                                contentDescription = null,
+                                modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Undo", style = typo.buttonLabel, maxLines = 1)
+                        }
+                    }
+
+                    else -> {
+                        Button(
+                            onClick = { onComplete(completeTaskAlso) },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = s.primary,
+                                contentColor = s.onPrimary
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("reminder_complete_button")
+                        ) {
+                            Icon(
+                                imageVector = LucideIcons.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Done", style = typo.buttonLabel, maxLines = 1)
+                        }
+                    }
+                }
+
+                // Secondary outlined Snooze action (only when valid)
+                if (canSnooze) {
+                    OutlinedButton(
+                        onClick = {
+                            isReschedulePickerOpen = false
+                            isSnoozePickerOpen = !isSnoozePickerOpen
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, if (isSnoozePickerOpen) s.primary else s.borderStrong),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (isSnoozePickerOpen) s.primarySoft else s.surface,
+                            contentColor = s.primaryInk
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("reminder_snooze_button")
+                    ) {
+                        Icon(
+                            imageVector = LucideIcons.AlarmClock,
+                            contentDescription = null,
+                            modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Snooze", style = typo.buttonLabel, maxLines = 1)
+                    }
+                }
+
+                // Tertiary More contextual menu button
+                Box {
+                    TextButton(
+                        onClick = { isMoreMenuExpanded = true },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .minimumInteractiveComponentSize()
+                            .testTag("reminder_more_actions_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreHoriz,
+                            contentDescription = null,
+                            tint = s.primaryInk,
+                            modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("More", style = typo.buttonLabel, color = s.primaryInk, maxLines = 1)
+                    }
+
+                    val moreMenuItems = buildList {
+                        add(
+                            AppContextMenuItem(
+                                label = "Edit reminder",
+                                icon = LucideIcons.Pencil,
+                                onClick = onEdit
+                            )
+                        )
+                        if (!isCompleted && !isCancelled) {
+                            add(
+                                AppContextMenuItem(
+                                    label = "Postpone",
+                                    icon = LucideIcons.Clock,
+                                    onClick = {
+                                        isSnoozePickerOpen = false
+                                        isReschedulePickerOpen = true
+                                    }
+                                )
                             )
                         }
-                    }
-                }
-
-                // Existing notes / comments
-                if (comments.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        comments.forEach { c ->
-                            var isEditing by remember(c.id) { mutableStateOf(false) }
-                            var editText by remember(c.id, c.text) { mutableStateOf(c.text) }
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(s.surface2)
-                                    .padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                if (isEditing) {
-                                    OutlinedTextField(
-                                        value = editText,
-                                        onValueChange = { editText = it },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(10.dp)
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        TextButton(
-                                            onClick = { isEditing = false },
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) {
-                                            Text("Cancel", color = s.muted)
-                                        }
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Button(
-                                            onClick = {
-                                                if (editText.isNotBlank()) {
-                                                    onEditComment(c.id, editText.trim())
-                                                    isEditing = false
-                                                }
-                                            },
-                                            shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.heightIn(min = 48.dp)
-                                        ) {
-                                            Text("Save")
-                                        }
-                                    }
-                                } else {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = c.text,
-                                                style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
-                                                color = s.ink
-                                            )
-                                            Text(
-                                                text = timeFormatter.format(Date(c.timestamp)),
-                                                style = typo.chip.copy(fontSize = 11.sp, fontWeight = FontWeight.Normal),
-                                                color = s.muted
-                                            )
-                                        }
-                                        Row {
-                                            IconButton(
-                                                onClick = { isEditing = true },
-                                                modifier = Modifier.size(48.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = LucideIcons.Pencil,
-                                                    contentDescription = "Edit note",
-                                                    tint = s.muted,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                            IconButton(
-                                                onClick = { onDeleteComment(c.id) },
-                                                modifier = Modifier.size(48.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = LucideIcons.Trash2,
-                                                    contentDescription = "Delete note",
-                                                    tint = s.danger,
-                                                    modifier = Modifier.size(18.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                        if (isRecurring && !isCompleted && !isCancelled) {
+                            add(
+                                AppContextMenuItem(
+                                    label = "Skip occurrence",
+                                    icon = Icons.Default.FastForward,
+                                    onClick = onSkipOccurrence
+                                )
+                            )
                         }
+                        if (!isCancelled && !isCompleted) {
+                            add(
+                                AppContextMenuItem(
+                                    label = "Cancel reminder",
+                                    icon = LucideIcons.X,
+                                    onClick = onCancelReminder
+                                )
+                            )
+                        }
+                        add(
+                            AppContextMenuItem(
+                                label = "Delete reminder",
+                                icon = LucideIcons.Trash2,
+                                isDestructive = true,
+                                showDividerBefore = true,
+                                onClick = { showDeleteConfirmDialog = true }
+                            )
+                        )
                     }
-                }
 
-                // 8. Destructive action: clearly labeled "Delete reminder"
-                TextButton(
-                    onClick = onDelete,
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = LucideIcons.Trash2,
-                        contentDescription = null,
-                        tint = s.danger,
-                        modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Delete reminder",
-                        style = typo.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                        color = s.danger
+                    AppContextMenu(
+                        expanded = isMoreMenuExpanded,
+                        onDismissRequest = { isMoreMenuExpanded = false },
+                        items = moreMenuItems
                     )
                 }
             }
