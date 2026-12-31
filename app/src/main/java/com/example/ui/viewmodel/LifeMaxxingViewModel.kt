@@ -84,7 +84,6 @@ class LifeMaxxingViewModel(application: Application) : AndroidViewModel(applicat
             "goals",
             "analytics",
             "schedule",
-            "coach",
             "journal",
             "areas",
             "reminders",

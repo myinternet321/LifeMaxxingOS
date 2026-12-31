@@ -4,13 +4,7 @@ enum class CalendarViewMode(val label: String) {
     DAY("Day"),
     WEEK("Week"),
     MONTH("Month"),
-    AGENDA("Agenda"),
-    TIMELINE("Timeline"),
-    SCHEDULE("Schedule"),
-    ACTIVITY("Activity"),
-    GOALS("Goals"),
-    YEAR("Year"),
-    ANALYSIS("Analysis")
+    AGENDA("Agenda")
 }
 
 enum class TimeRangePreset(val label: String) {

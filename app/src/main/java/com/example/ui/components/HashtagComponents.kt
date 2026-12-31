@@ -34,6 +34,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -530,6 +532,270 @@ fun AppTagPickerSheet(
                         text = "Apply tags",
                         style = typo.buttonLabel
                     )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact, reusable Tag Filter control + searchable multi-select bottom sheet.
+ * - Default state: [ <TagIcon> Tags v ] (36dp visual / 48dp touch, 10dp radius)
+ * - Applied state: [ <TagIcon> Tags · N v ] (blue tonal) + "Clear tags" action
+ * - Independent of tag creation; draft selection commits only on Apply.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppTagFilter(
+    availableTags: List<String>,
+    selectedTags: Set<String>,
+    onApplyTags: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
+    testTag: String = "app_tag_filter_button"
+) {
+    val s = AppThemeTokens.semantic
+    val typo = AppThemeTypography.typography
+    var showSheet by remember { mutableStateOf(false) }
+
+    val activeNormalized = remember(availableTags, selectedTags) {
+        val valid = availableTags.map { HashtagUtils.normalize(it) }.toSet()
+        selectedTags.map { HashtagUtils.normalize(it) }.filter { it in valid }.toSet()
+    }
+    val hasSelection = activeNormalized.isNotEmpty()
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        CompactInteractiveTarget(
+            onClick = { showSheet = true },
+            role = Role.Button,
+            modifier = Modifier.testTag(testTag)
+        ) {
+            Surface(
+                shape = AppThemeTokens.Shape.Pill,
+                color = if (hasSelection) s.primarySoft else s.surface,
+                border = BorderStroke(
+                    width = if (hasSelection) 1.5.dp else 1.dp,
+                    color = if (hasSelection) s.primary else s.border
+                ),
+                shadowElevation = 0.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = LucideIcons.Tag,
+                        contentDescription = null,
+                        tint = if (hasSelection) s.primaryInk else s.ink2,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (hasSelection) "Tags · ${activeNormalized.size}" else "Tags",
+                        style = typo.supportingText.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = if (hasSelection) s.primaryInk else s.ink,
+                        maxLines = 1
+                    )
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = if (hasSelection) s.primaryInk else s.muted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        if (hasSelection) {
+            CompactInteractiveTarget(
+                onClick = { onApplyTags(emptySet()) },
+                role = Role.Button,
+                modifier = Modifier.testTag("clear_tag_filter_button")
+            ) {
+                Text(
+                    text = "Clear tags",
+                    style = typo.supportingText.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = s.primary
+                )
+            }
+        }
+    }
+
+    if (showSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        var searchQuery by remember { mutableStateOf("") }
+        var draftSelection by remember(activeNormalized) { mutableStateOf(activeNormalized) }
+
+        val normalizedTags = remember(availableTags) {
+            availableTags
+                .map { HashtagUtils.normalize(it) }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .sorted()
+        }
+        val filteredTags = remember(normalizedTags, searchQuery) {
+            val q = searchQuery.trim().lowercase()
+            if (q.isBlank()) normalizedTags else normalizedTags.filter { it.contains(q) }
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { showSheet = false },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            containerColor = s.surface,
+            contentColor = s.ink,
+            tonalElevation = 0.dp,
+            dragHandle = { AppControlSheetDragHandle() },
+            modifier = Modifier.testTag("app_tag_filter_sheet")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .keyboardAwareFooterInsets()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Text(
+                    text = "Filter by tags",
+                    style = typo.sectionHeading.copy(
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = s.ink,
+                    modifier = Modifier
+                        .padding(top = 4.dp, bottom = 12.dp)
+                        .semantics { heading() }
+                )
+
+                AppSearchField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = "Search tags...",
+                    testTag = "tag_filter_search_input",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                if (filteredTags.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (normalizedTags.isEmpty()) "No tags available" else "No matching tags",
+                            style = typo.supportingText,
+                            color = s.muted
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                    ) {
+                        items(filteredTags, key = { it }) { tag ->
+                            val isChecked = tag in draftSelection
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .toggleable(
+                                            value = isChecked,
+                                            role = Role.Checkbox,
+                                            onValueChange = { checked ->
+                                                draftSelection = if (checked) draftSelection + tag else draftSelection - tag
+                                            }
+                                        )
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Checkbox(
+                                        checked = isChecked,
+                                        onCheckedChange = null,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = s.primary,
+                                            uncheckedColor = s.borderStrong,
+                                            checkmarkColor = s.onPrimary
+                                        )
+                                    )
+                                    Text(
+                                        text = tag,
+                                        style = typo.body.copy(
+                                            fontSize = 14.sp,
+                                            lineHeight = 20.sp,
+                                            fontWeight = FontWeight.Normal
+                                        ),
+                                        color = s.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                HorizontalDivider(thickness = 1.dp, color = s.divider)
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = { draftSelection = emptySet() },
+                        enabled = draftSelection.isNotEmpty(),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("tag_filter_clear_button")
+                    ) {
+                        Text(
+                            text = "Clear",
+                            style = typo.buttonLabel.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            color = if (draftSelection.isNotEmpty()) s.primary else s.muted
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            onApplyTags(draftSelection)
+                            showSheet = false
+                        },
+                        shape = AppThemeTokens.Shape.Control,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = s.primary,
+                            contentColor = s.onPrimary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("tag_filter_apply_button")
+                    ) {
+                        Text(
+                            text = "Apply",
+                            style = typo.buttonLabel.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        )
+                    }
                 }
             }
         }

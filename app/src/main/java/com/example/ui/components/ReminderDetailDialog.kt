@@ -566,7 +566,7 @@ fun ReminderDetailDialog(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "Add note",
-                                style = typo.buttonLabel,
+                                style = typo.buttonLabel.copy(fontWeight = FontWeight.Medium),
                                 color = s.primaryInk
                             )
                         }
@@ -731,8 +731,9 @@ fun ReminderDetailDialog(
                 }
             }
 
-            // 6. Primary Action Row: [ Done / Resume / Undo ] [ Snooze ] [ ... More ]
+            // 6. Primary Action Row: [ Done / Resume / Undo ] [ Snooze ] [ ... ]
             HorizontalDivider(thickness = 1.dp, color = s.border)
+            val sheetButtonStyle = typo.buttonLabel.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -757,7 +758,7 @@ fun ReminderDetailDialog(
                                 .heightIn(min = 48.dp)
                                 .testTag("reminder_detail_resume_button")
                         ) {
-                            Text("Resume", style = typo.buttonLabel, maxLines = 1)
+                            Text("Resume", style = sheetButtonStyle, maxLines = 1)
                         }
                     }
 
@@ -782,7 +783,7 @@ fun ReminderDetailDialog(
                                 modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Undo", style = typo.buttonLabel, maxLines = 1)
+                            Text("Undo", style = sheetButtonStyle, maxLines = 1)
                         }
                     }
 
@@ -807,7 +808,7 @@ fun ReminderDetailDialog(
                                 modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Done", style = typo.buttonLabel, maxLines = 1)
+                            Text("Done", style = sheetButtonStyle, maxLines = 1)
                         }
                     }
                 }
@@ -823,7 +824,7 @@ fun ReminderDetailDialog(
                         border = BorderStroke(1.dp, if (isSnoozePickerOpen) s.primary else s.borderStrong),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = if (isSnoozePickerOpen) s.primarySoft else s.surface,
-                            contentColor = s.primaryInk
+                            contentColor = s.ink
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
@@ -837,29 +838,31 @@ fun ReminderDetailDialog(
                             modifier = Modifier.size(AppThemeTokens.IconSize.InlineMeta)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Snooze", style = typo.buttonLabel, maxLines = 1)
+                        Text("Snooze", style = sheetButtonStyle, maxLines = 1)
                     }
                 }
 
-                // Tertiary More contextual menu button
+                // Secondary outlined icon-only [...] contextual menu button matching Snooze styling
                 Box {
-                    TextButton(
+                    OutlinedButton(
                         onClick = { isMoreMenuExpanded = true },
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        border = BorderStroke(1.dp, if (isMoreMenuExpanded) s.primary else s.borderStrong),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (isMoreMenuExpanded) s.primarySoft else s.surface,
+                            contentColor = s.ink
+                        ),
+                        contentPadding = PaddingValues(0.dp),
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .minimumInteractiveComponentSize()
+                            .size(48.dp)
                             .testTag("reminder_more_actions_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = null,
-                            tint = s.primaryInk,
-                            modifier = Modifier.size(AppThemeTokens.IconSize.Toolbar)
+                            contentDescription = "More options",
+                            tint = s.ink,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("More", style = typo.buttonLabel, color = s.primaryInk, maxLines = 1)
                     }
 
                     val moreMenuItems = buildList {

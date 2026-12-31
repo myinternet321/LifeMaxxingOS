@@ -142,15 +142,6 @@ fun MoreScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MoreFeatureCard(
-                                title = "Life Coach",
-                                desc = "Balance & guidance",
-                                icon = Icons.Default.AutoAwesome,
-                                iconBg = s.reflectSoft,
-                                iconTint = s.reflectInk,
-                                modifier = Modifier.weight(1f)
-                            ) { onNavigate("coach") }
-
-                            MoreFeatureCard(
                                 title = "Journal",
                                 desc = "Notes",
                                 icon = Icons.Default.EditNote,
@@ -158,12 +149,7 @@ fun MoreScreen(
                                 iconTint = s.learnInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("journal") }
-                        }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
                             MoreFeatureCard(
                                 title = "Tags",
                                 desc = "Tags and items",
@@ -172,8 +158,6 @@ fun MoreScreen(
                                 iconTint = s.aspireInk,
                                 modifier = Modifier.weight(1f)
                             ) { onNavigate("hashtags") }
-
-                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -332,7 +316,7 @@ private fun MoreLifeAreaCard(
             }
             Text(
                 text = area.name,
-                style = com.example.ui.theme.AppThemeTypography.typography.cardTitle,
+                style = com.example.ui.components.library.composite.SettingsTypography.settingTitle,
                 color = s.ink,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
